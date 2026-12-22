@@ -14,8 +14,11 @@ Static decorative game asset with PBR textures: GLB, USDZ, Blender. No weapon in
 | `models/Patriot_travel_2K.glb` | походное положение, текстуры 2K | 31 МБ |
 | `models/Patriot_AAA.blend` | Blender 5.3, обе позы (сцены `Deployed` и `Travel`), текстуры внутри файла | 69 МБ |
 | `models/Patriot_iPad.usdz` | просмотр на iPad / iPhone | 23 МБ |
+| `models/Tractor_HEMTT.blend` | **только тягач**, основа для других машин, текстуры внутри файла | 29 МБ |
+| `models/Tractor_HEMTT_2K.glb`, `models/Tractor_HEMTT_4K.glb` | только тягач для игры | 13 и 31 МБ |
 | `textures/` | отдельные карты Color, Normal (OpenGL), Roughness, Metalness | 64 МБ |
-| `renders/` | 8 рендеров: так модель должна выглядеть | 3 МБ |
+| `renders/` | 9 рендеров: так модель должна выглядеть | 3 МБ |
+| `docs/ANIMATION_PROMPT.md` | задание на анимации в Blender | |
 
 ### Прямые ссылки на скачивание / Direct downloads
 
@@ -25,6 +28,12 @@ Static decorative game asset with PBR textures: GLB, USDZ, Blender. No weapon in
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/Patriot_AAA.blend
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/Patriot_iPad.usdz
 - Текстуры: `https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/textures/<имя файла>`, например https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/textures/cab_Color.jpg
+
+## Тягач отдельно
+
+![Tractor](renders/09_tractor.jpg)
+
+Длина 9 м, около 265 тыс. треугольников с учётом копий, 17 уникальных мешей. Центр модели в начале координат, колёса на нулевой высоте. Номера и таблички лежат в отдельных мешах `Cab_Decals` и `Tractor_Decals`: для другой машины их можно скрыть или заменить.
 
 ## Технические данные / Specs
 
