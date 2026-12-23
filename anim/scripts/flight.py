@@ -80,5 +80,8 @@ if __name__ == '__main__':
         for s in S:
             out = os.path.join(CACHE, 'out', f'{sim}_{s.cam}_{W}'); os.makedirs(out, exist_ok=True); p = os.path.join(out, f'{f:04d}.png')
             if os.path.exists(p) and not os.environ.get('FORCE'): continue
+            if os.environ.get('QUEUE'):      # несколько процессов разбирают одни и те же кадры
+                try: os.close(os.open(os.path.join(out, f'.{f:04d}.{os.environ["QUEUE"]}'), os.O_CREAT | os.O_EXCL))
+                except FileExistsError: continue
             im = overlay(s, grade(s.frame(f, t), exposure=.4), t, 1); cv2.imwrite(p, (im[..., ::-1] * 255 + np.random.default_rng(f).random(im.shape)).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 2])
         print(f, f'{time.time() - t0:.1f}', flush=True)

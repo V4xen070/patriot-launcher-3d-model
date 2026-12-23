@@ -83,6 +83,9 @@ def build(can=1, dur=6.0, geo=None, seed=4):
             for i in np.nonzero(slow)[0]:
                 lev = q_mat(Q[i:i + 1])[0] @ H[i, i0[i]]; tq = np.cross(lev, (0, 0, 1.)); w[i] += tq / (I[i]['r'] ** 2 + 1e-4) * G * dt * .8
                 if np.linalg.norm(V[i]) < .12 and np.linalg.norm(w[i]) < .5: rest[i] = True
+    for i in pet:                 # хвост вышел, а вспышка ещё не оторвала: лепесток остаётся отогнутым и за 0,06 с переходит в полёт
+        kr = int(np.argmax(T >= tr[i])); kb = min(int(T_TAIL * HZ) - 2, kr - 1); u = np.clip(1 - (T[kr:] - T[kr]) / .06, 0, 1); u = (u * u * (3 - 2 * u))[:, None].astype(np.float32); q0 = QQ[i, kb].copy(); PP[i, kr:] += (PP[i, kb] - PP[i, kr]) * u
+        q = QQ[i, kr:]; q = q * np.where(q @ q0 < 0, -1, 1)[:, None]; q = q * (1 - u) + q0 * u; QQ[i, kr:] = q / np.linalg.norm(q, axis=1, keepdims=True); TH[i, kr:] = np.maximum(TH[i, kr:], TH[i, kb]); PP[i, kb:kr], QQ[i, kb:kr], TH[i, kb:kr] = PP[i, kb], q0, TH[i, kb]
     for i, a in enumerate(I): a.update(P=PP[i], Q=QQ[i], curl_t=TH[i]); a['n'] = i
     m = np.column_stack([can_point(can, 0.) + AX * 0 for _ in range(1)]).T; tv = travel(T); MP = can_point(can, NOSE_X0 + MISSILE_LEN / 2) + tv[:, None] * AX
     I.insert(0, dict(mesh='Missile_PAC2', scale=1., P=MP.astype(np.float32), Q=np.tile(qc, (nt, 1)).astype(np.float32), curl_t=np.zeros(nt, np.float32), born=0., tr=0., kind='missile', r=3.))

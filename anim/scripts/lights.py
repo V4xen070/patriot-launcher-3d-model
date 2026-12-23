@@ -32,5 +32,5 @@ else:
         lv = dict(mark=0., head=0., brake=0.)
         for n, t0 in STEPS[cam]: k = 1 - math.exp(-max(0., f / 30 - abs(t0)) / (.055 if t0 > 0 else .075)); lv[n] = lv[n] * (1 - k) + (k if t0 > 0 else 0.)      # нить лампы разгорается и гаснет не мгновенно
         key = tuple(round(a, 4) for a in lv.values()); p = os.path.join(out, f'{f:04d}.png')
-        if key not in done: im = grade(base * 1.5 + sum(P[n] * a for n, a in lv.items()), exposure=-.35, bloom=.16); done = {key: (im[..., ::-1] * 255 + np.random.default_rng(1).random(im.shape)).clip(0, 255).astype(np.uint8)}
+        if key not in done: im = grade(base * (1.9 if cam == 'lfront' else 3.0) + sum(P[n] * a for n, a in lv.items()), exposure=-.35, bloom=.16); done = {key: (im[..., ::-1] * 255 + np.random.default_rng(1).random(im.shape)).clip(0, 255).astype(np.uint8)}
         cv2.imwrite(p, done[key], [cv2.IMWRITE_PNG_COMPRESSION, 2])
