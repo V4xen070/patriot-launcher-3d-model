@@ -323,7 +323,9 @@ def main():
     s = Sim((-16, -24, 0), (18, 36, 26), dx); scene_solids(s); s.v[:] = WIND[1]; s.u[:] = WIND[0]; out = os.path.join(CACHE, 'sim_' + name); os.makedirs(out, exist_ok=True)
     par = dict(conf=.32 / dx * .25, buoy=11., heavy=1.6, turb=60., winddrag=.35, cool=9.5, ksm=.10, kdu=.14, dust=5.5)
     par.update(json.loads(os.environ.get('PAR', '{}')))
-    json.dump(dict(lo=[float(a) for a in s.o], n=s.n, dx=dx, fps=FPS, frames=nf, can=can, par=par), open(os.path.join(out, 'meta.json'), 'w'))
+    # SHOTS=1:0,4:3.7 : несколько пусков подряд, контейнер:секунда
+    shots = [(int(q.split(':')[0]), float(q.split(':')[1])) for q in os.environ['SHOTS'].split(',')] if os.environ.get('SHOTS') else [(can, 0.)]; since = lambda x: x - max([a for _, a in shots if a <= x + 1e-9] or [0.])
+    json.dump(dict(lo=[float(a) for a in s.o], n=s.n, dx=dx, fps=FPS, frames=nf, can=can, par=par, shots=shots), open(os.path.join(out, 'meta.json'), 'w'))
     print('grid', s.n, np.prod(s.n) / 1e6, 'M', flush=True); C = zstd.ZstdCompressor(level=1, threads=4); t0 = time.time()
     enc = lambda a, m: np.clip(np.sqrt(np.clip(a / m, 0, 1)) * 255 + .5, 0, 255).astype(np.uint8)
     def save(n):
@@ -331,10 +333,10 @@ def main():
         open(os.path.join(out, n + '.zst'), 'wb').write(np.array(s.age, F).tobytes() + C.compress(blob + disp))
     slow = int(os.environ.get('SLOW', 0))          # кадры g_*: каждый подшаг, 300 к/с, для замедленного повтора
     for f in range(nf):
-        t = f / FPS; s.period = .16 + .34 * min(1., max(0., (t - .55) / .5)); ns = 5 if t < .85 else 3 if t < 1.5 else 2 if t < 2.6 else 1
+        T_ = f / FPS; t = since(T_); s.period = .16 + .34 * min(1., max(0., (t - .55) / .5)); ns = 5 if t < .85 else 3 if t < 1.5 else 2 if t < 2.6 else 1
         if f:
             for q in range(ns):
-                tt = t - 1 / FPS + (q + 1) / FPS / ns; s.step(1 / FPS / ns, jets(can, tt), WIND, dict(par, turb=par['turb'] * (.10 + .90 * math.exp(-max(0., tt - .55) / .40)), winddrag=par['winddrag'] + 5. * min(1., max(0., tt - 1.0) / 1.2), ksm=par['ksm'] + .38 * min(1., max(0., tt - 1.2) / 1.2), kdu=par['kdu'] + .75 * min(1., max(0., tt - .9) / 1.2)))      # дальше струи нет: турбулентность гаснет, ветер уносит дым, пыль оседает
+                TT = T_ - 1 / FPS + (q + 1) / FPS / ns; tt = since(TT); s.step(1 / FPS / ns, sum((jets(c, TT - a) for c, a in shots), []), WIND, dict(par, turb=par['turb'] * (.10 + .90 * math.exp(-max(0., tt - .55) / .40)), winddrag=par['winddrag'] + 5. * min(1., max(0., tt - 1.0) / 1.2), ksm=par['ksm'] + .38 * min(1., max(0., tt - 1.2) / 1.2), kdu=par['kdu'] + .75 * min(1., max(0., tt - .9) / 1.2)))      # дальше струи нет: турбулентность гаснет, ветер уносит дым, пыль оседает
                 if slow and f <= slow and ns == 5 and q < 4: save(f'g_{(f - 1) * 5 + q + 1:04d}')
         save(f'f_{f:04d}')
         if f % 10 == 0: print(f, f'{time.time() - t0:.0f}s', 'max', float(s.sm.max()), float(s.du.max()), float(s.T.max()), 'umax', float(max(np.abs(s.u).max(), np.abs(s.v).max(), np.abs(s.w).max())), flush=True)

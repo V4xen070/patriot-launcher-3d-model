@@ -23,12 +23,15 @@ def rd(d, n):
     q = exr(os.path.join(d, n + '.exr')); return [v for k, v in q.items() if 'Combined' in k][0][..., :3].astype(np.float32)
 
 
+NIGHT_SUN, NIGHT_SKY = float(os.environ.get('N_SUN', .21)), float(os.environ.get('N_SKY', .125))      # доля лунного света и ночного неба от дневных, «игровая ночь»: установка читается сверху
+
+
 class Vol:
     """Данные дыма одного кадра, общие для всех камер."""
     def __init__(v, sim, can=1, night=False):
         v.dir = os.path.join(CACHE, 'sim_' + sim); v.meta = json.load(open(os.path.join(v.dir, 'meta.json'))); v.can, v.night = can, night; v.nv = noise_volume(); v.lo = np.array(v.meta['lo'], F); v.dx = v.meta['dx']; v.f = None
         v.ax = [np.clip((np.minimum(np.arange(n) + .5, n - np.arange(n) - .5) if i < 2 else n - np.arange(n) - .5) * v.dx / 3.5, 0, 1).astype(F) for i, n in enumerate(v.meta['n'])]; v.ax = [q * q * (3 - 2 * q) for q in v.ax]
-        k = 1. if not night else .004; v.sunc = np.array(SUN_C, F) * SUN_E * k * (np.array((.62, .8, 1.15), F) if night else 1); v.skyc = np.array((.34, .50, .80), F) * (1. if not night else .008); v.smky = v.skyc * np.array((1.3, 1., .80), F); v.gndc = np.array((.55, .42, .29), F) * k * 1.1
+        k = 1. if not night else NIGHT_SUN; v.sunc = np.array(SUN_C, F) * SUN_E * k * (np.array((.62, .8, 1.15), F) if night else 1); v.skyc = np.array((.34, .50, .80), F) * (1. if not night else NIGHT_SKY); v.smky = v.skyc * np.array((1.3, 1., .80), F); v.gndc = np.array((.55, .42, .29), F) * k * 1.1
 
     def load(v, f, t):
         if v.f == f: return
@@ -77,13 +80,32 @@ def grow3(g, q, hs): o = np.empty(hs, F); _grow(g, float(q), o); return o
 class Shot:
     """Камера: неподвижные проходы, глубина, подвижные детали."""
     def __init__(s, vol, cam, W, objs=None):
-        s.v, s.W, s.H, s.cam = vol, W, W * 9 // 16, cam; s.sub = 16; d = os.path.join(CACHE, 'plates', f'{cam}_{W}_c{vol.can}' + ('_n' if vol.night else '')); s.sky, s.sun = rd(d, 'sky'), rd(d, 'sun'); s.fire = [rd(d, f'f{i}') if os.path.exists(os.path.join(d, f'f{i}.exr')) else None for i in range(4)]
+        s.prev = False
+        s.v, s.W, s.H, s.cam = vol, W, W * 9 // 16, cam; s.sub = 16; d = os.path.join(CACHE, 'plates', f'{cam}_{W}_c{vol.can}' ); s.sky, s.sun = rd(d, 'sky'), rd(d, 'sun'); s.fire = [rd(d, f'f{i}') if os.path.exists(os.path.join(d, f'f{i}.exr')) else None for i in range(4)]
         q = exr(os.path.join(d, 'sky.exr')); s.pos = np.stack([q[f'ViewLayer.Position.{a}'] for a in 'XYZ'], -1).astype(np.float32)
         s.no_decal()
         s.o, s.b0, s.b1, s.b2 = cam_rays(cam, W, s.H); s.dist = np.linalg.norm(s.pos - s.o, axis=2).astype(np.float32); s.dist[np.abs(s.pos).sum(2) < 1e-6] = 1e6
         c = CAMS[cam]; f = c['lens'] / 36.; r = s.b1 * W; u = -s.b2 * W; b = -(s.b0 + r * .5 - u * (.5 * s.H / W + c['shift'])) / f; s.R = Raster(vol.can, W, s.H, s.o, (r, u, b), f, c['shift'], vol.meta['frames'] / FPS + .1, objs)
         s.zl = -((s.pos - s.o) @ b).astype(np.float32); s.zl[s.dist > 9e5] = 1e6; s.closed = [rd(d, n) if os.path.exists(os.path.join(d, n + '.exr')) else None for n in ('sky0', 'sun0')]; s.closed = [None if c is None else np.where((s.closed[0].sum(2) > 0)[..., None], c, m) for c, m in zip(s.closed, (s.sky, s.sun))]
+        if vol.night: s.sky, s.sun, s.closed = s.moon(s.sky, 0), s.moon(s.sun, 1), [None if c is None else s.moon(c, i) for i, c in enumerate(s.closed)]
+        if vol.night: st = s.stars(); s.sky = s.sky + st; s.closed = [None if c is None else c + st * (i == 0) for i, c in enumerate(s.closed)]
         ld_ = np.log(s.dist); k = np.ones((3, 3), np.uint8); s.edge = (cv2.dilate(ld_, k) - cv2.erode(ld_, k)) > .04; s.half_setup(); s.mouth(); s.roi() if os.environ.get('ROI') else None; s.P = (s.pos - vol.lo) / vol.dx - .5; s.ins = np.all((s.P > 0) & (s.P < np.array(vol.meta['n']) - 1), axis=2)
+
+    def after(s, a, gap):
+        """Второй пуск подряд через gap секунд после пуска a: первый контейнер уже открыт, его обломки ещё летят или лежат."""
+        s.prev = True; k = cv2.dilate(a.m.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0; q = a.closed
+        d = [np.where(np.abs(o - c).max(2, keepdims=True) > 1e-3, o - c, 0) for o, c in zip((a.sky, a.sun), q)]; s.closed = [np.maximum(c + e, 0) for c, e in zip(s.closed, d)]; s.sky, s.sun = [np.maximum(c + e, 0) for c, e in zip((s.sky, s.sun), d)]
+        s.fire = [None if p is None or r is None else np.where(k[..., None], np.minimum(p, r), p) for p, r in zip(s.fire, a.fire)]; s.dfull = np.where(a.m, a.dopen, s.dfull); s.dopen = np.where(a.m, a.dopen, s.dopen); s.dist = s.dfull.copy(); s.hd = s.dist[1::2, 1::2].copy(); s.mk = None
+        s.R.I += [dict(o, ago=gap) for o in a.R.I if o['kind'] != 'missile']; s.R.room()
+
+    def moon(s, p, sun):
+        """Ночь: те же проходы света, линейно пересчитанные в лунный свет и ночное небо. Проходы огня остаются дневными."""
+        k = np.array((.50, .74, 1.10) if sun else (.52, .68, 1.), np.float32) * (NIGHT_SUN if sun else NIGHT_SKY); return p * (.65 + .35 / np.array(SUN_C, np.float32) if sun else 1.) * k
+
+    def stars(s):
+        """Звёзды только там, где видно небо."""
+        r = np.random.default_rng(7); im = np.zeros((s.H, s.W, 3), np.float32); n = 900; x, y = r.integers(2, s.W - 2, n), r.integers(2, s.H - 2, n); b = .10 * (r.random(n) ** -.55 - .9); c = np.array((1., .93, .84)) * (1 - (q := r.random((n, 1)))) + np.array((.80, .90, 1.)) * q
+        im[y, x] = np.minimum(b, 1.6)[:, None] * c * 5; im = cv2.GaussianBlur(im, (0, 0), .75 * s.W / 1920); sky = cv2.erode((np.abs(s.pos).sum(2) < 1e-6).astype(np.uint8), np.ones((5, 5), np.uint8)); return im * sky[..., None] * np.linspace(1, .25, s.H, dtype=np.float32)[:, None, None]
 
     def local(s, p): return (p - np.array(CANS[s.v.can], np.float32)) @ LAUNCH.CANR.astype(np.float32)
 
@@ -122,8 +144,8 @@ class Shot:
         base = sky * (.62 + .38 * Sk)[..., None] + sun * Ts[..., None]
         for a, p in zip(v.fi, s.fire):
             if p is not None and a > .002: base = base + p * np.array((1., .70, .40), F) * a
-        old = min(1., max(0., t - .8) / 1.8)      # старый дым мягче свежего
-        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP * (1 - .30 * old), .115, .39, GLOW, *GCOL, RELIEF * (1 - .62 * old), float(os.environ.get('STEP', 0)) or .55 + (.10 if s.cam == 'close' else .40) * min(1., max(0., (t - 3.75) / .35))), F)
+        old = max(min(1., max(0., t - .8) / 1.8), 1 - t / .3 if s.prev else 0.)      # старый дым мягче свежего
+        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP * (1 - .30 * old), .115, .39, GLOW, *GCOL, RELIEF * (1 - .62 * old), float(os.environ.get('STEP') or 0) or .55 + (.10 if s.cam == 'close' else .40) * min(1., max(0., (t - 3.75) / .35))), F)
         L = [s.o, s.b0, s.b1, s.b2, s.W, s.H]; tail = [v.M4, v.H10, *v.w, v.occ, v.lo, dx, v.bs, v.nv, par, v.sunc, np.array(TO_SUN, F), v.smky, v.gndc, np.zeros(1, F), int(t * 3000)]
         s.smoke(tail, out); out[s.edge] = cv2.GaussianBlur(out, (3, 3), .8)[s.edge]      # сглаживание силуэтов машины в дыму
         fl = np.zeros_like(out); has = t > T_TAIL - .01 and not getattr(v, 'burnt', lambda t: False)(t)
@@ -160,8 +182,12 @@ def grade(rgb, exposure=0., bloom=.10):
 
 if __name__ == '__main__':
     # python compose.py <сим> <камеры через запятую> <ширина> <a:b:шаг> [slow]
-    sim, cams, W, fr = sys.argv[1], sys.argv[2].split(','), int(sys.argv[3]), [int(a) for a in sys.argv[4].split(':')]; slow = 'slow' in sys.argv[5:]; EX = float(os.environ.get('EXPO', .4))
-    V = Vol(sim); S = [Shot(V, c, W) for c in cams]
+    sim, cams, W, fr = sys.argv[1], sys.argv[2].split(','), int(sys.argv[3]), [int(a) for a in sys.argv[4].split(':')]; slow = 'slow' in sys.argv[5:]; EX = float(os.environ.get('EXPO', -.7 if os.environ.get('NIGHT') else .4))
+    NIGHT = bool(os.environ.get('NIGHT')); V = Vol(sim, json.load(open(os.path.join(CACHE, 'sim_' + sim, 'meta.json')))['can'], night=NIGHT); S = [Shot(V, c, W) for c in cams]
+    PAIR = V.meta.get('shots', [])[1:]      # второй пуск в той же симуляции
+    if PAIR:
+        c2, T2 = PAIR[0]; c1 = V.can; V.can = c2; S2 = [Shot(V, c, W) for c in cams]; V.can = c1
+        for a, b in zip(S2, S): a.after(b, T2)
     for f in range(*fr):
         t0 = time.time(); nm, t, dt = (f'f_{f // 5:04d}' if f % 5 == 0 else f'g_{f:04d}', f / 300., 1 / 300.) if slow else (f'f_{f:04d}', f / FPS, 1 / FPS); T = []
         q = os.path.join(V.dir, nm + '.zst')
@@ -169,13 +195,15 @@ if __name__ == '__main__':
             if os.path.exists(os.path.join(V.dir, f'f_{V.meta["frames"] - 1:04d}.zst')) and not os.path.exists(q): sys.exit('нет кадра ' + nm)
             time.sleep(2)
         for s in S:
-            out = os.path.join(CACHE, 'out', f'{sim}_{s.cam}_{W}' + ('_slow' if slow else '')); os.makedirs(out, exist_ok=True); p = os.path.join(out, f'{f:04d}.png')
+            out = os.path.join(CACHE, 'out', f'{sim}_{s.cam}_{W}' + ('_slow' if slow else '') + ('_n' if NIGHT else '')); os.makedirs(out, exist_ok=True); p = os.path.join(out, f'{f:04d}.png')
             ROI = bool(os.environ.get('ROI'))
             if os.path.exists(p) and not os.environ.get('FORCE') and not ROI: continue
             if os.environ.get('QUEUE'):      # несколько процессов разбирают одни и те же кадры
                 try: os.close(os.open(os.path.join(out, f'.{f:04d}.{os.environ["QUEUE"]}'), os.O_CREAT | os.O_EXCL))
                 except FileExistsError: continue
-            im = grade(s.frame(nm, t, dt), exposure=EX)
+            if PAIR: two = t >= T2 - 1e-6; V.can = c2 if two else c1; fr_ = S2[cams.index(s.cam)].frame(nm, t - T2, dt) if two else s.frame(nm, t, dt)
+            else: fr_ = s.frame(nm, t, dt)
+            im = grade(fr_, exposure=EX)
             if ROI: old = cv2.imread(p)[..., ::-1] / 255.; k = cv2.GaussianBlur(s.r.astype(np.float32), (0, 0), 1.)[..., None]; im = old * (1 - k) + im * k
             cv2.imwrite(p, (im[..., ::-1] * 255 + np.random.default_rng(f).random(im.shape)).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 2]); T.append(f'{time.time() - t0:.1f}')
         print(f, ' '.join(T), flush=True)

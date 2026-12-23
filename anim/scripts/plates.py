@@ -21,6 +21,12 @@ def launch_scene(sc, col, can):
 if __name__ == '__main__':
     bpy.ops.wm.open_mainfile(filepath=SRC_BLEND); sc = bpy.data.scenes['Deployed']; vl = sc.view_layers[0]; vl.update(); car = list(sc.objects); col = load_assets(); sun = environment(sc, col); launch_scene(sc, col, can)
     if BG:
+        import clips
+        k = clips.get('drive_turn_left')[0]; q = np.radians(k['yaw']); p = np.concatenate([np.column_stack((k['x'] + d * np.sin(q), k['y'] - d * np.cos(q))) for d in (-10, -4, 0, 5)] + [np.column_stack((np.zeros(60), np.linspace(-34, 14, 60)))]); p = np.concatenate((p, p * (-1, 1))); low = CAMS[name]['loc'][2] < 5
+        for o in list(sc.objects):      # машина не едет сквозь кусты и камни
+            if o.name.startswith(('scatter', 'shrub')):
+                d = float(np.hypot(*(p - np.array(o.location)[:2]).T).min()); near = math.dist(CAMS[name]['loc'][:2], o.location[:2]) < 48 and max(abs(o.location[0]), abs(o.location[1])) < 48
+                if d < 2.4 or (o.name.startswith('shrub') and (d < 3.2 or (low and near))): o.hide_render = True
         for o in car + [bpy.data.objects[n] for n in ('Canister_Open', 'Canister_Tube', 'Cover_Rim', 'RearCover_Rim')]: o.hide_render = True
     camera(sc, name, W, H); cycles(sc, spp, int(os.environ.get('THREADS', 4))); vl.use_pass_position = True; vl.use_pass_z = True
     s = sc.render.image_settings; s.media_type = 'MULTI_LAYER_IMAGE'; s.file_format = 'OPEN_EXR_MULTILAYER'

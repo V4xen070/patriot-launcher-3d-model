@@ -78,13 +78,16 @@ class Raster:
     def __init__(s, can, W, H, cam_o, basis, f, shy, dur=6., objs=None):
         """basis: оси камеры (вправо, вверх, назад); f: фокусное/ширина кадра."""
         s.geo = dict(np.load(os.path.join(CACHE, 'geo.npz'))); s.I = objs or LA.build(can, dur, s.geo); s.W, s.H, s.o, s.b, s.f, s.shy = W, H, cam_o.astype(F), [np.ascontiguousarray(a, F) for a in basis], f, shy; s.tex = [_tex(n) for n in ('missile', 'cover', 'rock')]
-        s.G = {n: [s.geo[f'{n}:{k}'] for k in 'PCTNUm'] for n in {a['mesh'] for a in s.I}}; n = sum(len(s.G[a['mesh']][2]) for a in s.I); s.tp, s.tn, s.tu, s.tm = np.empty((n, 3, 3), F), np.empty((n, 3, 3), F), np.empty((n, 3, 2), F), np.empty(n, np.int32); s.near = float(os.environ.get('SHUTTER', .5)) / FPS
+        s.G = {n: [s.geo[f'{n}:{k}'] for k in 'PCTNUm'] for n in {a['mesh'] for a in s.I}}; s.room(); s.near = float(os.environ.get('SHUTTER', .5)) / FPS
+
+    def room(s): n = sum(len(s.G[a['mesh']][2]) for a in s.I); s.tp, s.tn, s.tu, s.tm = np.empty((n, 3, 3), F), np.empty((n, 3, 3), F), np.empty((n, 3, 2), F), np.empty(n, np.int32)
 
     def assemble(s, t, hide=()):
         k = 0
         for a in s.I:
-            if t < a['born'] or a['mesh'] in hide or a['kind'] in hide: continue
-            P, C, T, N, U, m = s.G[a['mesh']]; p, R, c = LA.at(a, t)
+            ta = t + a.get('ago', 0.)      # второй пуск подряд: обломки первого живут по своим часам
+            if ta < a['born'] or ((a['mesh'] in hide or a['kind'] in hide) and 'ago' not in a): continue
+            P, C, T, N, U, m = s.G[a['mesh']]; p, R, c = LA.at(a, ta)
             if a['kind'] == 'missile' and np.linalg.norm(p - s.o) > 400: continue
             q = P + (C - P) * c if c > 0 else P; q = (q * a['scale']) @ R.T.astype(F) + p; n = len(T); s.tp[k:k + n] = q[T]
             if c > .02: e = s.tp[k:k + n]; nn = np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]); nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-12; s.tn[k:k + n] = nn[:, None]
