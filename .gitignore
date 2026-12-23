@@ -2,3 +2,5 @@ anim/_cache/
 __pycache__/
 *.nbi
 *.nbc
+
+*.blend1
