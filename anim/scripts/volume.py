@@ -122,10 +122,12 @@ def flame_rgb(t):
 
 
 @nb.njit(parallel=True, **fm)
-def march(o3, b0, b1, b2, W, H, dist, sm, du, T, D, ST, w0, w1, ts, sky, glow, occ, lo, dx, bs, nv, par, sunc, tosun, skyc, gndc, fl, seed, out):
+def march(o3, b0, b1, b2, W, H, dist, sm, du, T, D, ST, w0, w1, ts, sky, glow, occ, lo, dx, bs, nv, par, sunc, tosun, skyc, gndc, fl, seed, out, mask):
+    """Проход луча сквозь дым. mask = 0: пиксель не считать, оставить как есть."""
     nx, ny, nz = sm.shape; hx, hy, hz = lo[0] + nx * dx, lo[1] + ny * dx, lo[2] + nz * dx; ks, kd, kf, amp, f1, f2, glowk = par[0], par[1], par[2], par[3], par[4], par[5], par[6]
     for py in nb.prange(H):
         for px in range(W):
+            if not mask[py, px]: continue
             d0, d1, d2 = b0[0] + (px + .5) * b1[0] + (py + .5) * b2[0], b0[1] + (px + .5) * b1[1] + (py + .5) * b2[1], b0[2] + (px + .5) * b1[2] + (py + .5) * b2[2]
             q = 1 / math.sqrt(d0 * d0 + d1 * d1 + d2 * d2); d0 *= q; d1 *= q; d2 *= q
             tn, tf = 0., dist[py, px]
@@ -145,13 +147,15 @@ def march(o3, b0, b1, b2, W, H, dist, sm, du, T, D, ST, w0, w1, ts, sky, glow, o
                 a, b = tri(sm, x, y, z), tri(du, x, y, z); tt = tri(T, x, y, z); base = a + b
                 if base < .004 and tt < .02: t += h; continue
                 hx_, hy_, hz_ = (x - .5) / 2, (y - .5) / 2, (z - .5) / 2; n = 0.; ww = 1e-4
-                str_ = 0.
+                ns = 0.; relief = par[10]
                 for (w, c) in ((w0, 0), (w1, 3)):
                     if w > .02:
                         w *= tri(ST[c // 3], hx_, hy_, hz_); ww += w
                         A, BB, C = X + tri(D[c], hx_, hy_, hz_), Y + tri(D[c + 1], hx_, hy_, hz_), Z + tri(D[c + 2], hx_, hy_, hz_)
                         n += w * (.60 * wrap3(nv, A * f1, BB * f1, C * f1) + .40 * wrap3(nv, A * f2 + .31, BB * f2 + .17, C * f2 + .73))
-                am = amp * min(1., ww * 1.5); n /= ww
+                        if relief > 0:      # тот же шум на шаг ближе к солнцу: мелкие клубы затеняют друг друга
+                            A += tosun[0] * .30; BB += tosun[1] * .30; C += tosun[2] * .30; ns += w * (.60 * wrap3(nv, A * f1, BB * f1, C * f1) + .40 * wrap3(nv, A * f2 + .31, BB * f2 + .17, C * f2 + .73))
+                fw = min(1., ww * 1.5); am = amp * fw; n /= ww; ns /= ww; rl = 1. if relief <= 0 else min(1.45, max(.35, 1 - relief * fw * (ns - n)))
                 e = min(1., base * 1.6); m = max(0., min(1.7, e * (1 + am * .5) + (n - .52) * am * (1.35 - .75 * e + .75 * min(1., tt * 1.6)))) / max(e, .05); m = min(m, 2.2)
                 a *= m; b *= m; tm = tt * (.45 + 1.05 * n); hot = min(1., max(0., (tm - .30) / .55)); sg = (ks * a + kd * b) * (1 - .90 * hot)
                 if tm > .05:
@@ -159,7 +163,7 @@ def march(o3, b0, b1, b2, W, H, dist, sm, du, T, D, ST, w0, w1, ts, sky, glow, o
                 else: er = eg = eb = em = 0.
                 if sg > 1e-4 or em > 0:
                     st = tri(ts, x, y, z); l = 3.3 * (p1 * math.exp(-st) + .50 * p2 * math.exp(-.30 * st) + .22 * p3 * math.exp(-.075 * st))
-                    pw = 1 - .42 * math.exp(-1.2 * sg); l *= pw
+                    pw = 1 - .42 * math.exp(-1.2 * sg); l *= pw * rl
                     sk = tri(sky, hx_, hy_, hz_); gl = tri(glow, hx_, hy_, hz_) * glowk; fa = a * ks / (sg + 1e-6); fb = 1 - fa
                     r_, g_, b_ = .74 * fa + .60 * fb, .695 * fa + .44 * fb, .625 * fa + .285 * fb
                     gb = max(0., 1 - Z / 9.) * .5

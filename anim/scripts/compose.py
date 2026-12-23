@@ -9,6 +9,7 @@ import cv2
 
 CAM_EV, CAM_MIX = float(os.environ.get('CAMEV', -.95)), .8
 AMP = float(os.environ.get('AMP', 1.6)); EMI, GLOW = float(os.environ.get('EMI', 10.)), float(os.environ.get('GLOW', 12.)); GCOL = [float(a) for a in os.environ.get('GCOL', '.38,.05,1').split(',')]      # цвет свечения (з, с) и насколько оно гасит белый солнечный свет на дыму
+RELIEF = float(os.environ.get('RELIEF', 3.)); FULL = bool(os.environ.get('FULL'))      # считать дым в полном разрешении везде
 KS, KD = 5., 4.2      # поглощение дыма и пыли, 1/м на единицу плотности
 
 
@@ -74,8 +75,16 @@ class Shot:
         q = exr(os.path.join(d, 'sky.exr')); s.pos = np.stack([q[f'ViewLayer.Position.{a}'] for a in 'XYZ'], -1).astype(np.float32)
         s.o, s.b0, s.b1, s.b2 = cam_rays(cam, W, s.H); s.dist = np.linalg.norm(s.pos - s.o, axis=2).astype(np.float32); s.dist[np.abs(s.pos).sum(2) < 1e-6] = 1e6
         c = CAMS[cam]; f = c['lens'] / 36.; r = s.b1 * W; u = -s.b2 * W; b = -(s.b0 + r * .5 - u * (.5 * s.H / W + c['shift'])) / f; s.R = Raster(vol.can, W, s.H, s.o, (r, u, b), f, c['shift'], vol.meta['frames'] / FPS + .1, objs)
-        s.zl = -((s.pos - s.o) @ b).astype(np.float32); s.zl[s.dist > 9e5] = 1e6; s.closed = [rd(d, n) if os.path.exists(os.path.join(d, n + '.exr')) else None for n in ('sky0', 'sun0')]
-        ld_ = np.log(s.dist); k = np.ones((3, 3), np.uint8); s.edge = (cv2.dilate(ld_, k) - cv2.erode(ld_, k)) > .04; s.P = (s.pos - vol.lo) / vol.dx - .5; s.ins = np.all((s.P > 0) & (s.P < np.array(vol.meta['n']) - 1), axis=2)
+        s.zl = -((s.pos - s.o) @ b).astype(np.float32); s.zl[s.dist > 9e5] = 1e6; s.closed = [rd(d, n) if os.path.exists(os.path.join(d, n + '.exr')) else None for n in ('sky0', 'sun0')]; s.closed = [None if c is None else np.where((s.closed[0].sum(2) > 0)[..., None], c, m) for c, m in zip(s.closed, (s.sky, s.sun))]
+        ld_ = np.log(s.dist); k = np.ones((3, 3), np.uint8); s.edge = (cv2.dilate(ld_, k) - cv2.erode(ld_, k)) > .04; s.half_setup(); s.P = (s.pos - vol.lo) / vol.dx - .5; s.ins = np.all((s.P > 0) & (s.P < np.array(vol.meta['n']) - 1), axis=2)
+
+    def half_setup(s):
+        """Дым мягкий: считаем его в половинном разрешении, а у контуров деталей в полном."""
+        s.one = np.ones((s.H, s.W), np.uint8); s.hd = s.dist[1::2, 1::2].copy(); l = np.log(s.hd); k = np.ones((3, 3), np.uint8); e = ((cv2.dilate(l, k) - cv2.erode(l, k)) > .06).astype(np.uint8); s.need = cv2.resize(e, (s.W, s.H), interpolation=cv2.INTER_NEAREST) | cv2.dilate(s.edge.astype(np.uint8), k); s.hone = np.ones(s.hd.shape, np.uint8)
+
+    def smoke(s, tail, out):
+        if FULL: march(s.o, s.b0, s.b1, s.b2, s.W, s.H, s.dist, *tail, out, s.one); return
+        h = np.zeros((s.H // 2, s.W // 2, 4), F); march(s.o, s.b0, s.b1 * 2, s.b2 * 2, s.W // 2, s.H // 2, s.hd, *tail, h, s.hone); out[:] = cv2.resize(h, (s.W, s.H), interpolation=cv2.INTER_LINEAR); march(s.o, s.b0, s.b1, s.b2, s.W, s.H, s.dist, *tail, out, s.need)
 
     def frame(s, f, t, dt=1 / FPS):
         v = s.v; v.load(f, t); dx = v.dx; dist, sky, sun = s.dist, s.sky, s.sun; closed = t < T_NOSE and s.closed[0] is not None
@@ -84,9 +93,9 @@ class Shot:
         base = sky * (.62 + .38 * Sk)[..., None] + sun * Ts[..., None]
         for a, p in zip(v.fi, s.fire):
             if p is not None and a > .002: base = base + p * np.array((1., .70, .40), F) * a
-        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP, .115, .39, GLOW, *GCOL), F)
+        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP, .115, .39, GLOW, *GCOL, RELIEF), F)
         L = [s.o, s.b0, s.b1, s.b2, s.W, s.H]; tail = [v.sm, v.du, v.T, v.D, v.ST, *v.w, v.ts, v.sk, v.glow, v.occ, v.lo, dx, v.bs, v.nv, par, v.sunc, np.array(TO_SUN, F), v.smky, v.gndc, np.zeros(1, F), int(t * 3000)]
-        march(*L, dist, *tail, out); out[s.edge] = cv2.GaussianBlur(out, (3, 3), .8)[s.edge]      # сглаживание силуэтов машины в дыму
+        s.smoke(tail, out); out[s.edge] = cv2.GaussianBlur(out, (3, 3), .8)[s.edge]      # сглаживание силуэтов машины в дыму
         fl = np.zeros_like(out); has = t > T_TAIL - .01
         if has:     # факел за соплом
             n = nozzle(v.can, t).astype(F); Lf = max(1.2, float(min(13., np.dot(n - can_point(v.can, COVER_X), AX) + 1.0))); C = lambda d, o_, ff: cone(*L, d, n, (-AX).astype(F), Lf, 14., v.nv, t, np.clip(.45 + .55 * o_[..., 3], 0, 1), ff); C(dist, out, fl)
@@ -95,7 +104,7 @@ class Shot:
         fp = np.array([p for _, p in v.fire_points()] + [nozzle(v.can, t) - AX * 1.2]); fc = np.array([np.array((1., .62, .28)) * a * 16 for a in v.fi] + [np.array((1., .66, .34)) * (8. if has else 0.)])
         s.R.near = .5 * dt; hide = ('petal', 'missile') if closed else (); mc, cov, md = s.R.render(t, s.zl, np.array(TO_SUN), v.sunc, v.skyc * .9, v.skyc * 1.1 + v.gndc * .2, v.gndc * .9, fp, fc, v.ts, v.sk, v.lo, dx, s.sub, hide)
         if cov.max() > 0:
-            d2 = np.where(cov > 0, md, 0).astype(F); o2 = np.zeros_like(out); f2 = np.zeros_like(out); march(*L, d2, *tail, o2)
+            d2 = np.where(cov > 0, md, 0).astype(F); o2 = np.zeros_like(out); f2 = np.zeros_like(out); march(*L, d2, *tail, o2, (cov > 0).astype(np.uint8))
             if has: C(d2, o2, f2)
             c = cov[..., None]; rgb = np.where(c > 0, mc * o2[..., 3:] + c * (o2[..., :3] + f2[..., :3]) + (1 - c) * rgb, rgb)
         return rgb
@@ -110,8 +119,9 @@ def samp(f, P):
 
 
 def grade(rgb, exposure=0., bloom=.10):
-    h, w = rgb.shape[:2]; b = np.clip(rgb - 1.6, 0, 14); q = np.zeros_like(rgb)
-    for r, k in ((w / 240, .5), (w / 70, .32), (w / 22, .18)): q += k * cv2.GaussianBlur(b, (0, 0), r)
+    h, w = rgb.shape[:2]; b = np.clip(rgb - 1.6, 0, 14); q = np.zeros((h // 4, w // 4, 3), np.float32); b = cv2.resize(b.astype(np.float32), (w // 4, h // 4), interpolation=cv2.INTER_AREA)
+    for r, k in ((w / 240, .5), (w / 70, .32), (w / 22, .18)): c = cv2.resize(b, (w // 16, h // 16), interpolation=cv2.INTER_AREA) if r > 20 else b; c = cv2.GaussianBlur(c, (0, 0), r / (w / c.shape[1])); q += k * (cv2.resize(c, (w // 4, h // 4), interpolation=cv2.INTER_CUBIC) if r > 20 else c)
+    q = cv2.resize(q, (w, h), interpolation=cv2.INTER_LINEAR)
     x = rgb + bloom * q; a = to_display(x, exposure=exposure)
     # поканальная кривая плёночного вида: пересвет огня идёт через оранжевый и жёлтый, как у камеры на видео
     y = np.clip(x * 2. ** (exposure + CAM_EV), 0, 1e4); y = y * (2.51 * y + .03) / (y * (2.43 * y + .59) + .14); y = np.clip(y, 0, 1); y = np.where(y <= .0031308, y * 12.92, 1.055 * y ** (1 / 2.4) - .055)
