@@ -89,13 +89,16 @@ def clip_stow_game(): return squeeze(stow_real(), FD), dict(loop=False, factor=F
 def deployed(k): k['elev'] += ELEV; k['mast'] += MAST; k['out'] += 1; return k
 
 
-def azimuth(sign, ang=90., w=30., ac=40.):
-    """Разгон, ровное вращение, остановка. Скорость условная: в источниках не найдена."""
-    ta = w / ac; T = ang / w + ta; k = deployed(blank(T + .6)); t = np.clip(k['t'] - .2, 0, T); s = np.where(t < ta, .5 * ac * t * t, np.where(t < T - ta, w * (t - ta / 2), ang - .5 * ac * (T - t) ** 2)); k['az'] = sign * s; return k, dict(loop=False, speed_deg=w, note='скорость условная')
+def azimuth(sign, ang=90., w=7.5, ac=6.):
+    """Разгон, ровное вращение, остановка. Скорость 7,5 град/с выведена из роликов DVIDS 670621 и 874523."""
+    ta = w / ac; T = ang / w + ta; k = deployed(blank(T + 1.2)); t = np.clip(k['t'] - .4, 0, T); s = np.where(t < ta, .5 * ac * t * t, np.where(t < T - ta, w * (t - ta / 2), ang - .5 * ac * (T - t) ** 2)); k['az'] = sign * s; return k, dict(loop=False, speed_deg=w, factor=1)
 
 
-def clip_azimuth_left(): return azimuth(1)
-def clip_azimuth_right(): return azimuth(-1)
+FA = 4.
+def clip_azimuth_left_real(): return azimuth(1)
+def clip_azimuth_right_real(): return azimuth(-1)
+def clip_azimuth_left_game(): return squeeze(azimuth(1)[0], FA), dict(loop=False, factor=FA, speed_deg=7.5 * FA)
+def clip_azimuth_right_game(): return squeeze(azimuth(-1)[0], FA), dict(loop=False, factor=FA, speed_deg=7.5 * FA)
 
 
 def track(target, wmax=30., amax=40., dt=1 / 240, lead=.0):
@@ -119,7 +122,7 @@ def clip_idle():
     k = blank(4.); return k, dict(loop=True, note='кузов неподвижен; дрожит только генератор, см. genset')
 
 
-NAMES = ['drive_loop', 'drive_turn_left', 'drive_turn_right', 'brake_stop', 'deploy_real', 'deploy_game', 'stow_real', 'stow_game', 'azimuth_left', 'azimuth_right', 'track_target', 'idle']
+NAMES = ['drive_loop', 'drive_turn_left', 'drive_turn_right', 'brake_stop', 'deploy_real', 'deploy_game', 'stow_real', 'stow_game', 'azimuth_left_real', 'azimuth_left_game', 'azimuth_right_real', 'azimuth_right_game', 'track_target', 'idle']
 def get(n): return globals()['clip_' + n]()
 
 
