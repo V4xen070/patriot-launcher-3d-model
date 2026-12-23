@@ -69,7 +69,7 @@ def overlay(s, im, t, can):
     elif t < T_HIT + 1.1:
         z = t - T_HIT; r = 13. * (1 - math.exp(-z / .10)) * px(hit); m = p(hit); al = max(0., 1 - z / 1.1); q_ = Image.new('RGBA', L.size, (0, 0, 0, 0)); e = ImageDraw.Draw(q_)
         for i in range(14, 0, -1): f = i / 14; e.ellipse((m[0] - r * f, m[1] - r * f, m[0] + r * f, m[1] + r * f), fill=(255, int(150 + 100 * (1 - f)), int(40 + 190 * (1 - f) ** 2), int(255 * al * min(1, (1 - f) * 2.2 + .12))))
-        L = Image.alpha_composite(L, q_); d = ImageDraw.Draw(L); d.text((m[0] + r + 14 * u, m[1] - 14 * u), 'взрыв (заглушка, сюда ваш эффект)', (255, 255, 255, 235), ft)
+        L = Image.alpha_composite(L, q_); d = ImageDraw.Draw(L); d.multiline_text((m[0] + 60 * u, m[1] - 14 * u), 'взрыв: заглушка,\nсюда ваш эффект', (255, 255, 255, 235), ft, spacing=6 * u)
     return np.asarray(Image.alpha_composite(q, L.resize((s.W, s.H), Image.LANCZOS)).convert('RGB'), np.float32) / 255
 
 
