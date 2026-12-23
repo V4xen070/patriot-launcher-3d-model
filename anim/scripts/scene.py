@@ -8,6 +8,8 @@ TO_SUN = Vector((.24, -.78, .58)).normalized()
 CAMS = {  # положение, цель, фокусное, сдвиг по вертикали
     'side': dict(loc=(60, 1.2, 1.7), tgt=(0, 1.2, 1.7), lens=49, shift=.205),
     'close': dict(loc=(10.5, -9.0, 1.7), tgt=(.4, 2.6, 6.3), lens=28, shift=0),
+    'back': dict(loc=(34, 40, 2.2), tgt=(-22, -150, 92), lens=22, shift=0),        # полёт: из-за пусковой вслед ракете
+    'rtswide': dict(loc=(105, 85, 125), tgt=(0, -88, 62), lens=26, shift=0),       # полёт: сверху
     'rts': dict(loc=(27, -17, 36), tgt=(0, 3.5, 2.5), lens=42, shift=0),
 }
 

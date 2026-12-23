@@ -17,6 +17,15 @@
 - Симуляция дыма, огня и пыли: `anim/scripts/smoke_sim.py`.
 - Физика обломков: `anim/scripts/launch_anim.py`.
 - Рендер: `scene.py`, `plates.py` (Cycles), `volume.py`, `raster.py`, `compose.py`.
+- Риг установки и отдельного тягача: `rig.py`, `tractor_rig.py`. Крайние позы совпадают с исходными: `Travel` 0,000 мм, `Deployed` не больше 0,623 мм и 0,056°.
+- Клипы движения: `clips.py`, `bake_clips.py`. Езда, повороты, торможение, развёртывание, сворачивание, азимут, слежение, работа на месте.
+- Скорости взяты из роликов: подъём 0,5° в секунду, опускание 0,45°, азимут 7,5°. Подробно в `SOURCES.md`.
+- Проверка `check_anim.py` прошла по всем клипам. Исходные сетки не изменены. Проскальзывание колёс не больше 0,01 %.
+
+## Известные мелочи
+
+- При повороте по азимуту основание поворотного круга чуть задевает деталь `Trailer_Rear_2`. Место закрыто рамой, снаружи не видно. Это форма исходной модели, её менять нельзя.
+- В самом начале хода передних опор шток на пару кадров касается рамы (`Trailer_1`, высота 1,42 м, под настилом). Причина та же.
 
 ## Дальше
 
@@ -31,7 +40,10 @@
 
 ```
 python anim/scripts/build_assets.py && python anim/scripts/bake_geo.py
-SLOW=51 python anim/scripts/smoke_sim.py l1 0.17 360
-python anim/scripts/plates.py side 1920 48 1
-python anim/scripts/compose.py l1 side 1920 0:360:1
+SLOW=51 python anim/scripts/smoke_sim.py l3 0.19 360
+python anim/scripts/plates.py side 1920 32 1
+python anim/scripts/compose.py l3 side,close,rts 1920 0:360:1
+python anim/scripts/compose.py l3 close 1920 0:255:1 slow
+python anim/scripts/make_clip.py launch_1_side <папка кадров> <кадр покоя> 60 <звук.wav> 60
+python anim/scripts/rig.py && python anim/scripts/bake_clips.py && python anim/scripts/check_anim.py
 ```

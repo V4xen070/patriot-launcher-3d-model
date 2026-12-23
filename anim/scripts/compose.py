@@ -30,7 +30,7 @@ class Vol:
 
     def load(v, f, t):
         if v.f == f: return
-        v.f = f; (v.sm, v.du, v.T), v.D, age = load_frame(v.dir, v.meta, f); dx = v.dx
+        v.f = f; (v.sm, v.du, v.T), v.D, age = v.fields(f, t); dx = v.dx
         for a in (v.sm, v.du, v.T): fade3(a, *v.ax)
         sig = np.empty_like(v.sm); mix_sig(v.sm, v.du, KS, KD, 1., sig); v.ts = np.zeros_like(sig); sweep(sig, np.array(TO_SUN, F), dx, v.ts)
         hs = [n // 2 for n in sig.shape]; sg = np.empty(hs, F); half(sig, 1., sg); v.sk = np.zeros(hs, F); tmp = np.zeros(hs, F)
@@ -41,6 +41,10 @@ class Vol:
             for r, w in ((.8, .50), (2., .75), (4.5, .9)):
                 q = max(1, int(r / (2 * dx) / 2.2)); e = E if q == 1 else np.ascontiguousarray(cv_resize3(E, q)); g = gaussian_filter(e, r / (2 * dx * q), truncate=2.5); v.glow += w * (g if q == 1 else grow3(g, q, hs))
         w0, w1 = [1 - abs(2 * a / .5 - 1) for a in age]; ww = max(w0 + w1, 1e-3); v.w = (w0 / ww, w1 / ww); v.bs = 8; v.ST = np.empty((2,) + v.D.shape[1:], F); stretch(v.D, dx, v.ST); v.occ = blocks(v.sm, v.du, v.T, v.bs); v.fi = v.fire_levels(v.T, t)
+
+    def noz(v, t): return nozzle(v.can, t).astype(F), AX.astype(F)      # сопло и направление полёта
+
+    def fields(v, f, t): return load_frame(v.dir, v.meta, f)
 
     def fire_points(v): c = v.can; return [('f0', can_point(c, REAR_X + 1.6, .486)), ('f1', can_point(c, COVER_X - 1.)), ('f2', can_point(c, COVER_X - 7.)), ('f3', can_point(c, COVER_X - 18.))]
 
@@ -97,12 +101,12 @@ class Shot:
         out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP * (1 - .30 * old), .115, .39, GLOW, *GCOL, RELIEF * (1 - .62 * old)), F)
         L = [s.o, s.b0, s.b1, s.b2, s.W, s.H]; tail = [v.sm, v.du, v.T, v.D, v.ST, *v.w, v.ts, v.sk, v.glow, v.occ, v.lo, dx, v.bs, v.nv, par, v.sunc, np.array(TO_SUN, F), v.smky, v.gndc, np.zeros(1, F), int(t * 3000)]
         s.smoke(tail, out); out[s.edge] = cv2.GaussianBlur(out, (3, 3), .8)[s.edge]      # сглаживание силуэтов машины в дыму
-        fl = np.zeros_like(out); has = t > T_TAIL - .01
+        fl = np.zeros_like(out); has = t > T_TAIL - .01 and not getattr(v, 'burnt', lambda t: False)(t)
         if has:     # факел за соплом
-            n = nozzle(v.can, t).astype(F); Lf = max(1.2, float(min(13., np.dot(n - can_point(v.can, COVER_X), AX) + 1.0))); C = lambda d, o_, ff: cone(*L, d, n, (-AX).astype(F), Lf, 14., v.nv, t, np.clip(.45 + .55 * o_[..., 3], 0, 1), ff); C(dist, out, fl)
+            n, ax = v.noz(t); Lf = max(1.2, float(min(13., np.dot(n - can_point(v.can, COVER_X), AX) + 1.0))); C = lambda d, o_, ff: cone(*L, d, n, -ax, Lf, 14., v.nv, t, np.clip(.45 + .55 * o_[..., 3], 0, 1), ff); C(dist, out, fl)
         rgb = base * out[..., 3:] + out[..., :3] + fl[..., :3]
         # подвижные детали: отдельный проход до их глубины, затем смешивание по покрытию
-        fp = np.array([p for _, p in v.fire_points()] + [nozzle(v.can, t) - AX * 1.2]); fc = np.array([np.array((1., .62, .28)) * a * 16 for a in v.fi] + [np.array((1., .66, .34)) * (8. if has else 0.)])
+        fp = np.array([p for _, p in v.fire_points()] + [v.noz(t)[0] - v.noz(t)[1] * 1.2]); fc = np.array([np.array((1., .62, .28)) * a * 16 for a in v.fi] + [np.array((1., .66, .34)) * (8. if has else 0.)])
         s.R.near = .5 * dt; hide = ('petal', 'missile') if closed else (); mc, cov, md = s.R.render(t, s.zl, np.array(TO_SUN), v.sunc, v.skyc * .9, v.skyc * 1.1 + v.gndc * .2, v.gndc * .9, fp, fc, v.ts, v.sk, v.lo, dx, s.sub, hide)
         if cov.max() > 0:
             d2 = np.where(cov > 0, md, 0).astype(F); o2 = np.zeros_like(out); f2 = np.zeros_like(out); march(*L, d2, *tail, o2, (cov > 0).astype(np.uint8))
@@ -135,6 +139,8 @@ if __name__ == '__main__':
     V = Vol(sim); S = [Shot(V, c, W) for c in cams]
     for f in range(*fr):
         t0 = time.time(); nm, t, dt = (f'f_{f // 5:04d}' if f % 5 == 0 else f'g_{f:04d}', f / 300., 1 / 300.) if slow else (f'f_{f:04d}', f / FPS, 1 / FPS); T = []
+        q = os.path.join(V.dir, nm + '.zst')
+        while not os.path.exists(q) or time.time() - os.path.getmtime(q) < 2: time.sleep(2)      # симуляция ещё идёт
         for s in S:
             out = os.path.join(CACHE, 'out', f'{sim}_{s.cam}_{W}' + ('_slow' if slow else '')); os.makedirs(out, exist_ok=True); p = os.path.join(out, f'{f:04d}.png')
             if os.path.exists(p) and not os.environ.get('FORCE'): continue
