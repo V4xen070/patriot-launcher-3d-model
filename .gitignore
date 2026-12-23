@@ -1,0 +1,4 @@
+anim/_cache/
+__pycache__/
+*.nbi
+*.nbc

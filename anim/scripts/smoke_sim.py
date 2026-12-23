@@ -1,0 +1,323 @@
+"""Объёмная симуляция дыма, огня и пыли пуска. MAC-сетка, MacCormack, давление через быстрые преобразования.
+Запуск: python smoke_sim.py <имя> <dx> <кадров> [контейнер=1]
+Результат: CACHE/sim_<имя>/f_0000.zst ... и meta.json"""
+import sys, time, json, math, os
+import numpy as np, numba as nb, scipy.fft as sf, zstandard as zstd
+from common import *
+
+F = np.float32; KMAX = float(os.environ.get("KMAX", 14))
+fm = dict(fastmath=True, cache=True)
+
+
+@nb.njit(inline='always', **fm)
+def tri(f, x, y, z):
+    nx, ny, nz = f.shape
+    x = min(max(x, 0.), nx - 1.001); y = min(max(y, 0.), ny - 1.001); z = min(max(z, 0.), nz - 1.001)
+    i, j, k = int(x), int(y), int(z); a, b, c = x - i, y - j, z - k
+    f00 = f[i, j, k] * (1 - c) + f[i, j, k + 1] * c; f01 = f[i, j + 1, k] * (1 - c) + f[i, j + 1, k + 1] * c
+    f10 = f[i + 1, j, k] * (1 - c) + f[i + 1, j, k + 1] * c; f11 = f[i + 1, j + 1, k] * (1 - c) + f[i + 1, j + 1, k + 1] * c
+    return (f00 * (1 - b) + f01 * b) * (1 - a) + (f10 * (1 - b) + f11 * b) * a
+
+
+@nb.njit(inline='always', **fm)
+def vel(u, v, w, x, y, z):           # x,y,z в координатах ячеек, центр ячейки = целое
+    return tri(u, x + .5, y, z), tri(v, x, y + .5, z), tri(w, x, y, z + .5)
+
+
+@nb.njit(inline='always', **fm)
+def trace(u, v, w, x, y, z, h):
+    a, b, c = vel(u, v, w, x, y, z)
+    a, b, c = vel(u, v, w, x - .5 * h * a, y - .5 * h * b, z - .5 * h * c)
+    return x - h * a, y - h * b, z - h * c
+
+
+@nb.njit(parallel=True, **fm)
+def adv(f, u, v, w, h, ox, oy, oz, out):
+    nx, ny, nz = f.shape
+    for i in nb.prange(nx):
+        for j in range(ny):
+            for k in range(nz):
+                x, y, z = trace(u, v, w, i - ox, j - oy, k - oz, h); out[i, j, k] = tri(f, x + ox, y + oy, z + oz)
+
+
+@nb.njit(parallel=True, **fm)
+def adv_mc(f, u, v, w, h, ox, oy, oz, tmp, out, soft):
+    """MacCormack с ограничением по соседям."""
+    adv(f, u, v, w, h, ox, oy, oz, tmp)
+    nx, ny, nz = f.shape
+    for i in nb.prange(nx):
+        for j in range(ny):
+            for k in range(nz):
+                p = tmp[i, j, k]
+                if soft and p < 1e-4 and f[i, j, k] < 1e-4: out[i, j, k] = p if p > 1e-5 else 0.; continue
+                x, y, z = trace(u, v, w, i - ox, j - oy, k - oz, -h); back = tri(tmp, x + ox, y + oy, z + oz)
+                x, y, z = trace(u, v, w, i - ox, j - oy, k - oz, h); x += ox; y += oy; z += oz
+                x = min(max(x, 0.), nx - 1.001); y = min(max(y, 0.), ny - 1.001); z = min(max(z, 0.), nz - 1.001)
+                a, b, c = int(x), int(y), int(z); lo = 1e30; hi = -1e30
+                for d in range(8):
+                    q = f[a + (d & 1), b + ((d >> 1) & 1), c + (d >> 2)]; lo = min(lo, q); hi = max(hi, q)
+                r = p + .5 * (f[i, j, k] - back); out[i, j, k] = min(max(r, lo), hi)
+
+
+@nb.njit(parallel=True, **fm)
+def divergence(u, v, w, src, out):
+    nx, ny, nz = out.shape
+    for i in nb.prange(nx):
+        for j in range(ny):
+            for k in range(nz):
+                out[i, j, k] = u[i + 1, j, k] - u[i, j, k] + v[i, j + 1, k] - v[i, j, k] + w[i, j, k + 1] - w[i, j, k] - src[i, j, k]
+
+
+@nb.njit(parallel=True, **fm)
+def grad_sub(u, v, w, p):
+    nx, ny, nz = p.shape
+    for i in nb.prange(nx):
+        for j in range(ny):
+            for k in range(nz):
+                q = p[i, j, k]
+                u[i, j, k] -= q - (p[i - 1, j, k] if i else -q)
+                v[i, j, k] -= q - (p[i, j - 1, k] if j else -q)
+                if k: w[i, j, k] -= q - p[i, j, k - 1]
+                if i == nx - 1: u[nx, j, k] += 2 * q
+                if j == ny - 1: v[i, ny, k] += 2 * q
+                if k == nz - 1: w[i, j, nz] += 2 * q
+
+
+@nb.njit(parallel=True, **fm)
+def solids(u, v, w, s):
+    """s: доля открытого объёма ячейки 0..1, поэтому наклонные контейнеры не дают лесенки."""
+    nx, ny, nz = s.shape
+    for i in nb.prange(nx):
+        for j in range(ny):
+            for k in range(nz):
+                q = s[i, j, k]; a = s[i - 1, j, k] if i else q; b = s[i, j - 1, k] if j else q; c = s[i, j, k - 1] if k else q
+                m = .5 * (a + q); u[i, j, k] *= m if m < 1 else 1.
+                m = .5 * (b + q); v[i, j, k] *= m if m < 1 else 1.
+                m = .5 * (c + q); w[i, j, k] *= m if m < 1 else 1.
+            w[i, j, 0] = 0
+
+
+@nb.njit(parallel=True, **fm)
+def forces(u, v, w, sm, du, T, tu, dt, dx, eps, buoy, heavy, drag, cx, cy, cz, om, nz_t, tstep, q_):
+    """Завихрённость (удержание мелких вихрей), плавучесть, случайная турбулентность в дыму."""
+    nx, ny, nz = sm.shape
+    for i in nb.prange(1, nx - 1):
+        for j in range(1, ny - 1):
+            for k in range(1, nz - 1):
+                wy = (w[i, j + 1, k] - w[i, j - 1, k] + w[i, j + 1, k + 1] - w[i, j - 1, k + 1]) * .25
+                wx = (w[i + 1, j, k] - w[i - 1, j, k] + w[i + 1, j, k + 1] - w[i - 1, j, k + 1]) * .25
+                vz = (v[i, j, k + 1] - v[i, j, k - 1] + v[i, j + 1, k + 1] - v[i, j + 1, k - 1]) * .25
+                vx = (v[i + 1, j, k] - v[i - 1, j, k] + v[i + 1, j + 1, k] - v[i - 1, j + 1, k]) * .25
+                uz = (u[i, j, k + 1] - u[i, j, k - 1] + u[i + 1, j, k + 1] - u[i + 1, j, k - 1]) * .25
+                uy = (u[i, j + 1, k] - u[i, j - 1, k] + u[i + 1, j + 1, k] - u[i + 1, j - 1, k]) * .25
+                cx[i, j, k] = wy - vz; cy[i, j, k] = uz - wx; cz[i, j, k] = vx - uy
+                om[i, j, k] = math.sqrt(cx[i, j, k] ** 2 + cy[i, j, k] ** 2 + cz[i, j, k] ** 2)
+    N = tu.shape[0]
+    for i in nb.prange(2, nx - 2):
+        for j in range(2, ny - 2):
+            for k in range(1, nz - 2):
+                d = sm[i, j, k] + du[i, j, k]
+                if d < .003: continue
+                gx = om[i + 1, j, k] - om[i - 1, j, k]; gy = om[i, j + 1, k] - om[i, j - 1, k]; gz = om[i, j, k + 1] - om[i, j, k - 1]
+                g = 1. / (math.sqrt(gx * gx + gy * gy + gz * gz) + 1e-3); gx *= g; gy *= g; gz *= g
+                m = min(1., d * 8)
+                fx = eps * (gy * cz[i, j, k] - gz * cy[i, j, k]); fy = eps * (gz * cx[i, j, k] - gx * cz[i, j, k]); fz = eps * (gx * cy[i, j, k] - gy * cx[i, j, k])
+                sp = min(1., (abs(u[i, j, k]) + abs(v[i, j, k] - 4.) + abs(w[i, j, k])) * .035) + .05
+                a, b, c = (int(i * q_) + tstep // 3) % N, (int(j * q_) + tstep // 2) % N, (int(k * q_) + tstep // 4) % N
+                fx += nz_t * sp * tu[a, b, c, 0]; fy += nz_t * sp * tu[a, b, c, 1]; fz += nz_t * sp * tu[a, b, c, 2]
+                fz += buoy * T[i, j, k] - heavy * du[i, j, k]
+                u[i, j, k] += dt * m * fx; v[i, j, k] += dt * m * fy; w[i, j, k] += dt * m * fz
+
+
+@nb.njit(parallel=True, **fm)
+def jet(u, v, w, sm, T, src, o, dx, P, D, L, r0, r1, V, turb, dens, temp, expand, nse, tick, q_):
+    """Струя: конус длиной L от точки P по направлению D."""
+    nx, ny, nz = sm.shape; N = nse.shape[0]
+    for i in nb.prange(nx):
+        X = o[0] + (i + .5) * dx - P[0]
+        for j in range(ny):
+            Y = o[1] + (j + .5) * dx - P[1]
+            for k in range(nz):
+                Z = o[2] + (k + .5) * dx - P[2]; s = X * D[0] + Y * D[1] + Z * D[2]
+                if s < -.2 or s > L: continue
+                q = math.sqrt(max(X * X + Y * Y + Z * Z - s * s, 0.)); r = r0 + (r1 - r0) * max(s, 0.) / L
+                if q > r * 1.25: continue
+                f = min(1., (r * 1.25 - q) / (.45 * r)); I, J_, K = int(i * q_) % N, int(j * q_) + 2 * tick, int(k * q_) + tick; n = nse[I, J_ % N, K % N, 0]
+                f2 = f * (.75 + .25 * n)
+                sm[i, j, k] = max(sm[i, j, k], dens * f2); T[i, j, k] = max(T[i, j, k], temp * f2); src[i, j, k] += expand * f
+                VV = V * (.85 + .3 * n)
+                jx = VV * D[0] + turb * nse[I, J_ % N, K % N, 1]; jy = VV * D[1] + turb * nse[I, J_ % N, K % N, 2]; jz = VV * D[2] + .5 * turb * nse[I, J_ % N, K % N, 0]
+                u[i, j, k] += f * (jx - u[i, j, k]); v[i, j, k] += f * (jy - v[i, j, k]); w[i, j, k] += f * (jz - w[i, j, k])
+
+
+@nb.njit(parallel=True, **fm)
+def puff(u, v, w, sm, T, src, o, dx, P, R, flat, long, Q, dens, temp, kick, nse, tick, q_):
+    """Расширение газа: объёмный источник Q (м3/с) в шаре радиуса R, с неровностями, чтобы облако клубилось."""
+    nx, ny, nz = sm.shape; N = nse.shape[0]; vol = 4.18879 * R * R * R * flat * long * .55
+    for i in nb.prange(nx):
+        X = o[0] + (i + .5) * dx - P[0]
+        if abs(X) > R: continue
+        for j in range(ny):
+            Y = (o[1] + (j + .5) * dx - P[1]) / long
+            if abs(Y) > R: continue
+            for k in range(nz):
+                Z = (o[2] + (k + .5) * dx - P[2]) / flat; q = math.sqrt(X * X + Y * Y + Z * Z) / R
+                if q >= 1: continue
+                f = min(1., (1 - q) * 2.2); a, b, c = (int(i * q_) + tick) % N, (int(j * q_) + tick // 2) % N, (int(k * q_) + tick // 2) % N
+                src[i, j, k] += Q / vol * dx * f * max(.05, 1 + 1.1 * nse[a, b, c, 0]); sm[i, j, k] = max(sm[i, j, k], dens * f * min(1., .75 + .35 * nse[a, b, c, 2])); T[i, j, k] = max(T[i, j, k], temp * f * (.8 + .2 * nse[a, b, c, 1]))
+                u[i, j, k] += kick * f * nse[a, b, c, 0]; v[i, j, k] += kick * f * nse[a, b, c, 1]; w[i, j, k] += kick * f * nse[a, b, c, 2]
+
+
+@nb.njit(parallel=True, **fm)
+def scalars(sm, du, T, u, v, w, dt, cool, ksm, kdu, patch, rate):
+    nx, ny, nz = sm.shape; ds = math.exp(-ksm * dt); dd = math.exp(-kdu * dt)
+    for i in nb.prange(nx):
+        for j in range(ny):
+            # пыль поднимается там, где у земли быстрый поток
+            sp = math.sqrt(u[i, j, 0] ** 2 + v[i, j, 0] ** 2)
+            if sp > 9.:
+                e = rate * dt * min(1., (sp - 9.) / 45.) * patch[i, j]
+                for k in range(3): du[i, j, k] = min(1.6, du[i, j, k] + e * (1., .7, .35)[k])
+            for k in range(nz):
+                t = T[i, j, k]; T[i, j, k] = max(0., t - dt * cool * (t * t * .8 + .10 * t)) if t > 1e-3 else 0.
+                sm[i, j, k] *= ds; du[i, j, k] *= dd
+
+
+def curl_noise(n=96, seed=5):
+    r = np.random.default_rng(seed); k = np.fft.fftfreq(n) * n; kx, ky, kz = np.meshgrid(k, k, k, indexing='ij'); k2 = kx ** 2 + ky ** 2 + kz ** 2
+    A = [np.fft.fftn(r.normal(size=(n,) * 3)) * np.where((k2 > 6) & (k2 < KMAX ** 2), (k2 + 1e-9) ** -1.35, 0) for _ in range(3)]
+    c = [1j * (ky * A[2] - kz * A[1]), 1j * (kz * A[0] - kx * A[2]), 1j * (kx * A[1] - ky * A[0])]
+    o = np.stack([np.fft.ifftn(a).real for a in c], -1); return (o / o.std()).astype(F)
+
+
+class Sim:
+    def __init__(s, lo, hi, dx):
+        s.dx = dx; s.o = np.array(lo, F); n = [sf.next_fast_len(int(round((b - a) / dx))) for a, b in zip(lo, hi)]; s.n = tuple(n)
+        nx, ny, nz = n; Z = lambda *q: np.zeros(q, F)
+        s.u, s.v, s.w = Z(nx + 1, ny, nz), Z(nx, ny + 1, nz), Z(nx, ny, nz + 1); s.sm, s.du, s.T, s.src, s.p = (Z(*n) for _ in range(5))
+        s.t1, s.t2 = Z(*n), Z(*n); s.c = [Z(*n) for _ in range(4)]
+        a = [2 - 2 * np.cos(np.pi * (np.arange(m) + q) / m) for m, q in ((nx, 1), (ny, 1), (nz, .5))]
+        s.ev = (1 / -(a[0][:, None, None] + a[1][None, :, None] + a[2][None, None, :])).astype(F)
+        s.solid = np.ones(n, F); s.noise = curl_noise(); s.tick = 0
+        s.hd = [Z(*(m // 2 for m in n)) for _ in range(6)]; s.age = [0., .25]
+        r = np.random.default_rng(3); g = r.random((nx // 6 + 2, ny // 6 + 2)); from scipy.ndimage import zoom
+        s.patch = (zoom(g, (nx / g.shape[0], ny / g.shape[1]), order=1)[:nx, :ny] * 1.3 + .35).astype(F)
+
+    def project(s):
+        divergence(s.u, s.v, s.w, s.src, s.p); q = sf.dstn(s.p, type=2, axes=(0, 1), workers=4, overwrite_x=True); q = sf.dct(q, type=4, axis=2, workers=4, overwrite_x=True)
+        q *= s.ev; q = sf.idct(q, type=4, axis=2, workers=4, overwrite_x=True); s.p = sf.idstn(q, type=2, axes=(0, 1), workers=4, overwrite_x=True).astype(F)
+        grad_sub(s.u, s.v, s.w, s.p)
+
+    def step(s, dt, jets, wind, par):
+        h = dt / s.dx; u, v, w = s.u, s.v, s.w; s.src[:] = 0
+        for J in jets:
+            if 'Q' in J: puff(u, v, w, s.sm, s.T, s.src, s.o, s.dx, np.array(J['P'], F), J['R'], J['flat'], J.get('long', 1.), J['Q'], J['dens'], J['temp'], J['kick'], s.noise, s.tick, s.dx / .15); continue
+            jet(u, v, w, s.sm, s.T, s.src, s.o, s.dx, np.array(J['P'], F), np.array(J['D'], F), J['L'], J['r0'], J['r1'], J['V'], J.get('turb', 16.), J['dens'], J['temp'], J['expand'] * s.dx, s.noise, s.tick, s.dx / .15)
+        forces(u, v, w, s.sm, s.du, s.T, s.noise, dt, s.dx, par['conf'], par['buoy'], par['heavy'], 0., *s.c, par['turb'], s.tick, s.dx / .15)
+        k = min(1., dt * par['winddrag']); u += k * (wind[0] - u) * .25; v += k * (wind[1] - v) * .25
+        solids(u, v, w, s.solid); s.project(); solids(u, v, w, s.solid)
+        a, b = np.empty_like(u), np.empty_like(u); adv_mc(u, u, v, w, h, .5, 0., 0., a, b, False)
+        c, d = np.empty_like(v), np.empty_like(v); adv_mc(v, u, v, w, h, 0., .5, 0., c, d, False)
+        e, f = np.empty_like(w), np.empty_like(w); adv_mc(w, u, v, w, h, 0., 0., .5, e, f, False)
+        for nm in ('sm', 'du', 'T'):
+            adv_mc(getattr(s, nm), u, v, w, h, 0., 0., 0., s.t1, s.t2, True); q = getattr(s, nm); setattr(s, nm, s.t2); s.t2 = q
+        s.advect_uvw(dt); s.u, s.v, s.w = b, d, f; s.src[:] = 0; solids(s.u, s.v, s.w, s.solid); s.project()
+        scalars(s.sm, s.du, s.T, s.u, s.v, s.w, dt, par['cool'], par['ksm'], par['kdu'], s.patch, par['dust']); s.tick += 1
+
+    def advect_uvw(s, dt):
+        """Смещения для мелкой детализации: шум едет вместе с дымом. Два набора с перекрытием."""
+        for q in range(2):
+            s.age[q] += dt
+            if s.age[q] >= .5:
+                s.age[q] = 0.
+                for c in range(3): s.hd[q * 3 + c][:] = 0
+            uvw_step(s.hd[q * 3], s.hd[q * 3 + 1], s.hd[q * 3 + 2], s.u, s.v, s.w, dt, s.dx)
+
+
+@nb.njit(parallel=True, **fm)
+def _uvw(a, b, c, u, v, w, dt, dx, A, B, C):
+    nx, ny, nz = a.shape; h = dt / dx
+    for i in nb.prange(nx):
+        for j in range(ny):
+            for k in range(nz):
+                x, y, z = 2 * i + .5, 2 * j + .5, 2 * k + .5; q, r, t = vel(u, v, w, x, y, z)
+                X, Y, Z = (x - h * q - .5) / 2, (y - h * r - .5) / 2, (z - h * t - .5) / 2
+                A[i, j, k] = tri(a, X, Y, Z) - q * dt; B[i, j, k] = tri(b, X, Y, Z) - r * dt; C[i, j, k] = tri(c, X, Y, Z) - t * dt
+
+
+def uvw_step(a, b, c, u, v, w, dt, dx):
+    A, B, C = np.empty_like(a), np.empty_like(b), np.empty_like(c); _uvw(a, b, c, u, v, w, dt, dx, A, B, C); a[:], b[:], c[:] = A, B, C
+
+
+# --- сцена пуска -----------------------------------------------------------------
+EL = math.radians(35.5); WIND = (.8, 4.2, 0.)       # ветер по скорости, с которой дым открывает установку на кадрах
+AX = np.array((0., -math.cos(EL), math.sin(EL)))        # куда летит ракета
+UP = np.array((0., math.sin(EL), math.cos(EL)))
+CANS = {1: (0.610, 5.348, 3.760), 2: (-0.610, 5.348, 3.760), 3: (0.610, 5.934, 4.583), 4: (-0.610, 5.934, 4.583)}
+
+
+def can_point(c, x, z=AXIS_Z):
+    """Локальный X контейнера (перёд = −X) -> мир."""
+    return np.array(CANS[c]) - AX * x + UP * z
+
+
+def nozzle(c, t):
+    return can_point(c, NOSE_X0 + MISSILE_LEN - float(travel(t)))
+
+
+def scene_solids(s):
+    nx, ny, nz = s.n; X = s.o[0] + (np.arange(nx) + .5) * s.dx; Y = s.o[1] + (np.arange(ny) + .5) * s.dx; Z = s.o[2] + (np.arange(nz) + .5) * s.dx
+    x, y, z = np.meshgrid(X, Y, Z, indexing='ij', sparse=True)
+    B = lambda a: np.clip(.5 + np.maximum(np.maximum(np.maximum(a[0] - x, x - a[1]), np.maximum(a[2] - y, y - a[3])), np.maximum(a[4] - z, z - a[5])) / s.dx, 0, 1)
+    m = B((-1.2, 1.2, 1.3, 9.2, .85, 1.6)) * B((-.95, .95, -1.8, 0., 1.9, 3.6)) * B((-1.2, 1.2, -2.2, 1.4, 1.3, 1.9)) * B((-1.3, 1.3, -8.7, -7.1, .6, 2.9)) * B((-1.3, 1.3, -7.1, -.6, .6, 1.7)) * B((-1.2, 1.2, 1.3, 4.6, .5, 1.9))
+    c0 = (np.array(CANS[1]) + np.array(CANS[4])) / 2 + UP * AXIS_Z; dy, dz = y - c0[1], z - c0[2]
+    along, up = dy * AX[1] + dz * AX[2], dy * UP[1] + dz * UP[2]
+    s.solid[:] = m * np.clip(.5 + np.maximum(np.maximum(np.abs(x) - 1.14, np.abs(along) - 2.82), np.abs(up) - .98) / s.dx, 0, 1)
+
+
+def ground_hit(c):
+    """Точка, куда струя из заднего торца бьёт в грунт."""
+    p = can_point(c, REAR_X, .486); return p - AX * (p[2] / AX[2])
+
+
+def jets(c, t):
+    """Источники газа. Размеры и скорость роста облаков измерены по кадрам Fort Bliss (DVIDS 975591)."""
+    D = -AX; J = []
+    if t <= 0: return J
+    rear, front, hit = can_point(c, REAR_X + .05, .486), can_point(c, COVER_X - .45), ground_hit(c)
+    g = 1. if t < T_TAIL else max(0., 1 - (t - T_TAIL) / .42)      # догорание струи сквозь пустой контейнер, видно на кадрах 0,40-0,75 с
+    if g > 0:
+        r = min(1., t / .02); J.append(dict(P=rear, D=D, L=2.4, r0=.42, r1=.80, V=(30 + 170. * g) * r, turb=30., dens=1.1 * g ** .5, temp=1.35 * g ** .5, expand=80. * g * r))
+        a = min(1., max(0., t - .015) / .06) * g ** 1.3
+        if a > 0: J.append(dict(P=hit + np.array((0, 1.6, .9)), R=1.7, flat=.75, long=2.3, Q=1500. * a, dens=1., temp=1.0 * a ** .5, kick=9. * a))
+    if t > T_TAIL - .005:
+        n = nozzle(c, t); v = float(speed(t)); d = float(np.dot(n - can_point(c, COVER_X), AX)); q = t - T_TAIL + .005
+        J.append(dict(P=n + D * .1, D=D, L=max(.6, min(3.4, d + .4)), r0=.34, r1=.72, V=190. - v, turb=20., dens=1., temp=1.25, expand=60. if d < 8 else 34.))
+        b = min(1., q / .02) * max(0., 1 - max(0., q - .11) / .16)      # вспышка у переднего торца: источник растёт вместе с шаром
+        if b > 0: R = .75 + 2.5 * min(1., q / .14); J.append(dict(P=front + AX * .5, R=R, flat=1., Q=2300. * b, dens=1.05, temp=1.3 * b ** .4, kick=6. * b))
+    return J
+
+
+def main():
+    name, dx, nf = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]); can = int(sys.argv[4]) if len(sys.argv) > 4 else 1
+    s = Sim((-16, -24, 0), (18, 36, 26), dx); scene_solids(s); s.v[:] = WIND[1]; s.u[:] = WIND[0]; out = os.path.join(CACHE, 'sim_' + name); os.makedirs(out, exist_ok=True)
+    par = dict(conf=.32 / dx * .25, buoy=11., heavy=1.6, turb=60., winddrag=.35, cool=9.5, ksm=.10, kdu=.14, dust=9.)
+    par.update(json.loads(os.environ.get('PAR', '{}')))
+    json.dump(dict(lo=[float(a) for a in s.o], n=s.n, dx=dx, fps=FPS, frames=nf, can=can, par=par), open(os.path.join(out, 'meta.json'), 'w'))
+    print('grid', s.n, np.prod(s.n) / 1e6, 'M', flush=True); C = zstd.ZstdCompressor(level=1, threads=4); t0 = time.time()
+    enc = lambda a, m: np.clip(np.sqrt(np.clip(a / m, 0, 1)) * 255 + .5, 0, 255).astype(np.uint8)
+    def save(n):
+        blob = enc(s.sm, 2.).tobytes() + enc(s.du, 2.).tobytes() + enc(s.T, 2.).tobytes(); disp = np.stack([np.clip(a * 200, -32000, 32000).astype(np.int16) for a in s.hd]).tobytes()
+        open(os.path.join(out, n + '.zst'), 'wb').write(np.array(s.age, F).tobytes() + C.compress(blob + disp))
+    slow = int(os.environ.get('SLOW', 0))          # кадры g_*: каждый подшаг, 300 к/с, для замедленного повтора
+    for f in range(nf):
+        t = f / FPS; ns = 5 if t < .85 else 3 if t < 1.5 else 2 if t < 2.6 else 1
+        if f:
+            for q in range(ns):
+                tt = t - 1 / FPS + (q + 1) / FPS / ns; s.step(1 / FPS / ns, jets(can, tt), WIND, par)
+                if slow and f <= slow and ns == 5 and q < 4: save(f'g_{(f - 1) * 5 + q + 1:04d}')
+        save(f'f_{f:04d}')
+        if f % 10 == 0: print(f, f'{time.time() - t0:.0f}s', 'max', float(s.sm.max()), float(s.du.max()), float(s.T.max()), 'umax', float(max(np.abs(s.u).max(), np.abs(s.v).max(), np.abs(s.w).max())), flush=True)
+
+
+if __name__ == '__main__': main()
