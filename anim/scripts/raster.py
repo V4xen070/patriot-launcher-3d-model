@@ -56,7 +56,7 @@ def shade(tp, tn, tu, tm, o3, Y0, Y1, X0, X1, tex0, tex1, tex2, zb, idb, bc, sun
             nv = n[0] * v[0] + n[1] * v[1] + n[2] * v[2]
             if nv < 0: n = -n; nv = -nv
             X, Y, Z = (p[0] - lo[0]) / dx - .5, (p[1] - lo[1]) / dx - .5, (p[2] - lo[2]) / dx - .5; ins = 0 < X < ts.shape[0] - 1 and 0 < Y < ts.shape[1] - 1 and Z < ts.shape[2] - 1
-            Ts = math.exp(-.9 * tri(ts, X, Y, Z)) if ins else 1.; Sk = tri(sk, X, Y, Z) if ins else 1.
+            Ts = math.exp(-.9 * tri(ts, X, Y, Z)) if ins else 1.; Sk = tri(sk, (X - .5) / 2, (Y - .5) / 2, (Z - .5) / 2) if ins else 1.
             f0 = .04; fr = (1 - max(nv, 0.)) ** 5; r = 2 * nv * n - v; up = r[2]
             q = min(1., max(0., up * (3. - 2 * rough) + .5)); kk = up if up > 0 else 0.
             nl = n[0] * sund[0] + n[1] * sund[1] + n[2] * sund[2]; h = v + sund; h = h / math.sqrt(h[0] ** 2 + h[1] ** 2 + h[2] ** 2); nh = max(0., n[0] * h[0] + n[1] * h[1] + n[2] * h[2]); al = rough * rough; dg = al * al / (3.14159 * ((nh * nh) * (al * al - 1) + 1) ** 2)
@@ -64,7 +64,7 @@ def shade(tp, tn, tu, tm, o3, Y0, Y1, X0, X1, tex0, tex1, tex2, zb, idb, bc, sun
             hu = .5 + .5 * n[2]
             for c in range(3):
                 F0 = f0 * (1 - met) + m[c] * met; Fr = F0 + (1 - F0) * fr * (1 - rough) ** 1.5
-                E = (sunc[c] * max(nl, 0.) * Ts * .3183 + (skyc[c] * hu + gnd[c] * (1 - hu)) * (.35 + .65 * Sk)); env = ((skyc[c] * kk + hor[c] * (1 - kk)) * q + gnd[c] * (1 - q)) * (.35 + .65 * Sk)
+                E = (sunc[c] * max(nl, 0.) * Ts * .3183 + (skyc[c] * hu + gnd[c] * (1 - hu)) * (.6 + .4 * Sk)); env = ((skyc[c] * kk + hor[c] * (1 - kk)) * q + gnd[c] * (1 - q)) * (.6 + .4 * Sk)
                 L = m[c] * (1 - met) * E + Fr * env + F0 * sunc[c] * spv * Ts
                 for l in range(fp.shape[0]):
                     if fc[l, 0] <= 0: continue
@@ -75,9 +75,9 @@ def shade(tp, tn, tu, tm, o3, Y0, Y1, X0, X1, tex0, tex1, tex2, zb, idb, bc, sun
 
 
 class Raster:
-    def __init__(s, can, W, H, cam_o, basis, f, shy, dur=6.):
+    def __init__(s, can, W, H, cam_o, basis, f, shy, dur=6., objs=None):
         """basis: оси камеры (вправо, вверх, назад); f: фокусное/ширина кадра."""
-        s.geo = dict(np.load(os.path.join(CACHE, 'geo.npz'))); s.I = LA.build(can, dur, s.geo); s.W, s.H, s.o, s.b, s.f, s.shy = W, H, cam_o.astype(F), [np.ascontiguousarray(a, F) for a in basis], f, shy; s.tex = [_tex(n) for n in ('missile', 'cover', 'rock')]
+        s.geo = dict(np.load(os.path.join(CACHE, 'geo.npz'))); s.I = objs or LA.build(can, dur, s.geo); s.W, s.H, s.o, s.b, s.f, s.shy = W, H, cam_o.astype(F), [np.ascontiguousarray(a, F) for a in basis], f, shy; s.tex = [_tex(n) for n in ('missile', 'cover', 'rock')]
         s.G = {n: [s.geo[f'{n}:{k}'] for k in 'PCTNUm'] for n in {a['mesh'] for a in s.I}}; n = sum(len(s.G[a['mesh']][2]) for a in s.I); s.tp, s.tn, s.tu, s.tm = np.empty((n, 3, 3), F), np.empty((n, 3, 3), F), np.empty((n, 3, 2), F), np.empty(n, np.int32); s.near = float(os.environ.get('SHUTTER', .5)) / FPS
 
     def assemble(s, t, hide=()):

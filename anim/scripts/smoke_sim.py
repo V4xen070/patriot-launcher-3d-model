@@ -153,7 +153,7 @@ def jet(u, v, w, sm, T, src, o, dx, P, D, L, r0, r1, V, turb, dens, temp, expand
 @nb.njit(parallel=True, **fm)
 def puff(u, v, w, sm, T, src, o, dx, P, R, flat, long, Q, dens, temp, kick, nse, tick, q_):
     """Расширение газа: объёмный источник Q (м3/с) в шаре радиуса R, с неровностями, чтобы облако клубилось."""
-    nx, ny, nz = sm.shape; N = nse.shape[0]; vol = 4.18879 * R * R * R * flat * long * .55
+    nx, ny, nz = sm.shape; N = nse.shape[0]; vol = 4.18879 * R * R * R * flat * long * .80
     for i in nb.prange(nx):
         X = o[0] + (i + .5) * dx - P[0]
         if abs(X) > R: continue
@@ -163,8 +163,8 @@ def puff(u, v, w, sm, T, src, o, dx, P, R, flat, long, Q, dens, temp, kick, nse,
             for k in range(nz):
                 Z = (o[2] + (k + .5) * dx - P[2]) / flat; q = math.sqrt(X * X + Y * Y + Z * Z) / R
                 if q >= 1: continue
-                f = min(1., (1 - q) * 2.2); a, b, c = (int(i * q_) + tick) % N, (int(j * q_) + tick // 2) % N, (int(k * q_) + tick // 2) % N
-                src[i, j, k] += Q / vol * dx * f * max(.05, 1 + 1.1 * nse[a, b, c, 0]); sm[i, j, k] = max(sm[i, j, k], dens * f * min(1., .75 + .35 * nse[a, b, c, 2])); T[i, j, k] = max(T[i, j, k], temp * f * (.8 + .2 * nse[a, b, c, 1]))
+                f = min(1., (1 - q) * 2.2); a, b, c = (int(i * q_ * .6) + tick // 2) % N, (int(j * q_ * .6) + tick // 3) % N, (int(k * q_ * .6) + tick // 4) % N
+                src[i, j, k] += Q / vol * dx * f * max(0., 1 + 2.4 * nse[a, b, c, 0]); sm[i, j, k] = max(sm[i, j, k], dens * f * min(1., max(.12, .72 + .5 * nse[a, b, c, 2]))); T[i, j, k] = max(T[i, j, k], temp * f * max(.2, .85 + .3 * nse[a, b, c, 1]))
                 u[i, j, k] += kick * f * nse[a, b, c, 0]; v[i, j, k] += kick * f * nse[a, b, c, 1]; w[i, j, k] += kick * f * nse[a, b, c, 2]
 
 
@@ -287,14 +287,14 @@ def jets(c, t):
     rear, front, hit = can_point(c, REAR_X + .05, .486), can_point(c, COVER_X - .45), ground_hit(c)
     g = 1. if t < T_TAIL else max(0., 1 - (t - T_TAIL) / .42)      # догорание струи сквозь пустой контейнер, видно на кадрах 0,40-0,75 с
     if g > 0:
-        r = min(1., t / .02); J.append(dict(P=rear, D=D, L=2.4, r0=.42, r1=.80, V=(30 + 170. * g) * r, turb=30., dens=1.1 * g ** .5, temp=1.35 * g ** .5, expand=80. * g * r))
+        r = min(1., t / .02); J.append(dict(P=rear, D=D, L=2.4, r0=.42, r1=.80, V=(30 + 170. * g) * r, turb=44., dens=1.1 * g ** .5, temp=1.35 * g ** .5, expand=80. * g * r))
         a = min(1., max(0., t - .015) / .06) * g ** 1.3
-        if a > 0: J.append(dict(P=hit + np.array((0, 1.6, .9)), R=1.7, flat=.75, long=2.3, Q=1500. * a, dens=1., temp=1.0 * a ** .5, kick=9. * a))
+        if a > 0: J.append(dict(P=hit + np.array((0, 1.6, .9)), R=1.7, flat=.75, long=2.3, Q=1500. * a, dens=1., temp=1.0 * a ** .5, kick=17. * a))
     if t > T_TAIL - .005:
         n = nozzle(c, t); v = float(speed(t)); d = float(np.dot(n - can_point(c, COVER_X), AX)); q = t - T_TAIL + .005
         J.append(dict(P=n + D * .1, D=D, L=max(.6, min(3.4, d + .4)), r0=.34, r1=.72, V=190. - v, turb=20., dens=1., temp=1.25, expand=60. if d < 8 else 34.))
         b = min(1., q / .02) * max(0., 1 - max(0., q - .11) / .16)      # вспышка у переднего торца: источник растёт вместе с шаром
-        if b > 0: R = .75 + 2.5 * min(1., q / .14); J.append(dict(P=front + AX * .5, R=R, flat=1., Q=2300. * b, dens=1.05, temp=1.3 * b ** .4, kick=6. * b))
+        if b > 0: R = .75 + 2.5 * min(1., q / .14); J.append(dict(P=front + AX * .5, R=R, flat=1., Q=2300. * b, dens=1.05, temp=1.3 * b ** .4, kick=13. * b))
     return J
 
 

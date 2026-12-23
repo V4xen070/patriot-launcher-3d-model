@@ -7,7 +7,8 @@ from raster import Raster
 import cv2
 
 
-KS, KD = 5., 4.2      # поглощение дыма и пыли, 1/м на единицу плотности
+CAM_EV, CAM_MIX = float(os.environ.get('CAMEV', -.95)), .8
+AMP = float(os.environ.get('AMP', 1.6)); KS, KD = 5., 4.2      # поглощение дыма и пыли, 1/м на единицу плотности
 
 
 def exr(p):
@@ -18,60 +19,85 @@ def rd(d, n):
     q = exr(os.path.join(d, n + '.exr')); return [v for k, v in q.items() if 'Combined' in k][0][..., :3].astype(np.float32)
 
 
-class Shot:
-    def __init__(s, sim, cam, W, can=1, night=False):
-        s.dir = os.path.join(CACHE, 'sim_' + sim); s.meta = json.load(open(os.path.join(s.dir, 'meta.json'))); s.W, s.H, s.can, s.cam, s.night = W, W * 9 // 16, can, cam, night
-        d = os.path.join(CACHE, 'plates', f'{cam}_{W}_c{can}'); s.sky, s.sun = rd(d, 'sky'), rd(d, 'sun'); s.fire = [rd(d, f'f{i}') if os.path.exists(os.path.join(d, f'f{i}.exr')) else None for i in range(4)]
-        q = exr(os.path.join(d, 'sky.exr')); s.pos = np.stack([q[f'ViewLayer.Position.{a}'] for a in 'XYZ'], -1).astype(np.float32)
-        s.o, s.b0, s.b1, s.b2 = cam_rays(cam, W, s.H); s.dist = np.linalg.norm(s.pos - s.o, axis=2).astype(np.float32); s.dist[np.abs(s.pos).sum(2) < 1e-6] = 1e6
-        c = CAMS[cam]; f = c['lens'] / 36.; r = s.b1 * W; u = -s.b2 * W; b = -(s.b0 + r * .5 - u * (.5 * s.H / W + c['shift'])) / f; s.R = Raster(can, W, s.H, s.o, (r, u, b), f, c['shift'], s.meta['frames'] / FPS + .1)
-        s.zl = -((s.pos - s.o) @ b).astype(np.float32); s.zl[s.dist > 9e5] = 1e6; s.closed = [rd(d, n) if os.path.exists(os.path.join(d, n + '.exr')) else None for n in ('sky0', 'sun0')]
-        s.nv = noise_volume(); s.lo = np.array(s.meta['lo'], F); s.dx = s.meta['dx']
-        k = 1. if not night else .004; s.sunc = np.array(SUN_C, F) * SUN_E * k * (np.array((.62, .8, 1.15), F) if night else 1); s.skyc = np.array((.34, .50, .80), F) * (1. if not night else .008); s.smky = s.skyc * np.array((1.3, 1., .80), F); s.gndc = np.array((.55, .42, .29), F) * k * 1.1
+class Vol:
+    """Данные дыма одного кадра, общие для всех камер."""
+    def __init__(v, sim, can=1, night=False):
+        v.dir = os.path.join(CACHE, 'sim_' + sim); v.meta = json.load(open(os.path.join(v.dir, 'meta.json'))); v.can, v.night = can, night; v.nv = noise_volume(); v.lo = np.array(v.meta['lo'], F); v.dx = v.meta['dx']; v.f = None
+        v.ax = [np.clip((np.minimum(np.arange(n) + .5, n - np.arange(n) - .5) if i < 2 else n - np.arange(n) - .5) * v.dx / 3.5, 0, 1).astype(F) for i, n in enumerate(v.meta['n'])]; v.ax = [q * q * (3 - 2 * q) for q in v.ax]
+        k = 1. if not night else .004; v.sunc = np.array(SUN_C, F) * SUN_E * k * (np.array((.62, .8, 1.15), F) if night else 1); v.skyc = np.array((.34, .50, .80), F) * (1. if not night else .008); v.smky = v.skyc * np.array((1.3, 1., .80), F); v.gndc = np.array((.55, .42, .29), F) * k * 1.1
 
-    def frame(s, f):
-        (sm, du, T), D, age = load_frame(s.dir, s.meta, f); dx = s.dx; ks, kd = KS, KD; sig = ks * sm + kd * du; t = f / FPS
-        ts = np.zeros_like(sm); sweep(sig, np.array(TO_SUN, F), dx, ts)
-        sk = np.zeros_like(sm); tmp = np.zeros_like(sm)
-        for v, w in (((0, 0, 1), .30), ((.8, 0, .6), .175), ((-.8, 0, .6), .175), ((0, .8, .6), .175), ((0, -.8, .6), .175)): sweep(sig, np.array(v, F), dx, tmp); sk += w * (.62 * np.exp(-.55 * tmp) + .38 * np.exp(-.12 * tmp))
+    def load(v, f, t):
+        if v.f == f: return
+        v.f = f; (v.sm, v.du, v.T), v.D, age = load_frame(v.dir, v.meta, f); dx = v.dx
+        for a in (v.sm, v.du, v.T): fade3(a, *v.ax)
+        sig = np.empty_like(v.sm); mix_sig(v.sm, v.du, KS, KD, 1., sig); v.ts = np.zeros_like(sig); sweep(sig, np.array(TO_SUN, F), dx, v.ts)
+        hs = [n // 2 for n in sig.shape]; sg = np.empty(hs, F); half(sig, 1., sg); v.sk = np.zeros(hs, F); tmp = np.zeros(hs, F)
+        for d, w in (((0, 0, 1), .30), ((.8, 0, .6), .175), ((-.8, 0, .6), .175), ((0, .8, .6), .175), ((0, -.8, .6), .175)): sweep(sg, np.array(d, F), 2 * dx, tmp); v.sk += w * (.62 * np.exp(-.55 * tmp) + .38 * np.exp(-.12 * tmp))
         # свечение от огня внутри дыма: несколько размытий вместо честного многократного рассеяния
-        q = 2; n = [m // q * q for m in sm.shape]; E = np.clip(T - .12, 0, None)[:n[0], :n[1], :n[2]] ** 1.6; E = E.reshape(n[0] // q, q, n[1] // q, q, n[2] // q, q).mean((1, 3, 5)); g = np.zeros_like(E); cd = dx * q
-        for r, w in ((.8, .50), (2., .75), (4.5, .9)): g += w * gaussian_filter(E, r / cd, truncate=2.5)
-        glow = np.repeat(np.repeat(np.repeat(g, q, 0), q, 1), q, 2); glow = np.pad(glow, [(0, a - b) for a, b in zip(sm.shape, glow.shape)], mode='edge'); glow = np.ascontiguousarray(gaussian_filter(glow, .8), F)
-        w0, w1 = [1 - abs(2 * a / .5 - 1) for a in age]; ww = max(w0 + w1, 1e-3); bs = 8; ST = np.empty((2,) + D.shape[1:], F); stretch(D, dx, ST); occ = blocks(sm, du, T, bs)
-        dist, sky, sun = s.dist, s.sky, s.sun; closed = t < T_NOSE and s.closed[0] is not None
-        if closed: sky, sun = s.closed
-        P = (s.pos - s.lo) / dx - .5; Ts = np.exp(-.9 * samp(ts, P)); Sk = samp(sk, P)
-        ins = np.all((P > 0) & (P < np.array(sm.shape) - 1), axis=2); Ts = np.where(ins, Ts, 1); Sk = np.where(ins, Sk, 1)
-        base = sky * (.35 + .65 * Sk)[..., None] + sun * Ts[..., None]; fi = s.fire_levels(T, t)
-        for a, p in zip(fi, s.fire):
-            if p is not None and a > 0: base = base + p * np.array((1., .70, .40), F) * a
-        out = np.zeros((s.H, s.W, 4), F); par = np.array((ks, kd, 11., float(os.environ.get('AMP', 1.25)), .115, .39, 20.), F)
-        march(s.o, s.b0, s.b1, s.b2, s.W, s.H, dist, sm, du, T, D, ST, w0 / ww, w1 / ww, ts, sk, glow, occ, s.lo, dx, bs, s.nv, par, s.sunc, np.array(TO_SUN, F), s.skyc, s.gndc, np.zeros(1, F), f, out)
-        L = [s.o, s.b0, s.b1, s.b2, s.W, s.H]; tail = [sm, du, T, D, ST, w0 / ww, w1 / ww, ts, sk, glow, occ, s.lo, dx, bs, s.nv, par, s.sunc, np.array(TO_SUN, F), s.smky, s.gndc, np.zeros(1, F), f]
-        fl = np.zeros_like(out); has = t > T_TAIL - .01
-        if has:     # факел за соплом
-            n = nozzle(s.can, t).astype(F); Lf = max(1.2, float(min(11., np.dot(n - can_point(s.can, COVER_X), AX) + 1.0))); C = lambda d, o_, ff: cone(*L, d, n, (-AX).astype(F), Lf, 14., s.nv, t, np.clip(.45 + .55 * o_[..., 3], 0, 1), ff); C(dist, out, fl)
-        rgb = base * out[..., 3:] + out[..., :3] + fl[..., :3]
-        # подвижные детали: отдельный проход до их глубины, затем смешивание по покрытию
-        fp = np.array([p for _, p in s.fire_points()] + [nozzle(s.can, t) - AX * 1.2]); fc = np.array([np.array((1., .70, .40)) * a * 45 for a in fi] + [np.array((1., .72, .45)) * (18. if has else 0.)])
-        hide = ('petal', 'missile') if closed else (); mc, cov, md = s.R.render(t, s.zl, np.array(TO_SUN), s.sunc, s.skyc * .9, s.skyc * 1.1 + s.gndc * .2, s.gndc * .9, fp, fc, ts, sk, s.lo, dx, 16, hide)
-        if cov.max() > 0:
-            d2 = np.where(cov > 0, md, 0).astype(F); o2 = np.zeros_like(out); f2 = np.zeros_like(out); march(*L, d2, *tail, o2)
-            if has: C(d2, o2, f2)
-            c = cov[..., None]; rgb = np.where(c > 0, mc * o2[..., 3:] + c * (o2[..., :3] + f2[..., :3]) + (1 - c) * rgb, rgb)
-        return rgb, out
+        E = np.empty(hs, F); heat(v.T, E); v.hot = float(E.max()); v.glow = np.zeros(hs, F)
+        if v.hot > 1e-4:
+            for r, w in ((.8, .50), (2., .75), (4.5, .9)):
+                q = max(1, int(r / (2 * dx) / 2.2)); e = E if q == 1 else np.ascontiguousarray(cv_resize3(E, q)); g = gaussian_filter(e, r / (2 * dx * q), truncate=2.5); v.glow += w * (g if q == 1 else grow3(g, q, hs))
+        w0, w1 = [1 - abs(2 * a / .5 - 1) for a in age]; ww = max(w0 + w1, 1e-3); v.w = (w0 / ww, w1 / ww); v.bs = 8; v.ST = np.empty((2,) + v.D.shape[1:], F); stretch(v.D, dx, v.ST); v.occ = blocks(v.sm, v.du, v.T, v.bs); v.fi = v.fire_levels(v.T, t)
 
-    def fire_points(s): c = s.can; return [('f0', can_point(c, REAR_X + 1.6, .486)), ('f1', can_point(c, COVER_X - 1.)), ('f2', can_point(c, COVER_X - 7.)), ('f3', can_point(c, COVER_X - 18.))]
+    def fire_points(v): c = v.can; return [('f0', can_point(c, REAR_X + 1.6, .486)), ('f1', can_point(c, COVER_X - 1.)), ('f2', can_point(c, COVER_X - 7.)), ('f3', can_point(c, COVER_X - 18.))]
 
-    def fire_levels(s, T, t):
+    def fire_levels(v, T, t):
         """Сила света факела в опорных точках проходов."""
-        E = np.clip(T - .15, 0, None) ** 1.5; X = lambda c, r: E[tuple(slice(max(0, int((c[i] - r - s.lo[i]) / s.dx)), max(1, int((c[i] + r - s.lo[i]) / s.dx))) for i in range(3))].sum() * s.dx ** 3
-        c = s.can; L = [X(can_point(c, REAR_X + 1.6, .486), 3.) * .55, X(can_point(c, COVER_X - 1.), 3.2) * .55, 0., 0.]
+        X = lambda c, r: (np.clip(T[tuple(slice(max(0, int((c[i] - r - v.lo[i]) / v.dx)), max(1, int((c[i] + r - v.lo[i]) / v.dx))) for i in range(3))] - .15, 0, None) ** 1.5).sum() * v.dx ** 3
+        c = v.can; L = [X(can_point(c, REAR_X + 1.6, .486), 3.) * .55, X(can_point(c, COVER_X - 1.), 3.2) * .55, 0., 0.]
         if t > T_TAIL:
             d = float(np.dot(nozzle(c, t) - can_point(c, COVER_X), AX)); p = 26.
             for i, q in ((1, 1.), (2, 7.), (3, 18.)): L[i] += p * math.exp(-((d - 3 - q) / (3.5 if i < 2 else 6.5)) ** 2)
         k = 1 + .10 * math.sin(t * 173) + .07 * math.sin(t * 311 + 1); return [a * k * .30 for a in L]
+
+
+def cv_resize3(E, q):
+    n = [m // q for m in E.shape]; return E[:n[0] * q, :n[1] * q, :n[2] * q].reshape(n[0], q, n[1], q, n[2], q).mean((1, 3, 5))
+
+
+@nb.njit(parallel=True, **fm)
+def _grow(g, q, out):
+    for i in nb.prange(out.shape[0]):
+        for j in range(out.shape[1]):
+            for k in range(out.shape[2]): out[i, j, k] = tri(g, (i + .5) / q - .5, (j + .5) / q - .5, (k + .5) / q - .5)
+
+
+def grow3(g, q, hs): o = np.empty(hs, F); _grow(g, float(q), o); return o
+
+
+class Shot:
+    """Камера: неподвижные проходы, глубина, подвижные детали."""
+    def __init__(s, vol, cam, W, objs=None):
+        s.v, s.W, s.H, s.cam = vol, W, W * 9 // 16, cam; s.sub = 16; d = os.path.join(CACHE, 'plates', f'{cam}_{W}_c{vol.can}' + ('_n' if vol.night else '')); s.sky, s.sun = rd(d, 'sky'), rd(d, 'sun'); s.fire = [rd(d, f'f{i}') if os.path.exists(os.path.join(d, f'f{i}.exr')) else None for i in range(4)]
+        q = exr(os.path.join(d, 'sky.exr')); s.pos = np.stack([q[f'ViewLayer.Position.{a}'] for a in 'XYZ'], -1).astype(np.float32)
+        s.o, s.b0, s.b1, s.b2 = cam_rays(cam, W, s.H); s.dist = np.linalg.norm(s.pos - s.o, axis=2).astype(np.float32); s.dist[np.abs(s.pos).sum(2) < 1e-6] = 1e6
+        c = CAMS[cam]; f = c['lens'] / 36.; r = s.b1 * W; u = -s.b2 * W; b = -(s.b0 + r * .5 - u * (.5 * s.H / W + c['shift'])) / f; s.R = Raster(vol.can, W, s.H, s.o, (r, u, b), f, c['shift'], vol.meta['frames'] / FPS + .1, objs)
+        s.zl = -((s.pos - s.o) @ b).astype(np.float32); s.zl[s.dist > 9e5] = 1e6; s.closed = [rd(d, n) if os.path.exists(os.path.join(d, n + '.exr')) else None for n in ('sky0', 'sun0')]
+        ld_ = np.log(s.dist); k = np.ones((3, 3), np.uint8); s.edge = (cv2.dilate(ld_, k) - cv2.erode(ld_, k)) > .04; s.P = (s.pos - vol.lo) / vol.dx - .5; s.ins = np.all((s.P > 0) & (s.P < np.array(vol.meta['n']) - 1), axis=2)
+
+    def frame(s, f, t, dt=1 / FPS):
+        v = s.v; v.load(f, t); dx = v.dx; dist, sky, sun = s.dist, s.sky, s.sun; closed = t < T_NOSE and s.closed[0] is not None
+        if closed: sky, sun = s.closed
+        Ts = samp(v.ts, s.P); Ts = .78 * np.exp(-.9 * Ts) + .22 * np.exp(-.12 * Ts); Sk = samp(v.sk, (s.P - .5) / 2); Ts = np.where(s.ins, Ts, 1); Sk = np.where(s.ins, Sk, 1)
+        base = sky * (.62 + .38 * Sk)[..., None] + sun * Ts[..., None]
+        for a, p in zip(v.fi, s.fire):
+            if p is not None and a > .002: base = base + p * np.array((1., .70, .40), F) * a
+        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, 10., AMP, .115, .39, 21.), F)
+        L = [s.o, s.b0, s.b1, s.b2, s.W, s.H]; tail = [v.sm, v.du, v.T, v.D, v.ST, *v.w, v.ts, v.sk, v.glow, v.occ, v.lo, dx, v.bs, v.nv, par, v.sunc, np.array(TO_SUN, F), v.smky, v.gndc, np.zeros(1, F), int(t * 3000)]
+        march(*L, dist, *tail, out); out[s.edge] = cv2.GaussianBlur(out, (3, 3), .8)[s.edge]      # сглаживание силуэтов машины в дыму
+        fl = np.zeros_like(out); has = t > T_TAIL - .01
+        if has:     # факел за соплом
+            n = nozzle(v.can, t).astype(F); Lf = max(1.2, float(min(11., np.dot(n - can_point(v.can, COVER_X), AX) + 1.0))); C = lambda d, o_, ff: cone(*L, d, n, (-AX).astype(F), Lf, 14., v.nv, t, np.clip(.45 + .55 * o_[..., 3], 0, 1), ff); C(dist, out, fl)
+        rgb = base * out[..., 3:] + out[..., :3] + fl[..., :3]
+        # подвижные детали: отдельный проход до их глубины, затем смешивание по покрытию
+        fp = np.array([p for _, p in v.fire_points()] + [nozzle(v.can, t) - AX * 1.2]); fc = np.array([np.array((1., .70, .40)) * a * 45 for a in v.fi] + [np.array((1., .72, .45)) * (18. if has else 0.)])
+        s.R.near = .5 * dt; hide = ('petal', 'missile') if closed else (); mc, cov, md = s.R.render(t, s.zl, np.array(TO_SUN), v.sunc, v.skyc * .9, v.skyc * 1.1 + v.gndc * .2, v.gndc * .9, fp, fc, v.ts, v.sk, v.lo, dx, s.sub, hide)
+        if cov.max() > 0:
+            d2 = np.where(cov > 0, md, 0).astype(F); o2 = np.zeros_like(out); f2 = np.zeros_like(out); march(*L, d2, *tail, o2)
+            if has: C(d2, o2, f2)
+            c = cov[..., None]; rgb = np.where(c > 0, mc * o2[..., 3:] + c * (o2[..., :3] + f2[..., :3]) + (1 - c) * rgb, rgb)
+        return rgb
 
 
 @nb.njit(parallel=True, **fm)
@@ -85,10 +111,20 @@ def samp(f, P):
 def grade(rgb, exposure=0., bloom=.10):
     h, w = rgb.shape[:2]; b = np.clip(rgb - 1.6, 0, 14); q = np.zeros_like(rgb)
     for r, k in ((w / 240, .5), (w / 70, .32), (w / 22, .18)): q += k * cv2.GaussianBlur(b, (0, 0), r)
-    return to_display(rgb + bloom * q, exposure=exposure)
+    x = rgb + bloom * q; a = to_display(x, exposure=exposure)
+    # поканальная кривая плёночного вида: пересвет огня идёт через оранжевый и жёлтый, как у камеры на видео
+    y = np.clip(x * 2. ** (exposure + CAM_EV), 0, 1e4); y = y * (2.51 * y + .03) / (y * (2.43 * y + .59) + .14); y = np.clip(y, 0, 1); y = np.where(y <= .0031308, y * 12.92, 1.055 * y ** (1 / 2.4) - .055)
+    return np.clip(CAM_MIX * y + (1 - CAM_MIX) * a, 0, 1)
 
 
 if __name__ == '__main__':
-    sim, cam, W, fr = sys.argv[1], sys.argv[2], int(sys.argv[3]), [int(a) for a in sys.argv[4].split(':')]; s = Shot(sim, cam, W); out = os.path.join(CACHE, 'out', f'{sim}_{cam}'); os.makedirs(out, exist_ok=True)
+    # python compose.py <сим> <камеры через запятую> <ширина> <a:b:шаг> [slow]
+    sim, cams, W, fr = sys.argv[1], sys.argv[2].split(','), int(sys.argv[3]), [int(a) for a in sys.argv[4].split(':')]; slow = 'slow' in sys.argv[5:]; EX = float(os.environ.get('EXPO', .4))
+    V = Vol(sim); S = [Shot(V, c, W) for c in cams]
     for f in range(*fr):
-        t = time.time(); rgb, _ = s.frame(f); im = grade(rgb, exposure=float(os.environ.get('EXPO', 0))); cv2.imwrite(os.path.join(out, f'{f:04d}.png'), (im[..., ::-1] * 255 + .5).astype(np.uint8)); print(f, f'{time.time() - t:.1f}s', flush=True)
+        t0 = time.time(); nm, t, dt = (f'f_{f // 5:04d}' if f % 5 == 0 else f'g_{f:04d}', f / 300., 1 / 300.) if slow else (f'f_{f:04d}', f / FPS, 1 / FPS); T = []
+        for s in S:
+            out = os.path.join(CACHE, 'out', f'{sim}_{s.cam}_{W}' + ('_slow' if slow else '')); os.makedirs(out, exist_ok=True); p = os.path.join(out, f'{f:04d}.png')
+            if os.path.exists(p) and not os.environ.get('FORCE'): continue
+            im = grade(s.frame(nm, t, dt), exposure=EX); cv2.imwrite(p, (im[..., ::-1] * 255 + np.random.default_rng(f).random(im.shape)).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 2]); T.append(f'{time.time() - t0:.1f}')
+        print(f, ' '.join(T), flush=True)

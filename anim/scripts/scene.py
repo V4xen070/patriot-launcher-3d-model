@@ -7,7 +7,7 @@ from common import *
 TO_SUN = Vector((.24, -.78, .58)).normalized()
 CAMS = {  # положение, цель, фокусное, сдвиг по вертикали
     'side': dict(loc=(60, 1.2, 1.7), tgt=(0, 1.2, 1.7), lens=49, shift=.205),
-    'close': dict(loc=(10.5, -9.0, 1.7), tgt=(.4, 3.0, 5.9), lens=33, shift=0),
+    'close': dict(loc=(10.5, -9.0, 1.7), tgt=(.4, 2.6, 6.3), lens=28, shift=0),
     'rts': dict(loc=(27, -17, 36), tgt=(0, 3.5, 2.5), lens=42, shift=0),
 }
 
@@ -105,6 +105,10 @@ def environment(sc, col, night=False):
         r = 30 + 900 * g.random() ** 1.7; a = g.uniform(0, 6.283); x, y = r * math.cos(a), r * math.sin(a) + 2
         if (abs(x) < 24 and -38 < y < 60) or (x > 0 and abs(y - 1) < 6 + x * .5 and x < 75) or fbm(nz, np.array(x / 700), np.array(y / 700), 3) < .47: continue
         k = g.uniform(.5, 1.5); q = bpy.data.objects.new('shrub', sh[g.integers(4)]); q.location = (x, y, float(zf(np.array(x), np.array(y))) - .03); q.scale = (k * g.uniform(.9, 1.3), k * g.uniform(.9, 1.3), k * g.uniform(.7, 1.)); q.rotation_euler = (0, 0, g.uniform(0, 6.28)); sc.collection.objects.link(q)
+    for _ in range(420):      # редкие кусты у площадки, вне струи и не перед камерами
+        x, y = g.uniform(-34, 26), g.uniform(-34, 44)
+        if abs(x) < 9 or (y > 4 and abs(x) < 9 + (y - 4) * .8) or (x > 6 and (y < 24 and y > -22)) or g.random() < .35: continue
+        k = g.uniform(.25, .75); q = bpy.data.objects.new('shrub', sh[g.integers(4)]); q.location = (x, y, -.02); q.scale = (k * 1.2, k * 1.2, k * .8); q.rotation_euler = (0, 0, g.uniform(0, 6.28)); sc.collection.objects.link(q)
     w = bpy.data.worlds.new('Sky'); w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); out, bg, sky = nt.nodes.new('ShaderNodeOutputWorld'), nt.nodes.new('ShaderNodeBackground'), nt.nodes.new('ShaderNodeTexSky')
     kinds = [e.identifier for e in sky.bl_rna.properties['sky_type'].enum_items]
     sky.sky_type = next(k for k in ('MULTIPLE_SCATTERING', 'NISHITA', 'SINGLE_SCATTERING') if k in kinds); sky.sun_disc = False

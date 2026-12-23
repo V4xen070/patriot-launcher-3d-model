@@ -8,7 +8,7 @@ F = np.float32
 
 
 def load_frame(simdir, meta, f):
-    raw = open(os.path.join(simdir, f'f_{f:04d}.zst'), 'rb').read(); age = np.frombuffer(raw[:8], F); b = zstd.ZstdDecompressor().decompress(raw[8:], max_output_size=2 ** 31)
+    raw = open(os.path.join(simdir, (f if isinstance(f, str) else f'f_{f:04d}') + '.zst'), 'rb').read(); age = np.frombuffer(raw[:8], F); b = zstd.ZstdDecompressor().decompress(raw[8:], max_output_size=2 ** 31)
     n = meta['n']; N = n[0] * n[1] * n[2]; a = np.frombuffer(b[:3 * N], np.uint8).reshape(3, *n); dec = ((np.arange(256) / 255.) ** 2 * 2.).astype(F)
     h = [m // 2 for m in n]; d = np.frombuffer(b[3 * N:], np.int16).reshape(6, *h).astype(F) / 200.
     return [np.ascontiguousarray(dec[q]) for q in a], np.ascontiguousarray(d), age
@@ -48,6 +48,43 @@ def sweep(sig, d, dx, out):
 
 
 @nb.njit(parallel=True, **fm)
+def half(a, k, out):
+    """Половинная сетка: среднее по 2x2x2, умноженное на k."""
+    nx, ny, nz = out.shape
+    for i in nb.prange(nx):
+        for j in range(ny):
+            for l in range(nz):
+                I, J, L = 2 * i, 2 * j, 2 * l; out[i, j, l] = k * .125 * (a[I, J, L] + a[I + 1, J, L] + a[I, J + 1, L] + a[I + 1, J + 1, L] + a[I, J, L + 1] + a[I + 1, J, L + 1] + a[I, J + 1, L + 1] + a[I + 1, J + 1, L + 1])
+
+
+@nb.njit(parallel=True, **fm)
+def mix_sig(a, b, ka, kb, f, out):
+    for i in nb.prange(a.shape[0]):
+        for j in range(a.shape[1]):
+            for k in range(a.shape[2]): out[i, j, k] = (ka * a[i, j, k] + kb * b[i, j, k])
+
+
+@nb.njit(parallel=True, **fm)
+def fade3(a, x, y, z):
+    for i in nb.prange(a.shape[0]):
+        for j in range(a.shape[1]):
+            q = x[i] * y[j]
+            for k in range(a.shape[2]): a[i, j, k] *= q * z[k]
+
+
+@nb.njit(parallel=True, **fm)
+def heat(T, out):
+    """Мощность свечения на половинной сетке."""
+    nx, ny, nz = out.shape
+    for i in nb.prange(nx):
+        for j in range(ny):
+            for l in range(nz):
+                s = 0.
+                for q in range(8): t = T[2 * i + (q & 1), 2 * j + ((q >> 1) & 1), 2 * l + (q >> 2)] - .12; s += t ** 1.6 if t > 0 else 0.
+                out[i, j, l] = s * .125
+
+
+@nb.njit(parallel=True, **fm)
 def blocks(a, b, c, bs):
     nx, ny, nz = a.shape; m = ((nx + bs - 1) // bs, (ny + bs - 1) // bs, (nz + bs - 1) // bs); o = np.zeros(m, np.uint8)
     for I in nb.prange(m[0]):
@@ -81,7 +118,7 @@ def hg(c, g): return (1 - g * g) / (1 + g * g - 2 * g * c) ** 1.5 * .0795775
 @nb.njit(inline='always', **fm)
 def flame_rgb(t):
     """Цвет пламени по условной температуре: белый, жёлтый, оранжевый, тёмно-красный."""
-    t = max(t, 0.); return t ** 1.8, t ** 3.0 * .62, t ** 5.0 * .26
+    t = max(t, 0.); return t ** 1.7, t ** 3.1 * .50, t ** 6.0 * .16
 
 
 @nb.njit(parallel=True, **fm)
@@ -116,19 +153,19 @@ def march(o3, b0, b1, b2, W, H, dist, sm, du, T, D, ST, w0, w1, ts, sky, glow, o
                         n += w * (.60 * wrap3(nv, A * f1, BB * f1, C * f1) + .40 * wrap3(nv, A * f2 + .31, BB * f2 + .17, C * f2 + .73))
                 am = amp * min(1., ww * 1.5); n /= ww
                 e = min(1., base * 1.6); m = max(0., min(1.7, e * (1 + am * .5) + (n - .52) * am * (1.35 - .75 * e))) / max(e, .05); m = min(m, 2.2)
-                a *= m; b *= m; tm = tt * (.62 + .75 * n); hot = min(1., max(0., (tm - .30) / .55)); sg = (ks * a + kd * b) * (1 - .90 * hot)
+                a *= m; b *= m; tm = tt * (.45 + 1.05 * n); hot = min(1., max(0., (tm - .30) / .55)); sg = (ks * a + kd * b) * (1 - .90 * hot)
                 if tm > .05:
                     er, eg, eb = flame_rgb(tm); em = kf * min(1., (tm - .05) * 2.2) * min(1., a * 3 + .25)
                 else: er = eg = eb = em = 0.
                 if sg > 1e-4 or em > 0:
                     st = tri(ts, x, y, z); l = 3.3 * (p1 * math.exp(-st) + .50 * p2 * math.exp(-.30 * st) + .22 * p3 * math.exp(-.075 * st))
                     pw = 1 - .42 * math.exp(-1.2 * sg); l *= pw
-                    sk = tri(sky, x, y, z); gl = tri(glow, x, y, z) * glowk; fa = a * ks / (sg + 1e-6); fb = 1 - fa
-                    r_, g_, b_ = .90 * fa + .70 * fb, .855 * fa + .53 * fb, .79 * fa + .365 * fb
+                    sk = tri(sky, hx_, hy_, hz_); gl = tri(glow, hx_, hy_, hz_) * glowk; fa = a * ks / (sg + 1e-6); fb = 1 - fa
+                    r_, g_, b_ = .74 * fa + .60 * fb, .695 * fa + .44 * fb, .625 * fa + .285 * fb
                     gb = max(0., 1 - Z / 9.) * .5
-                    LR = r_ * (sunc[0] * l + skyc[0] * sk + gndc[0] * gb * sk + gl); LG = g_ * (sunc[1] * l + skyc[1] * sk + gndc[1] * gb * sk + gl * .56); LB = b_ * (sunc[2] * l + skyc[2] * sk + gndc[2] * gb * sk + gl * .17)
-                    k = math.exp(-sg * h); f = Tr * (1 - k)
-                    R += f * LR + Tr * em * er * h; G += f * LG + Tr * em * eg * h; B += f * LB + Tr * em * eb * h; Tr *= k * math.exp(-em * .02 * h)
+                    LR = r_ * (sunc[0] * l + skyc[0] * sk + gndc[0] * gb * sk + gl); LG = g_ * (sunc[1] * l + skyc[1] * sk + gndc[1] * gb * sk + gl * .47); LB = b_ * (sunc[2] * l + skyc[2] * sk + gndc[2] * gb * sk + gl * .105)
+                    hh = min(h, tf - t + 1e-4); k = math.exp(-sg * hh); f = Tr * (1 - k)
+                    R += f * LR + Tr * em * er * hh; G += f * LG + Tr * em * eg * hh; B += f * LB + Tr * em * eb * hh; Tr *= k * math.exp(-em * .03 * hh)
                 t += h
             out[py, px, 0] = R; out[py, px, 1] = G; out[py, px, 2] = B; out[py, px, 3] = Tr
 

@@ -30,4 +30,5 @@ if __name__ == '__main__':
         for o in op: o.hide_render = intact
         bg.inputs[1].default_value = b0 if p[:3] == 'sky' else 0.; sun.hide_render = p[:3] != 'sun'; ld.energy = 0
         if p[0] == 'f': ld.energy = 1000.; ld.color = (1, 1, 1); fl.location = dict(FIRE)[p]
+        sc.cycles.samples = spp if p[0] == 's' else max(spp // 2, 12)
         sc.render.filepath = os.path.join(out, p); t = time.time(); bpy.ops.render.render(write_still=True, scene=sc.name); print('PLATE', p, f'{time.time() - t:.0f}s', flush=True)
