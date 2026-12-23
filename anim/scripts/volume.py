@@ -181,7 +181,7 @@ def march(o3, b0, b1, b2, W, H, dist, M4, H10, w0, w1, occ, lo, dx, bs, nv, par,
                     l = 3.3 * (p1 * math.exp(-st) + .50 * p2 * math.exp(-.30 * st) + .22 * p3 * math.exp(-.075 * st))
                     pw = 1 - .42 * math.exp(-1.2 * sg); l *= pw * rl
                     sk = c10[8]; gl = c10[9] * glowk; fa = a * ks / (sg + 1e-6); fb = 1 - fa
-                    r_, g_, b_ = .74 * fa + .60 * fb, .695 * fa + .44 * fb, .625 * fa + .285 * fb
+                    r_, g_, b_ = .74 * fa + par[12] * fb, .695 * fa + par[13] * fb, .625 * fa + par[14] * fb
                     gb = max(0., 1 - Z / 9.) * .5
                     cut = 1 / (1 + par[9] * gl); LR = r_ * ((sunc[0] * l + skyc[0] * sk + gndc[0] * gb * sk) * cut + gl); LG = g_ * ((sunc[1] * l + skyc[1] * sk + gndc[1] * gb * sk) * cut + gl * par[7]); LB = b_ * ((sunc[2] * l + skyc[2] * sk + gndc[2] * gb * sk) * cut + gl * par[8])
                     hh = min(hq, tf - t + 1e-4); k = math.exp(-sg * hh); f = Tr * (1 - k)
@@ -191,7 +191,7 @@ def march(o3, b0, b1, b2, W, H, dist, M4, H10, w0, w1, occ, lo, dx, bs, nv, par,
 
 
 @nb.njit(parallel=True, **fm)
-def cone(o3, b0, b1, b2, W, H, dist, P, D, L, inten, nv, tim, front, out):
+def cone(o3, b0, b1, b2, W, H, dist, P, D, L, inten, wid, wg, nv, tim, front, out):
     """Факел за соплом: сам факел тоньше сетки симуляции, поэтому считается отдельно."""
     for py in nb.prange(H):
         for px in range(W):
@@ -203,7 +203,7 @@ def cone(o3, b0, b1, b2, W, H, dist, P, D, L, inten, nv, tim, front, out):
             tc = (b * ew - dw) / max(q, 1e-4); sc = ew + b * tc
             if sc < -2 or sc > L + 2: continue
             sc = min(max(sc, 0.), L); tc = (P[0] + D[0] * sc - o3[0]) * d[0] + (P[1] + D[1] * sc - o3[1]) * d[1] + (P[2] + D[2] * sc - o3[2]) * d[2]
-            rm = 1.75; x = w[0] + d[0] * tc - D[0] * sc; y = w[1] + d[1] * tc - D[1] * sc; z = w[2] + d[2] * tc - D[2] * sc
+            rm = 1.75 + wg * 24.; x = w[0] + d[0] * tc - D[0] * sc; y = w[1] + d[1] * tc - D[1] * sc; z = w[2] + d[2] * tc - D[2] * sc
             if x * x + y * y + z * z > rm * rm * 1.3: continue
             hs = min(4., rm / math.sqrt(max(q, .08))); n = 40; h = 2 * hs / n; r_ = g_ = b_ = 0.
             for i in range(n):
@@ -212,7 +212,7 @@ def cone(o3, b0, b1, b2, W, H, dist, P, D, L, inten, nv, tim, front, out):
                 X, Y, Z = o3[0] + d[0] * t - P[0], o3[1] + d[1] * t - P[1], o3[2] + d[2] * t - P[2]; s = X * D[0] + Y * D[1] + Z * D[2]
                 if s < 0 or s > L: continue
                 r = math.sqrt(max(X * X + Y * Y + Z * Z - s * s, 0.)); u = s / L; nn = wrap3(nv, X * .33 + .5, Y * .33 - tim * 5.1 * D[1] * 6, Z * .33 - tim * 5.1 * D[2] * 6) - .5
-                rad = (.185 + .42 * (1 - math.exp(-s * .50)) + .062 * s) * (1 + nn * .75 * min(1., s * .5)); f = max(0., 1 - r / rad)
+                rad = (wid + wg * s) * (.185 + .42 * (1 - math.exp(-s * .50)) + .062 * s) * (1 + nn * .75 * min(1., s * .5)); f = max(0., 1 - r / rad)
                 if f <= 0: continue
                 tm = (1.55 - .62 * u) * min(1., f * 2.6) * (1 - u ** 3); k = inten * min(1., f * 2.2) * h * (1 - u) ** .45
                 a, bb, c = flame_rgb(tm); r_ += a * k; g_ += bb * k; b_ += c * k

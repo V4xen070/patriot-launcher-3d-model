@@ -223,8 +223,9 @@ class Sim:
     def step(s, dt, jets, wind, par):
         h = dt / s.dx; u, v, w = s.u, s.v, s.w; s.src[:] = 0
         for J in jets:
-            if 'Q' in J: puff(u, v, w, s.sm, s.T, s.src, s.o, s.dx, np.array(J['P'], F), J['R'], J['flat'], J.get('long', 1.), J['Q'], J['dens'], J['temp'], J['kick'], s.noise, s.tick, s.dx / .15); continue
-            jet(u, v, w, s.sm, s.T, s.src, s.o, s.dx, np.array(J['P'], F), np.array(J['D'], F), J['L'], J['r0'], J['r1'], J['V'], J.get('turb', 16.), J['dens'], J['temp'], J['expand'] * s.dx, s.noise, s.tick, s.dx / .15)
+            A = s.du if J.get('dust') else s.sm      # жёлто-бурое облако пишем в поле пыли
+            if 'Q' in J: puff(u, v, w, A, s.T, s.src, s.o, s.dx, np.array(J['P'], F), J['R'], J['flat'], J.get('long', 1.), J['Q'], J['dens'], J['temp'], J['kick'], s.noise, s.tick, s.dx / .15); continue
+            jet(u, v, w, A, s.T, s.src, s.o, s.dx, np.array(J['P'], F), np.array(J['D'], F), J['L'], J['r0'], J['r1'], J['V'], J.get('turb', 16.), J['dens'], J['temp'], J['expand'] * s.dx, s.noise, s.tick, s.dx / .15)
         forces(u, v, w, s.sm, s.du, s.T, s.noise, dt, s.dx, par['conf'], par['buoy'], par['heavy'], 0., *s.c, par['turb'], s.tick, s.dx / .15)
         k = min(1., dt * par['winddrag']); u += k * (wind[0] - u) * .25; v += k * (wind[1] - v) * .25
         solids(u, v, w, s.solid); s.project(); solids(u, v, w, s.solid)
@@ -268,6 +269,8 @@ EL = math.radians(35.5); WIND = (.8, 4.2, 0.)       # ветер по скоро
 AX = np.array((0., -math.cos(EL), math.sin(EL)))        # куда летит ракета
 UP = np.array((0., math.sin(EL), math.cos(EL)))
 CANS = {1: (0.610, 5.348, 3.760), 2: (-0.610, 5.348, 3.760), 3: (0.610, 5.934, 4.583), 4: (-0.610, 5.934, 4.583)}
+if PAC3:     # 16 труб: 31 = третий блок, первая труба. Локальная +Y блока смотрит в мировую -X
+    CANS = {c * 10 + k: tuple(np.array(o) + np.array((-1., 0, 0)) * y + UP * z) for c, o in {1: (.5575, 5.3744, 4.3076), 2: (-.5575, 5.3744, 4.3076), 3: (.5575, 5.9035, 5.0493), 4: (-.5575, 5.9035, 5.0493)}.items() for k, (y, z) in TUBE_YZ.items()}
 
 
 def can_point(c, x, z=AXIS_Z):
@@ -284,25 +287,64 @@ def scene_solids(s):
     x, y, z = np.meshgrid(X, Y, Z, indexing='ij', sparse=True)
     B = lambda a: np.clip(.5 + np.maximum(np.maximum(np.maximum(a[0] - x, x - a[1]), np.maximum(a[2] - y, y - a[3])), np.maximum(a[4] - z, z - a[5])) / s.dx, 0, 1)
     m = B((-1.2, 1.2, 1.3, 9.2, .85, 1.6)) * B((-.95, .95, -1.8, 0., 1.9, 3.6)) * B((-1.2, 1.2, -2.2, 1.4, 1.3, 1.9)) * B((-1.3, 1.3, -8.7, -7.1, .6, 2.9)) * B((-1.3, 1.3, -7.1, -.6, .6, 1.7)) * B((-1.2, 1.2, 1.3, 4.6, .5, 1.9))
-    c0 = (np.array(CANS[1]) + np.array(CANS[4])) / 2 + UP * AXIS_Z; dy, dz = y - c0[1], z - c0[2]
+    c0 = np.mean(list(CANS.values()), 0) + UP * AXIS_Z; dy, dz = y - c0[1], z - c0[2]
     along, up = dy * AX[1] + dz * AX[2], dy * UP[1] + dz * UP[2]
-    s.solid[:] = m * np.clip(.5 + np.maximum(np.maximum(np.abs(x) - 1.14, np.abs(along) - 2.82), np.abs(up) - .98) / s.dx, 0, 1)
+    s.solid[:] = m * np.clip(.5 + np.maximum(np.maximum(np.abs(x) - 1.14, np.abs(along) - (2.66 if PAC3 else 2.82)), np.abs(up) - (.88 if PAC3 else .98)) / s.dx, 0, 1)
 
 
 def ground_hit(c):
     """Точка, куда струя из заднего торца бьёт в грунт."""
-    p = can_point(c, REAR_X, .486); return p - AX * (p[2] / AX[2])
+    p = can_point(c, REAR_X, REAR_Z); return p - AX * (p[2] / AX[2])
 
 
 # клубы у торца: угол вокруг оси, вынос вбок, вдоль оси, радиус, задержка (с), расход (м³/с)
 LOBES = ((1.95, 1.30, -.9, 1.00, .000, 105.), (.50, 1.05, .0, .80, .012, 62.), (-.45, 1.00, .6, .80, .006, 60.), (-1.7, .85, .5, .70, .018, 45.), (2.85, 1.10, .4, .82, .022, 60.), (1.3, .60, 1.3, .75, .030, 55.), (-2.5, .65, 1.8, .65, .036, 42.))
 
 
+LOBES3 = ((1.75, .85, -.2, .80, .000, 60.), (.35, .80, .3, .66, .010, 44.), (-.75, .75, .7, .66, .006, 42.), (-1.8, .70, .4, .60, .014, 34.), (2.8, .85, .5, .68, .018, 44.), (1.2, .45, 1.5, .62, .026, 40.), (-2.5, .50, 2.1, .55, .032, 32.))
+# боковые вспышки у носа: момент, сила. Замедленный план 782607, кадры e100-e120: язык бьёт почти отвесно вниз, за 0,05 с облако вырастает до 5 м в высоту и 3 м в ширину
+SIDE = ((.420, 1.), (.438, .85), (.454, .95), (.470, .9), (.488, .85), (.504, .6)); SIDE_DUR = .017
+
+
+def side_flames(c, t):
+    """[(точка, направление, длина, сила)] языков, которые горят в момент t."""
+    p = nozzle(c, t) + AX * MISSILE_LEN * (1 - .235); d = -UP * .80 + np.array((.10, .16, -.42)); d /= np.linalg.norm(d); o = []
+    for t0, k in SIDE:
+        z = t - t0
+        if 0 <= z < SIDE_DUR: o.append((p + d * MISSILE_R * .9, d, (.9 + 1.3 * min(1., z / .008)) * k ** .5, k * min(1., z / .002) * min(1., (SIDE_DUR - z) / .004)))
+    return o
+
+
+def jets3(c, t):
+    """PAC-3: струя тоньше, шар у торца меньше, чем у PAC-2, а сбоку у носа две короткие вспышки с жёлто-бурым облаком."""
+    D = -AX; J = []
+    if t <= 0: return J
+    rear, front, hit = can_point(c, REAR_X + .05), can_point(c, COVER_X - .45), ground_hit(c)
+    g = 1. if t < T_TAIL else max(0., 1 - (t - T_TAIL) / .30)
+    if g > 0:
+        r = min(1., t / .02); J.append(dict(P=rear, D=D, L=2.4, r0=.30, r1=.66, V=(30 + 170. * g) * r, turb=44., dens=1.1 * g ** .5, temp=1.35 * g ** .5, expand=62. * g * r))
+        a = min(1., max(0., t - .015) / .06) * g ** 1.3
+        if a > 0: J.append(dict(P=hit + np.array((0, 1.4, .8)), R=1.45, flat=.75, long=2.3, Q=980. * a, dens=1., temp=1.0 * a ** .5, kick=17. * a))
+    if t > T_TAIL - .005:
+        n = nozzle(c, t); v = float(speed(t)); d = float(np.dot(n - can_point(c, COVER_X), AX)); q = t - T_TAIL + .005
+        J.append(dict(P=n + D * .1, D=D, L=max(.6, min(3.4, d + .4)), r0=.27, r1=.60, V=200. - v, turb=20., dens=1., temp=1.25, expand=52. if d < 8 else 28.))
+        for ang, rho, ax_, R1, dl, Q in LOBES3:
+            z = q - dl; b = min(1., z / .015) * max(0., 1 - max(0., z - .06) / .13) if z > 0 else 0.
+            if b > 0: R = .30 + (R1 - .30) * min(1., z / .12); gr = .45 + .55 * min(1., z / .10); J.append(dict(P=front + AX * ax_ + (np.array((1., 0, 0)) * math.cos(ang) + UP * math.sin(ang)) * rho * gr, R=R, flat=1., Q=Q * b, dens=1.05, temp=1.25 * b ** .4, kick=15. * b))
+    for i, (t0, k) in enumerate(SIDE):
+        z = t - t0
+        if 0 < z < .040:       # каждый язык оставляет свой клуб; он ниже предыдущих, а ракета за это время уходит вперёд
+            p, d = side_flames(c, t0 + .009)[0][:2]; f = max(0., 1 - z / .040); q = min(1., z / .010); far = (1.5, 3.5, 2.5, 4.2, 1.6, 1.1)[i] * (.35 + .65 * min(1., z / .022)); o = p + d * far
+            J.append(dict(P=p + d * .2, D=d, L=max(.5, far), r0=.14, r1=.34, V=95. * f, turb=30., dens=.06, temp=.95 * max(0., 1 - z / .018), expand=22. * f)); J.append(dict(P=o, R=.30 + .26 * q, flat=1.15, Q=88. * k * f, dens=.08, temp=.70 * f * f, kick=20. * f)); J.append(dict(P=o, R=.30 + .26 * q, flat=1.15, Q=0., dens=1.2, temp=0., kick=0., dust=1)); J.append(dict(P=p + d * .2, D=d, L=max(.5, far), r0=.12, r1=.30, V=95. * f, turb=0., dens=.8 * f, temp=0., expand=0., dust=1))
+    return J
+
+
 def jets(c, t):
+    if PAC3: return jets3(c, t)
     """Источники газа. Размеры и скорость роста облаков измерены по кадрам Fort Bliss (DVIDS 975591)."""
     D = -AX; J = []
     if t <= 0: return J
-    rear, front, hit = can_point(c, REAR_X + .05, .486), can_point(c, COVER_X - .45), ground_hit(c)
+    rear, front, hit = can_point(c, REAR_X + .05, REAR_Z), can_point(c, COVER_X - .45), ground_hit(c)
     g = 1. if t < T_TAIL else max(0., 1 - (t - T_TAIL) / .42)      # догорание струи сквозь пустой контейнер, видно на кадрах 0,40-0,75 с
     if g > 0:
         r = min(1., t / .02); J.append(dict(P=rear, D=D, L=2.4, r0=.42, r1=.80, V=(30 + 170. * g) * r, turb=44., dens=1.1 * g ** .5, temp=1.35 * g ** .5, expand=80. * g * r))

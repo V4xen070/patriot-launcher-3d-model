@@ -3,11 +3,14 @@ import os, sys, math
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-SRC_BLEND = os.path.join(ROOT, 'models', 'Patriot_AAA.blend')
-ANIM = os.path.join(ROOT, 'anim')
+# VARIANT=pac3 переключает весь конвейер на модель PAC-3 CRI, всё готовое ложится в anim/pac3
+PAC3 = os.environ.get('VARIANT', 'pac2') == 'pac3'
+SRC_BLEND = os.path.join(ROOT, 'models', 'Patriot_PAC3_CRI.blend' if PAC3 else 'Patriot_AAA.blend')
+ANIM = os.path.join(ROOT, 'anim', 'pac3') if PAC3 else os.path.join(ROOT, 'anim')
 TEX = os.path.join(ANIM, 'textures')
 # тяжёлые промежуточные файлы (симуляция, проходы рендера) живут вне репозитория
-CACHE = os.environ.get('PATRIOT_CACHE', os.path.join(ANIM, '_cache'))
+CACHE = os.environ.get('PATRIOT_CACHE', os.path.join(ROOT, 'anim', '_cache'))
+if PAC3: CACHE = os.path.join(CACHE, 'pac3')
 
 FPS = 60
 
@@ -16,10 +19,19 @@ MISSILE_LEN = 5.31
 MISSILE_R = 0.205
 NOSE_X0 = -2.55              # нос в контейнере до пуска, локальный X контейнера
 AXIS_Z = 0.397               # ось контейнера, локальный Z
+NOSE_F = 0.175               # доля длины под обтекатель
+COVER_X = -2.849
+REAR_X, REAR_Z = 2.845, .486  # плита в проёме задней рамы
+PLUME = (1., 0.)              # толщина факела и насколько он шире с каждым метром
 
 # --- движение: подобрано по кадрам (нос наружу 0,11 с, хвост наружу 0,39 с) --------
 T0 = 0.02
 ACC = 80.0
+
+if PAC3:     # DVIDS 782607, замедленный план: нос +0,08 с, хвост +0,33 с, разгон по кадрам 125 м/с2. Ось здесь - ось отдельной трубы
+    MISSILE_LEN, MISSILE_R, NOSE_X0, AXIS_Z, NOSE_F = 5.20, .1275, -2.60, 0., .20
+    COVER_X, REAR_X, REAR_Z, PLUME, T0, ACC = -2.652, 2.70, 0., (.66, .030), .042, 125.
+TUBE_YZ = {1: (-.1865, .1835), 2: (.1865, .1835), 3: (-.1865, -.1855), 4: (.1865, -.1855)}      # центры четырёх труб блока PAC-3, локальные Y и Z
 
 
 def travel(t):
@@ -36,16 +48,15 @@ def t_of_travel(s):
     return T0 + math.sqrt(2 * s / ACC)
 
 
-COVER_X = -2.849
-REAR_X = 2.845                # плита в проёме задней рамы
 T_NOSE = t_of_travel(NOSE_X0 - COVER_X)
 T_TAIL = t_of_travel(NOSE_X0 - COVER_X + MISSILE_LEN)
+T_OPEN = .022 if PAC3 else T_NOSE      # когда передняя крышка уходит с места: у PAC-3 её выбивает целиком раньше, чем подходит нос
 
 
 def missile_radius(x_from_nose):
     """Радиус корпуса на расстоянии x от кончика носа (оживальный обтекатель)."""
     x = np.asarray(x_from_nose, float)
-    ln = 0.175 * MISSILE_LEN
+    ln = NOSE_F * MISSILE_LEN
     rho = (MISSILE_R ** 2 + ln ** 2) / (2 * MISSILE_R)
     xx = np.clip(x, 0, ln)
     r = np.sqrt(np.maximum(rho ** 2 - (ln - xx) ** 2, 0)) + MISSILE_R - rho

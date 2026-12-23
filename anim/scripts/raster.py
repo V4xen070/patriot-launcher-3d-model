@@ -8,6 +8,8 @@ F = np.float32
 
 
 def _tex(n):
+    if PAC3 and n == 'cover':      # крышки PAC-3 целые и носят текстуру самого блока
+        q = lambda k: np.asarray(Image.open(os.path.join(ROOT, 'textures', f'canister_pac3_{k}.jpg')).convert('RGB').resize((2048, 2048), Image.LANCZOS), F)[::-1] / 255.; b = q('Color'); return np.ascontiguousarray(np.dstack((np.where(b <= .04045, b / 12.92, ((b + .055) / 1.055) ** 2.4), q('Roughness')[..., :1], q('Metalness')[..., :1])).astype(F))
     b = np.asarray(Image.open(os.path.join(TEX, n + '_BaseColor.png')).convert('RGB'), F)[::-1] / 255.; o = np.asarray(Image.open(os.path.join(TEX, n + '_ORM.png')).convert('RGB').resize((b.shape[1], b.shape[0])), F)[::-1] / 255.
     return np.ascontiguousarray(np.dstack((np.where(b <= .04045, b / 12.92, ((b + .055) / 1.055) ** 2.4), o[..., 1:])).astype(F))
 

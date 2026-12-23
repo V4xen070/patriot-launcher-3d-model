@@ -74,7 +74,8 @@ def build():
         elif n.startswith(TR): P(o, hitch)
         else: P(o, drive)
     P(bpy.data.objects['Mast'], mast)
-    for i in range(1, 5): P(bpy.data.objects[f'Canister_{i}_Decals'], el)
+    for i in range(1, 5):
+        if f'Canister_{i}_Decals' in ref['T']: P(bpy.data.objects[f'Canister_{i}_Decals'], el)      # у PAC-3 надписи в самой текстуре
     # колёса: поворот -> качение -> меш
     for i in range(1, 13):
         w = bpy.data.objects[f'Wheel_{i:02d}']; h = bpy.data.objects[f'Hub_{i:02d}']; c = ref['T'][w.name].translation; par = drive if i <= 8 else hitch

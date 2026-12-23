@@ -3,9 +3,9 @@ import bpy, numpy as np
 from common import *
 bpy.ops.wm.read_factory_settings(use_empty=True)
 with bpy.data.libraries.load(os.path.join(CACHE, 'Launch_Assets.blend')) as (a, b): b.collections = ['Launch_Assets']
-out, names = {}, []; TEXI = {'M_missile': 0, 'M_cover': 1, 'M_rock': 2}
+out, names = {}, []; TEXI = {'M_missile': 0, 'M_cover': 1, 'M_canister_pac3': 1, 'M_rock': 2}
 for o in b.collections[0].objects:
-    if not o.name.startswith(('Missile', 'Cover_Piece', 'RearCover_Piece', 'Chip_', 'Rock_')): continue
+    if not o.name.startswith(('Missile', 'Cover_Piece', 'RearCover_Piece', 'Chip_', 'Rock_', 'Block_')): continue
     me = o.data; me.calc_loop_triangles(); n = len(me.vertices); g = lambda c, k, m, t: (lambda q: (c.foreach_get(k, q), q.reshape(-1, m) if m > 1 else q)[1])(np.empty(len(c) * m, t))
     lt = g(me.loop_triangles, 'loops', 3, np.int32); vt = g(me.loop_triangles, 'vertices', 3, np.int32); P = g(me.vertices, 'co', 3, np.float32); uv = g(me.uv_layers[0].data, 'uv', 2, np.float32)
     nr = g(me.corner_normals, 'vector', 3, np.float32); C = P

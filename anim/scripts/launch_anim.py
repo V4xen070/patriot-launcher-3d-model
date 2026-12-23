@@ -4,7 +4,7 @@ import math, numpy as np
 from common import *
 from smoke_sim import AX, UP, CANS, REAR_X, can_point, WIND, ground_hit
 
-HZ = 480; G = 9.81
+HZ = 480; G = 9.81; MISSILE = 'Missile_PAC3' if PAC3 else 'Missile_PAC2'
 LX, LY, LZ = -AX, np.cross(UP, -AX), UP; CANR = np.column_stack((LX, LY, LZ))        # оси контейнера в мире
 
 
@@ -29,11 +29,8 @@ def mat_q(M):
 BOXES = [(-1.25, 1.25, 1.3, 9.2, .0, 1.75), (-.95, .95, -1.8, 0., 1.9, 3.6), (-1.25, 1.25, -8.7, -7.1, .4, 2.9), (-1.25, 1.25, -7.1, 1.4, .4, 1.9)]
 
 
-def build(can=1, dur=6.0, geo=None, seed=4):
-    """Возвращает список экземпляров: имя сетки, масштаб, t0 появления, позиции и кватернионы на сетке HZ, завиток."""
-    g = np.load(os.path.join(CACHE, 'geo.npz')) if geo is None else geo; r = np.random.default_rng(seed + can); names = [str(n) for n in g['names']]; nt = int(dur * HZ) + 1; T = np.arange(nt) / HZ
-    I = []; add = lambda **k: (I.append(k), len(I) - 1)[1]; qc = mat_q(CANR); o0 = np.array(CANS[can]); W = lambda p: o0 + CANR @ np.asarray(p, float)
-    side = CANR[:, 1]
+def parts_pac2(can, g, r, names, add, qc, W):
+    """Крышка рвётся на лепестки, клочья и камни."""
     for n in names:
         if ':' in n or not n.startswith(('Cover_P', 'RearCover_P')): continue
         front = n.startswith('Cover'); home = g[n + ':home']; d = g[n + ':dir']; dw = CANR[:, 1] * d[0] + CANR[:, 2] * d[1]; root = bool(g[n + ':root']) if n + ':root' in g else False; small = not root
@@ -51,6 +48,31 @@ def build(can=1, dur=6.0, geo=None, seed=4):
     for i in range(170):          # камни и комья из-под струи
         s = .025 + .11 * r.random() ** 3.2; a = r.normal(0, .75); e = abs(r.normal(0, .42)) + .06; t = .02 + .42 * r.random() ** 1.6; sp = r.uniform(7, 30) * (1 - .45 * s / .13); y = r.uniform(-.8, 3.2)
         add(mesh=f'Rock_{r.integers(1, 7)}', scale=s, tr=t, p=np.array((hit[0] + r.normal(0, .5), hit[1] + y, .02)), q=(lambda q: q / np.linalg.norm(q))(r.normal(size=4)), v=np.array((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))) * sp, w=r.normal(0, 1, 3) * r.uniform(5, 25), drag=.012 / max(s * 10, .3), kind='free', born=t, curl=0.)
+
+
+def parts_pac3(can, g, r, names, add, qc, W):
+    """Числа сняты с замедленного плана DVIDS 782607. Крышка целая: +0,022 с, 11 м/с, на 15 градусов ниже оси, пол-оборота за 0,073 с. Колодки: 4 у торца на +0,21 с и 4 на +0,31 с, со скоростью ракеты в этот момент, вбок 4 м/с."""
+    k = can % 10; w = lambda v: CANR @ np.asarray(v, float)
+    d = AX * math.cos(math.radians(15)) - UP * math.sin(math.radians(15)); add(mesh=f'Cover_Piece_{k:02d}', scale=1., tr=T_OPEN, p=W((COVER_X, 0, 0)), q=qc.copy(), v=d * 11.4, w=UP * 43. * r.uniform(.9, 1.1) + r.normal(0, 3., 3), drag=.13, kind='free', born=0., curl=0.)
+    # задняя крышка: на видео её закрывает огонь. Принято, что она такая же целая
+    add(mesh=f'RearCover_Piece_{k:02d}', scale=1., tr=.004, p=W((2.668, 0, 0)), q=qc.copy(), v=-AX * 34. + r.normal(0, 2., 3), w=r.normal(0, 1, 3) * 14., drag=.05, kind='free', born=0., curl=0.)
+    for x, t in ((.395, None), (.90, None)):      # доля длины ракеты, где сидят колодки; отпускает их срез трубы
+        s = NOSE_X0 - COVER_X + x * MISSILE_LEN; t = t_of_travel(s)
+        for i in range(4):
+            a = math.radians(45 + 90 * i); o = CANR[:, 1] * math.cos(a) + CANR[:, 2] * math.sin(a); add(mesh='Block_1', scale=1., tr=t, p=W((COVER_X, 0, 0)) + o * (MISSILE_R + .06), q=mat_q(np.column_stack((LX, np.cross(o, LX), o))), v=AX * float(speed(t)) * r.uniform(.90, 1.) + o * r.uniform(3.6, 4.6), w=r.normal(0, 1, 3) * 9., drag=.035, kind='free', born=t, curl=0.)
+    front, hit = can_point(can, COVER_X - .3), ground_hit(can)
+    for i in range(46):           # мелкие тёмные крошки у торца, видны на фото 6741999
+        d = r.normal(size=3); d /= np.linalg.norm(d); d = d + AX * .3 + np.array((0, 0, .25)); d /= np.linalg.norm(d); t = T_TAIL + r.uniform(-.02, .10); add(mesh=f'Chip_{r.integers(1, 7)}', scale=r.uniform(.7, 1.6), tr=t, p=front + d * r.uniform(.15, .5), q=(lambda q: q / np.linalg.norm(q))(r.normal(size=4)), v=d * r.uniform(9, 28), w=r.normal(0, 1, 3) * r.uniform(8, 30), drag=r.uniform(.04, .10), kind='free', born=t, curl=0.)
+    for i in range(150):          # камни и комья из-под струи
+        s = .022 + .09 * r.random() ** 3.2; a = r.normal(0, .75); e = abs(r.normal(0, .42)) + .06; t = .02 + .36 * r.random() ** 1.6; sp = r.uniform(7, 28) * (1 - .45 * s / .13); y = r.uniform(-.8, 3.2)
+        add(mesh=f'Rock_{r.integers(1, 7)}', scale=s, tr=t, p=np.array((hit[0] + r.normal(0, .5), hit[1] + y, .02)), q=(lambda q: q / np.linalg.norm(q))(r.normal(size=4)), v=np.array((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))) * sp, w=r.normal(0, 1, 3) * r.uniform(5, 25), drag=.012 / max(s * 10, .3), kind='free', born=t, curl=0.)
+
+
+def build(can=1, dur=6.0, geo=None, seed=4):
+    """Возвращает список экземпляров: имя сетки, масштаб, t0 появления, позиции и кватернионы на сетке HZ, завиток."""
+    g = np.load(os.path.join(CACHE, 'geo.npz')) if geo is None else geo; r = np.random.default_rng(seed + can); names = [str(n) for n in g['names']]; nt = int(dur * HZ) + 1; T = np.arange(nt) / HZ
+    I = []; add = lambda **k: (I.append(k), len(I) - 1)[1]; qc = mat_q(CANR); o0 = np.array(CANS[can]); W = lambda p: o0 + CANR @ np.asarray(p, float)
+    (parts_pac3 if PAC3 else parts_pac2)(can, g, r, names, add, qc, W)
     n = len(I); P = np.array([a['p'] for a in I]); Q = np.array([a['q'] for a in I]); V = np.array([a['v'] for a in I]); w = np.array([a['w'] for a in I]); tr = np.array([a['tr'] for a in I]); dr = np.array([a['drag'] for a in I]); sc = np.array([a['scale'] for a in I]); cu = np.array([a['curl'] for a in I])
     H = np.zeros((n, 26, 3))      # опорные точки для точного касания земли
     for i, a in enumerate(I):
@@ -88,7 +110,7 @@ def build(can=1, dur=6.0, geo=None, seed=4):
         q = QQ[i, kr:]; q = q * np.where(q @ q0 < 0, -1, 1)[:, None]; q = q * (1 - u) + q0 * u; QQ[i, kr:] = q / np.linalg.norm(q, axis=1, keepdims=True); TH[i, kr:] = np.maximum(TH[i, kr:], TH[i, kb]); PP[i, kb:kr], QQ[i, kb:kr], TH[i, kb:kr] = PP[i, kb], q0, TH[i, kb]
     for i, a in enumerate(I): a.update(P=PP[i], Q=QQ[i], curl_t=TH[i]); a['n'] = i
     m = np.column_stack([can_point(can, 0.) + AX * 0 for _ in range(1)]).T; tv = travel(T); MP = can_point(can, NOSE_X0 + MISSILE_LEN / 2) + tv[:, None] * AX
-    I.insert(0, dict(mesh='Missile_PAC2', scale=1., P=MP.astype(np.float32), Q=np.tile(qc, (nt, 1)).astype(np.float32), curl_t=np.zeros(nt, np.float32), born=0., tr=0., kind='missile', r=3.))
+    I.insert(0, dict(mesh=MISSILE, scale=1., P=MP.astype(np.float32), Q=np.tile(qc, (nt, 1)).astype(np.float32), curl_t=np.zeros(nt, np.float32), born=0., tr=0., kind='missile', r=3.))
     return I
 
 

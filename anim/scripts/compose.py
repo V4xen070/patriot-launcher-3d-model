@@ -2,6 +2,7 @@
 import sys, time
 import OpenEXR
 from volume import *
+from smoke_sim import side_flames
 from scene import cam_rays, CAMS, TO_SUN, SUN_E, SUN_C
 from raster import Raster
 import cv2
@@ -12,6 +13,8 @@ from scipy.ndimage import distance_transform_edt
 CAM_EV, CAM_MIX = float(os.environ.get('CAMEV', -.95)), .8
 AMP = float(os.environ.get('AMP', 1.6)); EMI, GLOW = float(os.environ.get('EMI', 10.)), float(os.environ.get('GLOW', 12.)); GCOL = [float(a) for a in os.environ.get('GCOL', '.38,.05,1').split(',')]      # цвет свечения (з, с) и насколько оно гасит белый солнечный свет на дыму
 RELIEF = float(os.environ.get('RELIEF', 3.)); FULL = bool(os.environ.get('FULL'))      # считать дым в полном разрешении везде
+MOUTH = (-2.64, .16, -.16, .16, -2.62, 2.80) if PAC3 else (-2.83, .45, 0., .81, -2.80, 2.95)      # проём контейнера в его осях: плоскость X, полуширина, низ и верх, где кончается нутро
+DUST_RGB = (.80, .54, .30) if PAC3 else (.60, .44, .285)      # у PAC-3 полем пыли рисуется и жёлто-бурое боковое облако
 KS, KD = 5., 4.2      # поглощение дыма и пыли, 1/м на единицу плотности
 
 
@@ -49,14 +52,18 @@ class Vol:
 
     def noz(v, t): return nozzle(v.can, t).astype(F), AX.astype(F)      # сопло и направление полёта
 
+    def side_flames(v, t):
+        """PAC-3: короткие боковые языки у носа."""
+        n, ax = v.noz(t); return [(p.astype(F), d.astype(F), l, 55. * k, .62, .10) for p, d, l, k in side_flames(v.can, t)] if PAC3 else []
+
     def fields(v, f, t): return load_frame(v.dir, v.meta, f)
 
-    def fire_points(v): c = v.can; return [('f0', can_point(c, REAR_X + 1.6, .486)), ('f1', can_point(c, COVER_X - 1.)), ('f2', can_point(c, COVER_X - 7.)), ('f3', can_point(c, COVER_X - 18.))]
+    def fire_points(v): c = v.can; return [('f0', can_point(c, REAR_X + 1.6, REAR_Z)), ('f1', can_point(c, COVER_X - 1.)), ('f2', can_point(c, COVER_X - 7.)), ('f3', can_point(c, COVER_X - 18.))]
 
     def fire_levels(v, T, t):
         """Сила света факела в опорных точках проходов."""
         X = lambda c, r: (np.clip(T[tuple(slice(max(0, int((c[i] - r - v.lo[i]) / v.dx)), max(1, int((c[i] + r - v.lo[i]) / v.dx))) for i in range(3))] - .15, 0, None) ** 1.5).sum() * v.dx ** 3
-        c = v.can; L = [X(can_point(c, REAR_X + 1.6, .486), 3.) * .55, X(can_point(c, COVER_X - 1.), 3.2) * .55, 0., 0.]
+        c = v.can; L = [X(can_point(c, REAR_X + 1.6, REAR_Z), 3.) * .55, X(can_point(c, COVER_X - 1.), 3.2) * .55, 0., 0.]
         if t > T_TAIL:
             d = float(np.dot(nozzle(c, t) - can_point(c, COVER_X), AX)); p = 26.
             for i, q in ((1, 1.), (2, 7.), (3, 18.)): L[i] += p * math.exp(-((d - 3 - q) / (3.5 if i < 2 else 6.5)) ** 2)
@@ -111,14 +118,15 @@ class Shot:
 
     def no_decal(s):
         """Метка с передней крышки не должна висеть в пустом проёме: берём соседние пиксели."""
+        if PAC3: return      # у PAC-3 надписи в самой текстуре, отдельных меток нет
         L = s.local(s.pos); bad = ((L[..., 0] > -2.92) & (L[..., 0] < -2.80) & (np.abs(L[..., 1]) < .40) & (L[..., 2] > .06) & (L[..., 2] < .74)).astype(np.uint8)
         if not bad.any(): return
         bad = cv2.dilate(bad, np.ones((5, 5), np.uint8)) > 0; i, j = distance_transform_edt(bad, return_distances=False, return_indices=True); s.sky, s.sun, s.pos = s.sky[i, j], s.sun[i, j], s.pos[i, j]; s.fire = [None if p is None else p[i, j] for p in s.fire]
 
     def mouth(s):
         """Пиксели, где видно нутро пустого контейнера: солнца там нет, поэтому дым считаем только до проёма."""
-        y, x = np.mgrid[:s.H, :s.W] + .5; D = s.b0 + x[..., None] * s.b1 + y[..., None] * s.b2; D = (D / np.linalg.norm(D, axis=2, keepdims=True)).astype(np.float32); R = LAUNCH.CANR.astype(np.float32); o = s.local(s.o); d = D @ R; t = (-2.83 - o[0]) / np.where(np.abs(d[..., 0]) < 1e-6, 1e-6, d[..., 0]); q = o + d * t[..., None]; X = s.local(s.pos)[..., 0]
-        m = (t > 0) & (t < s.dist) & (np.abs(q[..., 1]) < .45) & (q[..., 2] > 0.) & (q[..., 2] < .81) & (X > -2.80) & (X < 2.95); s.dfull, s.dopen, s.mk, s.m = s.dist, np.where(m, t, s.dist).astype(np.float32), None, m
+        y, x = np.mgrid[:s.H, :s.W] + .5; D = s.b0 + x[..., None] * s.b1 + y[..., None] * s.b2; D = (D / np.linalg.norm(D, axis=2, keepdims=True)).astype(np.float32); R = LAUNCH.CANR.astype(np.float32); o = s.local(s.o); d = D @ R; t = (MOUTH[0] - o[0]) / np.where(np.abs(d[..., 0]) < 1e-6, 1e-6, d[..., 0]); q = o + d * t[..., None]; X = s.local(s.pos)[..., 0]
+        m = (t > 0) & (t < s.dist) & (np.abs(q[..., 1]) < MOUTH[1]) & (q[..., 2] > MOUTH[2]) & (q[..., 2] < MOUTH[3]) & (X > MOUTH[4]) & (X < MOUTH[5]); s.dfull, s.dopen, s.mk, s.m = s.dist, np.where(m, t, s.dist).astype(np.float32), None, m
 
     def roi(s):
         """ROI=1: пересчитать только проём контейнера в уже готовых кадрах."""
@@ -138,26 +146,29 @@ class Shot:
         h = np.zeros((s.H // 2, s.W // 2, 4), F); march(s.o, s.b0, s.b1 * 2, s.b2 * 2, s.W // 2, s.H // 2, s.hd, *tail, h, s.hone); out[:] = cv2.resize(h, (s.W, s.H), interpolation=cv2.INTER_LINEAR); march(s.o, s.b0, s.b1, s.b2, s.W, s.H, s.dist, *tail, out, s.need)
 
     def frame(s, f, t, dt=1 / FPS):
-        s.open_mouth(t); v = s.v; v.load(f, t); dx = v.dx; dist, sky, sun = s.dist, s.sky, s.sun; closed = t < T_NOSE and s.closed[0] is not None
+        s.open_mouth(t); v = s.v; v.load(f, t); dx = v.dx; dist, sky, sun = s.dist, s.sky, s.sun; closed = t < T_OPEN and s.closed[0] is not None
         if closed: sky, sun = s.closed
         Ts = samp(v.ts, s.P); Ts = .78 * np.exp(-.9 * Ts) + .22 * np.exp(-.12 * Ts); Sk = samp(v.sk, (s.P - .5) / 2); Ts = np.where(s.ins, Ts, 1); Sk = np.where(s.ins, Sk, 1)
         base = sky * (.62 + .38 * Sk)[..., None] + sun * Ts[..., None]
         for a, p in zip(v.fi, s.fire):
             if p is not None and a > .002: base = base + p * np.array((1., .70, .40), F) * a
         old = max(min(1., max(0., t - .8) / 1.8), 1 - t / .3 if s.prev else 0.)      # старый дым мягче свежего
-        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP * (1 - .30 * old), .115, .39, GLOW, *GCOL, RELIEF * (1 - .62 * old), float(os.environ.get('STEP') or 0) or .55 + (.10 if s.cam == 'close' else .40) * min(1., max(0., (t - 3.75) / .35))), F)
+        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP * (1 - .30 * old), .115, .39, GLOW, *GCOL, RELIEF * (1 - .62 * old), float(os.environ.get('STEP') or 0) or .55 + (.10 if s.cam == 'close' else .40) * min(1., max(0., (t - 3.75) / .35)), *DUST_RGB), F)
         L = [s.o, s.b0, s.b1, s.b2, s.W, s.H]; tail = [v.M4, v.H10, *v.w, v.occ, v.lo, dx, v.bs, v.nv, par, v.sunc, np.array(TO_SUN, F), v.smky, v.gndc, np.zeros(1, F), int(t * 3000)]
         s.smoke(tail, out); out[s.edge] = cv2.GaussianBlur(out, (3, 3), .8)[s.edge]      # сглаживание силуэтов машины в дыму
-        fl = np.zeros_like(out); has = t > T_TAIL - .01 and not getattr(v, 'burnt', lambda t: False)(t)
-        if has:     # факел за соплом
-            n, ax = v.noz(t); Lf = max(1.2, float(min(13., np.dot(n - can_point(v.can, COVER_X), AX) + 1.0))); C = lambda d, o_, ff: cone(*L, d, n, -ax, Lf, 14., v.nv, t, np.clip(.45 + .55 * o_[..., 3], 0, 1), ff); C(dist, out, fl)
+        fl = np.zeros_like(out); has = t > T_TAIL - .01 and not getattr(v, 'burnt', lambda t: False)(t); FL = []       # факелы: сопло, конус, ось, длина, сила, толщина
+        if has: n, ax = v.noz(t); FL.append((n, -ax, max(1.2, float(min(13., np.dot(n - can_point(v.can, COVER_X), AX) + 1.0))), 14., *PLUME))
+        FL += v.side_flames(t)
+        def C(d, o_, ff):
+            for p_, d_, l_, i_, w_, g_ in FL: cone(*L, d, p_, d_, l_, i_, w_, g_, v.nv, t, np.clip(.45 + .55 * o_[..., 3], 0, 1), ff)
+        if FL: C(dist, out, fl)
         rgb = base * out[..., 3:] + out[..., :3] + fl[..., :3]
         # подвижные детали: отдельный проход до их глубины, затем смешивание по покрытию
-        fp = np.array([p for _, p in v.fire_points()] + [v.noz(t)[0] - v.noz(t)[1] * 1.2]); fc = np.array([np.array((1., .62, .28)) * a * 16 for a in v.fi] + [np.array((1., .66, .34)) * (8. if has else 0.)])
+        fp = np.array([p for _, p in v.fire_points()] + [v.noz(t)[0] - v.noz(t)[1] * 1.2]); fc = np.array([np.array((1., .62, .28)) * a * 16 for a in v.fi] + [np.array((1., .66, .34)) * (8. if has else 0.)]) * (.4 if PAC3 else 1.)
         s.R.near = .5 * dt; hide = {'missile'} | {a['mesh'] for a in s.R.I if a['mesh'].startswith('Cover_P')} if closed else (); mc, cov, md = s.R.render(t, s.zl, np.array(TO_SUN), v.sunc, v.skyc * .9, v.skyc * 1.1 + v.gndc * .2, v.gndc * .9, fp, fc, v.ts, v.sk, v.lo, dx, s.sub, hide)
         if cov.max() > 0:
             d2 = np.where(cov > 0, md, 0).astype(F); o2 = np.zeros_like(out); f2 = np.zeros_like(out); march(*L, d2, *tail, o2, (cov > 0).astype(np.uint8))
-            if has: C(d2, o2, f2)
+            if FL: C(d2, o2, f2)
             c = cov[..., None]; rgb = np.where(c > 0, mc * o2[..., 3:] + c * (o2[..., :3] + f2[..., :3]) + (1 - c) * rgb, rgb)
         return rgb
 
