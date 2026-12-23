@@ -16,8 +16,8 @@ def font(size, bold=True):
 def label(rows, x, y, size, anchor='la'):
     """Белый текст с мягкой тенью, без плашки. Возвращает цвет, прозрачность и рамку."""
     L = Image.new('L', (W, H), 0); d = ImageDraw.Draw(L)
-    for i, t in enumerate(rows): d.text((x, y + int(i * size * 1.22)), t, 255, font(size if i == 0 else int(size * .60), i == 0), anchor=anchor)
-    a = np.asarray(L, np.float32) / 255; sh = np.maximum(np.asarray(L.filter(ImageFilter.GaussianBlur(14)), np.float32) / 255 * 1.5, np.asarray(L.filter(ImageFilter.GaussianBlur(3)), np.float32) / 255 * .8).clip(0, .75); ys, xs = np.nonzero(np.maximum(a, sh) > .004); b = (ys.min(), ys.max() + 1, xs.min(), xs.max() + 1); return a[b[0]:b[1], b[2]:b[3], None], sh[b[0]:b[1], b[2]:b[3], None], b
+    for i, t in enumerate(rows): d.text((x, y + int(i * size * 1.22)), t, 255, font(size if i == 0 else int(size * .64), i == 0), anchor=anchor)
+    a = np.asarray(L, np.float32) / 255; sh = np.maximum(np.asarray(L.filter(ImageFilter.GaussianBlur(14)), np.float32) / 255 * 1.9, np.asarray(L.filter(ImageFilter.GaussianBlur(4)), np.float32) / 255 * 1.5).clip(0, .82); ys, xs = np.nonzero(np.maximum(a, sh) > .004); b = (ys.min(), ys.max() + 1, xs.min(), xs.max() + 1); return a[b[0]:b[1], b[2]:b[3], None], sh[b[0]:b[1], b[2]:b[3], None], b
 
 
 def put(im, lb, k):
