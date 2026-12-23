@@ -3,7 +3,7 @@
 Статичная декоративная 3D-модель тягача с прицепом-пусковой установкой, PBR-текстуры до 4K.
 Static decorative game asset with PBR textures: GLB, USDZ, Blender. Outer shell only: no weapon internals, no functional simulation, not prepared for 3D printing.
 
-Два варианта на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16).
+Два варианта на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К PAC-2 готовы анимации, см. ниже.
 
 | PAC-2 | PAC-3 CRI |
 |---|---|
@@ -32,6 +32,26 @@ Static decorative game asset with PBR textures: GLB, USDZ, Blender. Outer shell 
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/Patriot_AAA.blend
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/Patriot_iPad.usdz
 - Текстуры: `https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/textures/<имя файла>`, например https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/textures/cab_Color.jpg
+
+## Анимации PAC-2 / Animations
+
+![Launch](anim/stills/loading_day_1080.png)
+
+Всё лежит в папке `anim/`. Начинайте с общего ролика: [`anim/video/presentation_PAC2.mp4`](anim/video/presentation_PAC2.mp4), 2 минуты 14 секунд, со звуком и подписями.
+
+| Папка или файл | Что это |
+|---|---|
+| `anim/glb/` | движение для игры, одна анимация на файл: езда, повороты, торможение, развёртывание, сворачивание, поворот пусковых, слежение, работа на месте, пуски 1–4 и парный. `tractor_*` это отдельный тягач |
+| `anim/roblox/` | спрайты дыма, огня и пыли 8×8, `launch_assets.glb`: ракета, вскрытый контейнер, куски крышки, камни |
+| `anim/sounds/` | звуки к клипам, OGG |
+| `anim/video/`, `anim/storyboards/` | ролик и раскадровка на каждый клип |
+| `anim/stills/` | кадры для загрузочного экрана, день и ночь, 4K и 1080p |
+| `anim/Patriot_Anim.blend`, `anim/Tractor_Anim.blend` | риг и все движения для Blender 5.3 |
+| `anim/TIMELINE.md`, `anim/timeline.json` | время событий, скорости, где включать дым, звук и свет |
+| `anim/REPORT.md` | что подтверждено видео, что сделано по смыслу, проверки и известные мелочи |
+| `docs/SOURCES.md` | видео и записи, с которых всё снято, с таймкодами |
+
+Формы, развёртки и текстуры исходной модели анимации не меняют. В Roblox Studio файлы анимаций **ещё не проверялись**.
 
 ## PAC-3 CRI
 
