@@ -12,6 +12,7 @@ def channels(k):
     r = np.radians; o = [('CTRL_Drive', 'location', 0, k['x']), ('CTRL_Drive', 'location', 1, k['y'] + clips.REAR), ('CTRL_Drive', 'rotation_euler', 2, r(k['yaw'])), ('CTRL_Steer', 'rotation_euler', 2, r(k['steer'])), ('CTRL_Hitch', 'rotation_euler', 2, r(k['hitch'])),
         ('CTRL_Azimuth', 'rotation_euler', 2, r(k['az'])), ('CTRL_Elevation', 'rotation_euler', 0, -r(k['elev'])), ('CTRL_Mast', 'rotation_euler', 0, -r(k['mast']))]
     o += [(f'CTRL_Outrigger_{t}', '["deploy"]', 0, k['out'][:, i]) for i, t in enumerate(('FL', 'FR', 'RL', 'RR'))] + [(f'ROLL_{i + 1:02d}', 'rotation_euler', 0, k['roll'][:, i]) for i in range(12)]
+    g = k.get('gen', np.zeros((len(k['t']), 3))); o += [('CTRL_Genset', 'location', 0, g[:, 0]), ('CTRL_Genset', 'location', 2, 1.94 + g[:, 1]), ('CTRL_Genset', 'rotation_euler', 0, r(g[:, 2]))]
     return o + [('CTRL_Lights', f'["{p}"]', 0, k[q]) for p, q in (('headlights', 'head'), ('markers', 'mark'), ('brake', 'brake'))]
 
 

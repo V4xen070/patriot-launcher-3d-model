@@ -62,6 +62,7 @@ def build():
     drive = empty('CTRL_Drive', (0, REAR, 0), None, 2.2, 'ARROWS'); hitch = empty('CTRL_Hitch', HITCH, drive, .9); az = empty('CTRL_Azimuth', AZ, hitch, 1.6, 'CIRCLE'); el = empty('CTRL_Elevation', ELV, az, 1.2); steer = empty('CTRL_Steer', (0, WHEEL_Y[1] - 1.6, .63), drive, .7, 'SINGLE_ARROW')
     mp = ref['T']['Mast'].translation; mast = empty('CTRL_Mast', mp, el, .5); lights = empty('CTRL_Lights', (0, REAR, 4.5), drive, .3)
     for k in ('headlights', 'markers', 'brake', 'warning'): lights[k] = 0.
+    gen = empty('CTRL_Genset', (0, -.92, 1.94), hitch, .5)      # только дрожь работающего генератора
     pose = {}; TR = ('Trailer', 'Genset'); inst = lambda n: Matrix.Translation((0, 0, 0))
     def P(o, p): attach(o, p, ref['T'][o.name])
     for o in objs:
@@ -69,6 +70,7 @@ def build():
         if n.startswith(('Wheel_', 'Hub_', 'Out_', 'Cyl_')) or n.endswith('_Decals') and n.startswith('Canister') or n == 'Mast': continue
         if n.startswith(('Launcher', 'Canister')): P(o, el)
         elif n in ('Turntable', 'Hoses_D'): P(o, az)
+        elif n.startswith('Genset'): P(o, gen)
         elif n.startswith(TR): P(o, hitch)
         else: P(o, drive)
     P(bpy.data.objects['Mast'], mast)

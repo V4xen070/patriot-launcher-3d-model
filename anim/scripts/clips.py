@@ -119,7 +119,8 @@ def clip_track_target():
 
 
 def clip_idle():
-    k = blank(4.); return k, dict(loop=True, note='кузов неподвижен; дрожит только генератор, см. genset')
+    k = deployed(blank(4.)); r = np.random.default_rng(2); f = lambda a: a * sum(np.sin(2 * np.pi * (m / 4 * k['t'] + r.random())) / 2 for m in (23, 29, 37, 43)); k['gen'] = np.column_stack((f(.0005), f(.0006), f(.035)))      # целое число периодов на 4 с, поэтому без шва
+    return k, dict(loop=True, note='установка развёрнута, кузов неподвижен; дрожит только генератор: до 1 мм вбок и вверх, до 0,05 градуса')
 
 
 NAMES = ['drive_loop', 'drive_turn_left', 'drive_turn_right', 'brake_stop', 'deploy_real', 'deploy_game', 'stow_real', 'stow_game', 'azimuth_left_real', 'azimuth_left_game', 'azimuth_right_real', 'azimuth_right_game', 'track_target', 'idle']

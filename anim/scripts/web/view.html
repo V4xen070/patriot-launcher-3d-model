@@ -39,8 +39,9 @@ function pose(f) {      // дробный кадр: смешение сосед�
 // линейный цвет + альфа в 16 битах: rgb домножен на 1/8
 window.shot = async (f, sub, url) => {
   rt ??= new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: 4 }); const acc = new Float32Array(W * H * 4), buf = new Uint16Array(W * H * 4), h = T.DataUtils;
-  for (let s = 0; s < sub; s++) { pose(f + (sub > 1 ? (s / sub) * .5 : 0)); R.setRenderTarget(rt); R.clear(); R.render(S, cam); await R.readRenderTargetPixelsAsync(rt, 0, 0, W, H, buf); if (!window.LUT) { window.LUT = new Float32Array(65536); for (let q = 0; q < 65536; q++) LUT[q] = h.fromHalfFloat(q); } for (let q = 0; q < acc.length; q++) acc[q] += LUT[buf[q]] / sub; }
-  const o = new Uint16Array(acc.length); for (let q = 0; q < acc.length; q++) o[q] = Math.min(65535, Math.max(0, acc[q] * (q % 4 == 3 ? 65535 : 8191))); await fetch(url, { method: 'POST', body: o.buffer }); return R.info.render.triangles;
+  R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;      // тень одна на кадр, подкадры её не пересчитывают
+  const T0 = performance.now(); let tr = 0; for (let s = 0; s < sub; s++) { pose(f + (sub > 1 ? (s / sub) * .5 : 0)); R.setRenderTarget(rt); R.clear(); R.render(S, cam); R.readRenderTargetPixels(rt, 0, 0, W, H, buf); if (s == 0) tr = performance.now() - T0; if (!window.LUT) { window.LUT = new Float32Array(65536); for (let q = 0; q < 65536; q++) LUT[q] = h.fromHalfFloat(q); } for (let q = 0; q < acc.length; q++) acc[q] += LUT[buf[q]] / sub; }
+  const o = new Uint16Array(acc.length); for (let q = 0; q < acc.length; q++) o[q] = Math.min(65535, Math.max(0, acc[q] * (q % 4 == 3 ? 65535 : 8191))); await fetch(url, { method: 'POST', body: o.buffer }); return Math.round(tr) + ' ' + Math.round(performance.now() - T0);
 };
 window.ready = true;
 </script>

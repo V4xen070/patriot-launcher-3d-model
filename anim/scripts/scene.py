@@ -9,6 +9,7 @@ CAMS = {  # положение, цель, фокусное, сдвиг по ве
     'side': dict(loc=(60, 1.2, 1.7), tgt=(0, 1.2, 1.7), lens=49, shift=.205),
     'close': dict(loc=(10.5, -9.0, 1.7), tgt=(.4, 2.6, 6.3), lens=28, shift=0),
     'drive': dict(loc=(13, -27, 1.7), tgt=(1.2, -8, 2.4), lens=34, shift=0),        # езда и торможение, навстречу камере
+    'drive2': dict(loc=(13, -27, 1.7), tgt=(1.2, -8, 2.4), lens=34, shift=0, sx=-172 / 1920),      # тот же кадр, сдвинутый на 172 точки: машина не упирается в край
     'turn': dict(loc=(19, -36, 1.9), tgt=(3, -13, 2.3), lens=30, shift=0),          # поворот, видно рулевые колёса
     'turnrts': dict(loc=(52, -58, 46), tgt=(12.5, -10, 0), lens=47, shift=0),       # поворот сверху
     'deploy': dict(loc=(16, -11, 2.2), tgt=(.2, 2.2, 3.3), lens=26, shift=0),       # развёртывание
@@ -140,7 +141,7 @@ SUN_E = 4.6; SUN_C = (1., .93, .82)
 
 def camera(sc, name, w, h):
     c = CAMS[name]; cd = bpy.data.cameras.new('Cam_' + name); o = bpy.data.objects.new('Shot_' + name, cd); sc.collection.objects.link(o)
-    cd.lens = c['lens']; cd.sensor_width = 36; cd.shift_y = c['shift']; cd.clip_end = 20000; o.location = c['loc']; o.rotation_euler = (Vector(c['tgt']) - Vector(c['loc'])).to_track_quat('-Z', 'Y').to_euler()
+    cd.lens = c['lens']; cd.sensor_width = 36; cd.shift_y = c['shift']; cd.shift_x = c.get('sx', 0.); cd.clip_end = 20000; o.location = c['loc']; o.rotation_euler = (Vector(c['tgt']) - Vector(c['loc'])).to_track_quat('-Z', 'Y').to_euler()
     sc.camera = o; sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = w, h, 100
     return o
 
@@ -148,7 +149,7 @@ def camera(sc, name, w, h):
 def cam_rays(name, w, h):
     """Та же камера для объёмного рендера: начало и базис луча, d = b0 + px*b1 + py*b2 (py вниз)."""
     c = CAMS[name]; q = (Vector(c['tgt']) - Vector(c['loc'])).to_track_quat('-Z', 'Y'); R = np.array(q.to_matrix()); f = c['lens'] / 36.
-    r, u, b = R[:, 0], R[:, 1], R[:, 2]; b0 = -b * f + r * (-.5) + u * (.5 * h / w + c['shift']); return np.array(c['loc'], np.float32), b0.astype(np.float32), (r / w).astype(np.float32), (-u / w).astype(np.float32)
+    r, u, b = R[:, 0], R[:, 1], R[:, 2]; b0 = -b * f + r * (-.5 + c.get('sx', 0.)) + u * (.5 * h / w + c['shift']); return np.array(c['loc'], np.float32), b0.astype(np.float32), (r / w).astype(np.float32), (-u / w).astype(np.float32)
 
 
 def cycles(sc, spp, threads=4):

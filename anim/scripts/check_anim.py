@@ -78,4 +78,4 @@ if __name__ == '__main__':
         W1 = W; loop = max(float(np.abs(W1[a] - first[a]).max()) for a in W1) if meta.get('loop') else None
         ok = low > -.005 and slip <= .01 and not new and (loop is None or loop < 1e-3) and all(jerk[a] <= b for a, b in (('yaw', .4), ('steer', .4), ('hitch', .4), ('az', .4), ('elev', .4), ('mast', .5), ('out', .02)))
         res[name] = dict(ok=ok, low_mm=low * 1000, slip=slip, steer_lateral=lat, new=sorted(map(list, new)), jerk=jerk, loop=loop); print(f"{'ОК ' if ok else 'НЕТ'} {name:17s} низ {low * 1000:6.1f} мм  проскальзывание {slip * 100:.2f}%  увод рулевых {lat * 100:.1f}%  новые пересечения {len(new)} {sorted(new)[:4]}  петля {loop}", flush=True)
-    json.dump(res, open(os.path.join(CACHE, 'check_anim.json'), 'w'), ensure_ascii=False, indent=1, default=float); print(round(time.time() - t0), 's')
+    json.dump(res, open(os.path.join(CACHE, os.environ.get('RES', 'check_anim.json')), 'w'), ensure_ascii=False, indent=1, default=float); print(round(time.time() - t0), 's')

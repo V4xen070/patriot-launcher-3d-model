@@ -21,9 +21,10 @@ class Haze:
 
 if __name__ == '__main__':
     src, cam, W, out = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]; H = W * 9 // 16; os.makedirs(out, exist_ok=True); d = os.path.join(CACHE, 'plates', f'{cam}_{W}_bg'); P = rd(d, 'sky') + rd(d, 'sun'); hz = Haze(cam, W, [float(a) for a in os.environ['HAZE'].split(',')]) if os.environ.get('HAZE') else None
+    sx = round(-CAMS[cam].get('sx', 0.) * W)      # кадры машины сняты без сдвига, сдвигаем картинку
     for f in sorted(glob.glob(os.path.join(src, '*.raw'))):
         n = os.path.basename(f)[:-4]; p = os.path.join(out, n + '.png')
         if os.path.exists(p) or os.path.getsize(f) < W * H * 8: continue
-        q = np.fromfile(f, np.uint16).reshape(H, W, 4)[::-1].astype(np.float32); im = q[..., :3] / 8191 + P * (1 - q[..., 3:] / 65535)
+        q = np.fromfile(f, np.uint16).reshape(H, W, 4)[::-1].astype(np.float32); q = np.pad(q, ((0, 0), (sx, 0), (0, 0)))[:, :W] if sx else q; im = q[..., :3] / 8191 + P * (1 - q[..., 3:] / 65535)
         if hz: im = hz.draw(im, int(n) / 30)
         im = grade(im, exposure=.4); cv2.imwrite(p, (im[..., ::-1] * 255 + np.random.default_rng(int(n)).random(im.shape)).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 2])
