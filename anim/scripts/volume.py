@@ -27,7 +27,11 @@ def noise_volume(n=96, seed=2):
 @nb.njit(inline='always', **fm)
 def wrap3(f, x, y, z):
     n = f.shape[0]; x = (x - math.floor(x)) * n; y = (y - math.floor(y)) * n; z = (z - math.floor(z)) * n
-    i, j, k = int(x) % n, int(y) % n, int(z) % n; a, b, c = x - int(x), y - int(y), z - int(z); I, J, K = (i + 1) % n, (j + 1) % n, (k + 1) % n
+    i, j, k = int(x), int(y), int(z); a, b, c = x - i, y - j, z - k
+    if i >= n: i -= n
+    if j >= n: j -= n
+    if k >= n: k -= n
+    I = i + 1 if i + 1 < n else 0; J = j + 1 if j + 1 < n else 0; K = k + 1 if k + 1 < n else 0
     f00 = f[i, j, k] * (1 - c) + f[i, j, K] * c; f01 = f[i, J, k] * (1 - c) + f[i, J, K] * c; f10 = f[I, j, k] * (1 - c) + f[I, j, K] * c; f11 = f[I, J, k] * (1 - c) + f[I, J, K] * c
     return (f00 * (1 - b) + f01 * b) * (1 - a) + (f10 * (1 - b) + f11 * b) * a
 
@@ -121,11 +125,21 @@ def flame_rgb(t):
     t = max(t, 0.); return t ** 1.7, t ** 3.1 * .50, t ** 6.0 * .16
 
 
+@nb.njit(inline='always', **fm)
+def tri4(f, x, y, z):
+    """Четыре поля из одной ячейки сразу: дым, пыль, жар, толщина до солнца."""
+    nx, ny, nz, _ = f.shape; x = min(max(x, 0.), nx - 1.001); y = min(max(y, 0.), ny - 1.001); z = min(max(z, 0.), nz - 1.001); i, j, k = int(x), int(y), int(z); a, b, c = x - i, y - j, z - k
+    w0, w1, w2, w3, w4, w5, w6, w7 = (1 - a) * (1 - b) * (1 - c), (1 - a) * (1 - b) * c, (1 - a) * b * (1 - c), (1 - a) * b * c, a * (1 - b) * (1 - c), a * (1 - b) * c, a * b * (1 - c), a * b * c
+    p = lambda m: w0 * f[i, j, k, m] + w1 * f[i, j, k + 1, m] + w2 * f[i, j + 1, k, m] + w3 * f[i, j + 1, k + 1, m] + w4 * f[i + 1, j, k, m] + w5 * f[i + 1, j, k + 1, m] + w6 * f[i + 1, j + 1, k, m] + w7 * f[i + 1, j + 1, k + 1, m]
+    return p(0), p(1), p(2), p(3)
+
+
 @nb.njit(parallel=True, **fm)
-def march(o3, b0, b1, b2, W, H, dist, sm, du, T, D, ST, w0, w1, ts, sky, glow, occ, lo, dx, bs, nv, par, sunc, tosun, skyc, gndc, fl, seed, out, mask):
+def march(o3, b0, b1, b2, W, H, dist, M4, H10, w0, w1, occ, lo, dx, bs, nv, par, sunc, tosun, skyc, gndc, fl, seed, out, mask):
     """Проход луча сквозь дым. mask = 0: пиксель не считать, оставить как есть."""
-    nx, ny, nz = sm.shape; hx, hy, hz = lo[0] + nx * dx, lo[1] + ny * dx, lo[2] + nz * dx; ks, kd, kf, amp, f1, f2, glowk = par[0], par[1], par[2], par[3], par[4], par[5], par[6]
+    nx, ny, nz, _ = M4.shape; mx, my, mz, _ = H10.shape; hx, hy, hz = lo[0] + nx * dx, lo[1] + ny * dx, lo[2] + nz * dx; ks, kd, kf, amp, f1, f2, glowk = par[0], par[1], par[2], par[3], par[4], par[5], par[6]
     for py in nb.prange(H):
+        c10 = np.empty(10, np.float32)
         for px in range(W):
             if not mask[py, px]: continue
             d0, d1, d2 = b0[0] + (px + .5) * b1[0] + (py + .5) * b2[0], b0[1] + (px + .5) * b1[1] + (py + .5) * b2[1], b0[2] + (px + .5) * b1[2] + (py + .5) * b2[2]
@@ -140,37 +154,39 @@ def march(o3, b0, b1, b2, W, H, dist, sm, du, T, D, ST, w0, w1, ts, sky, glow, o
             h = dx * .55; s1 = (px * 73856093) ^ (py * 19349663) ^ (seed * 83492791); jit = ((s1 * 1103515245 + 12345) & 0x7fffffff) / 2147483647.
             t = tn + h * jit; Tr = 1.; R = G = B = 0.; cs = d0 * tosun[0] + d1 * tosun[1] + d2 * tosun[2]
             p1, p2, p3 = .62 * hg(cs, .55) + .38 * hg(cs, -.18), .7 * hg(cs, .28) + .3 * hg(cs, -.08), .0795775
-            while t < tf and Tr > .004:
+            while t < tf and Tr > .010:
+                hq = h if Tr > .45 else (h * 1.5 if Tr > .18 else h * 2.4)
                 X, Y, Z = o3[0] + d0 * t, o3[1] + d1 * t, o3[2] + d2 * t; x, y, z = (X - lo[0]) / dx - .5, (Y - lo[1]) / dx - .5, (Z - lo[2]) / dx - .5
                 I, J, K = min(max(int((x + .5) / bs), 0), occ.shape[0] - 1), min(max(int((y + .5) / bs), 0), occ.shape[1] - 1), min(max(int((z + .5) / bs), 0), occ.shape[2] - 1)
                 if not occ[I, J, K]: t += h * 2.2; continue
-                a, b = tri(sm, x, y, z), tri(du, x, y, z); tt = tri(T, x, y, z); base = a + b
+                a, b, tt, st = tri4(M4, x, y, z); base = a + b
                 if base < .004 and tt < .02: t += h; continue
-                hx_, hy_, hz_ = (x - .5) / 2, (y - .5) / 2, (z - .5) / 2; n = 0.; ww = 1e-4
-                ns = 0.; relief = par[10]
-                for (w, c) in ((w0, 0), (w1, 3)):
+                qx, qy, qz = min(max((x - .5) / 2, 0.), mx - 1.001), min(max((y - .5) / 2, 0.), my - 1.001), min(max((z - .5) / 2, 0.), mz - 1.001); ci, cj, ck = int(qx), int(qy), int(qz); u, v, w_ = qx - ci, qy - cj, qz - ck
+                for c in range(10): c10[c] = ((H10[ci, cj, ck, c] * (1 - w_) + H10[ci, cj, ck + 1, c] * w_) * (1 - v) + (H10[ci, cj + 1, ck, c] * (1 - w_) + H10[ci, cj + 1, ck + 1, c] * w_) * v) * (1 - u) + ((H10[ci + 1, cj, ck, c] * (1 - w_) + H10[ci + 1, cj, ck + 1, c] * w_) * (1 - v) + (H10[ci + 1, cj + 1, ck, c] * (1 - w_) + H10[ci + 1, cj + 1, ck + 1, c] * w_) * v) * u
+                n = 0.; ww = 1e-4; ns = 0.; relief = par[10] if Tr * (ks * a + kd * b) * hq > .004 else 0.
+                for q_ in range(2):
+                    w = w0 if q_ == 0 else w1
                     if w > .02:
-                        w *= tri(ST[c // 3], hx_, hy_, hz_); ww += w
-                        A, BB, C = X + tri(D[c], hx_, hy_, hz_), Y + tri(D[c + 1], hx_, hy_, hz_), Z + tri(D[c + 2], hx_, hy_, hz_)
+                        w *= c10[6 + q_]; ww += w; A, BB, C = X + c10[3 * q_], Y + c10[3 * q_ + 1], Z + c10[3 * q_ + 2]
                         n += w * (.60 * wrap3(nv, A * f1, BB * f1, C * f1) + .40 * wrap3(nv, A * f2 + .31, BB * f2 + .17, C * f2 + .73))
                         if relief > 0:      # тот же шум на шаг ближе к солнцу: мелкие клубы затеняют друг друга
                             A += tosun[0] * .30; BB += tosun[1] * .30; C += tosun[2] * .30; ns += w * (.60 * wrap3(nv, A * f1, BB * f1, C * f1) + .40 * wrap3(nv, A * f2 + .31, BB * f2 + .17, C * f2 + .73))
-                fw = min(1., ww * 1.5); am = amp * fw; n /= ww; ns /= ww; rl = 1. if relief <= 0 else min(1.45, max(.35, 1 - relief * fw * (ns - n)))
+                fw = min(1., ww * 1.5); am = amp * fw; n /= ww; ns /= ww; rl = 1. if relief <= 0. else min(1.45, max(.35, 1 - relief * fw * (ns - n)))
                 e = min(1., base * 1.6); m = max(0., min(1.7, e * (1 + am * .5) + (n - .52) * am * (1.35 - .75 * e + .75 * min(1., tt * 1.6)))) / max(e, .05); m = min(m, 2.2)
                 a *= m; b *= m; tm = tt * (.45 + 1.05 * n); hot = min(1., max(0., (tm - .30) / .55)); sg = (ks * a + kd * b) * (1 - .90 * hot)
                 if tm > .05:
                     er, eg, eb = flame_rgb(tm); em = kf * min(1., (tm - .05) * 2.2) * min(1., a * 3 + .25)
                 else: er = eg = eb = em = 0.
                 if sg > 1e-4 or em > 0:
-                    st = tri(ts, x, y, z); l = 3.3 * (p1 * math.exp(-st) + .50 * p2 * math.exp(-.30 * st) + .22 * p3 * math.exp(-.075 * st))
+                    l = 3.3 * (p1 * math.exp(-st) + .50 * p2 * math.exp(-.30 * st) + .22 * p3 * math.exp(-.075 * st))
                     pw = 1 - .42 * math.exp(-1.2 * sg); l *= pw * rl
-                    sk = tri(sky, hx_, hy_, hz_); gl = tri(glow, hx_, hy_, hz_) * glowk; fa = a * ks / (sg + 1e-6); fb = 1 - fa
+                    sk = c10[8]; gl = c10[9] * glowk; fa = a * ks / (sg + 1e-6); fb = 1 - fa
                     r_, g_, b_ = .74 * fa + .60 * fb, .695 * fa + .44 * fb, .625 * fa + .285 * fb
                     gb = max(0., 1 - Z / 9.) * .5
                     cut = 1 / (1 + par[9] * gl); LR = r_ * ((sunc[0] * l + skyc[0] * sk + gndc[0] * gb * sk) * cut + gl); LG = g_ * ((sunc[1] * l + skyc[1] * sk + gndc[1] * gb * sk) * cut + gl * par[7]); LB = b_ * ((sunc[2] * l + skyc[2] * sk + gndc[2] * gb * sk) * cut + gl * par[8])
-                    hh = min(h, tf - t + 1e-4); k = math.exp(-sg * hh); f = Tr * (1 - k)
+                    hh = min(hq, tf - t + 1e-4); k = math.exp(-sg * hh); f = Tr * (1 - k)
                     R += f * LR + Tr * em * er * hh; G += f * LG + Tr * em * eg * hh; B += f * LB + Tr * em * eb * hh; Tr *= k * math.exp(-em * .03 * hh)
-                t += h
+                t += hq
             out[py, px, 0] = R; out[py, px, 1] = G; out[py, px, 2] = B; out[py, px, 3] = Tr
 
 
