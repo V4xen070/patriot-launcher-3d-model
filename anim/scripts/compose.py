@@ -5,6 +5,8 @@ from volume import *
 from scene import cam_rays, CAMS, TO_SUN, SUN_E, SUN_C
 from raster import Raster
 import cv2
+import launch_anim as LAUNCH
+from scipy.ndimage import distance_transform_edt
 
 
 CAM_EV, CAM_MIX = float(os.environ.get('CAMEV', -.95)), .8
@@ -77,10 +79,33 @@ class Shot:
     def __init__(s, vol, cam, W, objs=None):
         s.v, s.W, s.H, s.cam = vol, W, W * 9 // 16, cam; s.sub = 16; d = os.path.join(CACHE, 'plates', f'{cam}_{W}_c{vol.can}' + ('_n' if vol.night else '')); s.sky, s.sun = rd(d, 'sky'), rd(d, 'sun'); s.fire = [rd(d, f'f{i}') if os.path.exists(os.path.join(d, f'f{i}.exr')) else None for i in range(4)]
         q = exr(os.path.join(d, 'sky.exr')); s.pos = np.stack([q[f'ViewLayer.Position.{a}'] for a in 'XYZ'], -1).astype(np.float32)
+        s.no_decal()
         s.o, s.b0, s.b1, s.b2 = cam_rays(cam, W, s.H); s.dist = np.linalg.norm(s.pos - s.o, axis=2).astype(np.float32); s.dist[np.abs(s.pos).sum(2) < 1e-6] = 1e6
         c = CAMS[cam]; f = c['lens'] / 36.; r = s.b1 * W; u = -s.b2 * W; b = -(s.b0 + r * .5 - u * (.5 * s.H / W + c['shift'])) / f; s.R = Raster(vol.can, W, s.H, s.o, (r, u, b), f, c['shift'], vol.meta['frames'] / FPS + .1, objs)
         s.zl = -((s.pos - s.o) @ b).astype(np.float32); s.zl[s.dist > 9e5] = 1e6; s.closed = [rd(d, n) if os.path.exists(os.path.join(d, n + '.exr')) else None for n in ('sky0', 'sun0')]; s.closed = [None if c is None else np.where((s.closed[0].sum(2) > 0)[..., None], c, m) for c, m in zip(s.closed, (s.sky, s.sun))]
-        ld_ = np.log(s.dist); k = np.ones((3, 3), np.uint8); s.edge = (cv2.dilate(ld_, k) - cv2.erode(ld_, k)) > .04; s.half_setup(); s.P = (s.pos - vol.lo) / vol.dx - .5; s.ins = np.all((s.P > 0) & (s.P < np.array(vol.meta['n']) - 1), axis=2)
+        ld_ = np.log(s.dist); k = np.ones((3, 3), np.uint8); s.edge = (cv2.dilate(ld_, k) - cv2.erode(ld_, k)) > .04; s.half_setup(); s.mouth(); s.roi() if os.environ.get('ROI') else None; s.P = (s.pos - vol.lo) / vol.dx - .5; s.ins = np.all((s.P > 0) & (s.P < np.array(vol.meta['n']) - 1), axis=2)
+
+    def local(s, p): return (p - np.array(CANS[s.v.can], np.float32)) @ LAUNCH.CANR.astype(np.float32)
+
+    def no_decal(s):
+        """Метка с передней крышки не должна висеть в пустом проёме: берём соседние пиксели."""
+        L = s.local(s.pos); bad = ((L[..., 0] > -2.92) & (L[..., 0] < -2.80) & (np.abs(L[..., 1]) < .40) & (L[..., 2] > .06) & (L[..., 2] < .74)).astype(np.uint8)
+        if not bad.any(): return
+        bad = cv2.dilate(bad, np.ones((5, 5), np.uint8)) > 0; i, j = distance_transform_edt(bad, return_distances=False, return_indices=True); s.sky, s.sun, s.pos = s.sky[i, j], s.sun[i, j], s.pos[i, j]; s.fire = [None if p is None else p[i, j] for p in s.fire]
+
+    def mouth(s):
+        """Пиксели, где видно нутро пустого контейнера: солнца там нет, поэтому дым считаем только до проёма."""
+        y, x = np.mgrid[:s.H, :s.W] + .5; D = s.b0 + x[..., None] * s.b1 + y[..., None] * s.b2; D = (D / np.linalg.norm(D, axis=2, keepdims=True)).astype(np.float32); R = LAUNCH.CANR.astype(np.float32); o = s.local(s.o); d = D @ R; t = (-2.83 - o[0]) / np.where(np.abs(d[..., 0]) < 1e-6, 1e-6, d[..., 0]); q = o + d * t[..., None]; X = s.local(s.pos)[..., 0]
+        m = (t > 0) & (t < s.dist) & (np.abs(q[..., 1]) < .45) & (q[..., 2] > 0.) & (q[..., 2] < .81) & (X > -2.80) & (X < 2.95); s.dfull, s.dopen, s.mk, s.m = s.dist, np.where(m, t, s.dist).astype(np.float32), None, m
+
+    def roi(s):
+        """ROI=1: пересчитать только проём контейнера в уже готовых кадрах."""
+        s.r = cv2.dilate(s.m.astype(np.uint8), np.ones((7, 7), np.uint8)); w = cv2.dilate(s.r, np.ones((9, 9), np.uint8)); s.one = w; s.need = s.need & w; s.hone = w[1::2, 1::2].copy()
+
+    def open_mouth(s, t):
+        """Пока в трубе догорает огонь, она видна вся; к 1,2 с остаётся тёмный проём."""
+        k = min(1., max(0., (t - .95) / .25))
+        if k != s.mk and s.m.any(): s.mk = k; s.dist = s.dfull * (1 - k) + s.dopen * k; s.hd = s.dist[1::2, 1::2].copy()
 
     def half_setup(s):
         """Дым мягкий: считаем его в половинном разрешении, а у контуров деталей в полном."""
@@ -91,14 +116,14 @@ class Shot:
         h = np.zeros((s.H // 2, s.W // 2, 4), F); march(s.o, s.b0, s.b1 * 2, s.b2 * 2, s.W // 2, s.H // 2, s.hd, *tail, h, s.hone); out[:] = cv2.resize(h, (s.W, s.H), interpolation=cv2.INTER_LINEAR); march(s.o, s.b0, s.b1, s.b2, s.W, s.H, s.dist, *tail, out, s.need)
 
     def frame(s, f, t, dt=1 / FPS):
-        v = s.v; v.load(f, t); dx = v.dx; dist, sky, sun = s.dist, s.sky, s.sun; closed = t < T_NOSE and s.closed[0] is not None
+        s.open_mouth(t); v = s.v; v.load(f, t); dx = v.dx; dist, sky, sun = s.dist, s.sky, s.sun; closed = t < T_NOSE and s.closed[0] is not None
         if closed: sky, sun = s.closed
         Ts = samp(v.ts, s.P); Ts = .78 * np.exp(-.9 * Ts) + .22 * np.exp(-.12 * Ts); Sk = samp(v.sk, (s.P - .5) / 2); Ts = np.where(s.ins, Ts, 1); Sk = np.where(s.ins, Sk, 1)
         base = sky * (.62 + .38 * Sk)[..., None] + sun * Ts[..., None]
         for a, p in zip(v.fi, s.fire):
             if p is not None and a > .002: base = base + p * np.array((1., .70, .40), F) * a
         old = min(1., max(0., t - .8) / 1.8)      # старый дым мягче свежего
-        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP * (1 - .30 * old), .115, .39, GLOW, *GCOL, RELIEF * (1 - .62 * old)), F)
+        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP * (1 - .30 * old), .115, .39, GLOW, *GCOL, RELIEF * (1 - .62 * old), float(os.environ.get('STEP', 0)) or .55 + (.10 if s.cam == 'close' else .40) * min(1., max(0., (t - 3.75) / .35))), F)
         L = [s.o, s.b0, s.b1, s.b2, s.W, s.H]; tail = [v.M4, v.H10, *v.w, v.occ, v.lo, dx, v.bs, v.nv, par, v.sunc, np.array(TO_SUN, F), v.smky, v.gndc, np.zeros(1, F), int(t * 3000)]
         s.smoke(tail, out); out[s.edge] = cv2.GaussianBlur(out, (3, 3), .8)[s.edge]      # сглаживание силуэтов машины в дыму
         fl = np.zeros_like(out); has = t > T_TAIL - .01 and not getattr(v, 'burnt', lambda t: False)(t)
@@ -143,9 +168,12 @@ if __name__ == '__main__':
         while not os.path.exists(q) or time.time() - os.path.getmtime(q) < 2: time.sleep(2)      # симуляция ещё идёт
         for s in S:
             out = os.path.join(CACHE, 'out', f'{sim}_{s.cam}_{W}' + ('_slow' if slow else '')); os.makedirs(out, exist_ok=True); p = os.path.join(out, f'{f:04d}.png')
-            if os.path.exists(p) and not os.environ.get('FORCE'): continue
+            ROI = bool(os.environ.get('ROI'))
+            if os.path.exists(p) and not os.environ.get('FORCE') and not ROI: continue
             if os.environ.get('QUEUE'):      # несколько процессов разбирают одни и те же кадры
                 try: os.close(os.open(os.path.join(out, f'.{f:04d}.{os.environ["QUEUE"]}'), os.O_CREAT | os.O_EXCL))
                 except FileExistsError: continue
-            im = grade(s.frame(nm, t, dt), exposure=EX); cv2.imwrite(p, (im[..., ::-1] * 255 + np.random.default_rng(f).random(im.shape)).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 2]); T.append(f'{time.time() - t0:.1f}')
+            im = grade(s.frame(nm, t, dt), exposure=EX)
+            if ROI: old = cv2.imread(p)[..., ::-1] / 255.; k = cv2.GaussianBlur(s.r.astype(np.float32), (0, 0), 1.)[..., None]; im = old * (1 - k) + im * k
+            cv2.imwrite(p, (im[..., ::-1] * 255 + np.random.default_rng(f).random(im.shape)).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 2]); T.append(f'{time.time() - t0:.1f}')
         print(f, ' '.join(T), flush=True)

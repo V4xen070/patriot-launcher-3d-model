@@ -151,7 +151,7 @@ def march(o3, b0, b1, b2, W, H, dist, M4, H10, w0, w1, occ, lo, dx, bs, nv, par,
                 if u > v: u, v = v, u
                 tn = max(tn, u); tf = min(tf, v)
             if tn >= tf: out[py, px, 0] = 0; out[py, px, 1] = 0; out[py, px, 2] = 0; out[py, px, 3] = 1; continue
-            h = dx * .55; s1 = (px * 73856093) ^ (py * 19349663) ^ (seed * 83492791); jit = ((s1 * 1103515245 + 12345) & 0x7fffffff) / 2147483647.
+            h = dx * par[11]; s1 = (px * 73856093) ^ (py * 19349663) ^ (seed * 83492791); jit = ((s1 * 1103515245 + 12345) & 0x7fffffff) / 2147483647.
             t = tn + h * jit; Tr = 1.; R = G = B = 0.; cs = d0 * tosun[0] + d1 * tosun[1] + d2 * tosun[2]
             p1, p2, p3 = .62 * hg(cs, .55) + .38 * hg(cs, -.18), .7 * hg(cs, .28) + .3 * hg(cs, -.08), .0795775
             while t < tf and Tr > .010:
