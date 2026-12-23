@@ -3,12 +3,12 @@ python flight.py <сим пуска> <камеры> <ширина> <a:b:шаг>"
 import sys, os, time
 from compose import *
 import launch_anim as LA
-from smoke_sim import curl_noise
+from smoke_sim import curl_noise, WIND
 from PIL import Image, ImageDraw, ImageFont
 
 T_HIT = 3.0; EL0 = math.radians(35.5); ST = 5       # во сколько раз огрубляется сетка пуска
 sm_ = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
-_s = np.arange(0, 700, .25); _ph = EL0 + math.radians(13) * sm_((_s - 40) / 130) - math.radians(20) * sm_((_s - 190) / 190); _p = np.zeros((len(_s), 3)); _p[1:, 1] = -np.cumsum(np.cos(_ph[:-1]) * .25); _p[1:, 2] = np.cumsum(np.sin(_ph[:-1]) * .25)
+_s = np.arange(0, 4000, .25); _ph = EL0 + math.radians(13) * sm_((_s - 40) / 130) - math.radians(20) * sm_((_s - 190) / 190); _p = np.zeros((len(_s), 3)); _p[1:, 1] = -np.cumsum(np.cos(_ph[:-1]) * .25); _p[1:, 2] = np.cumsum(np.sin(_ph[:-1]) * .25)
 def path(can, s):
     """Точка носа на пути s метров и направление."""
     o = can_point(can, NOSE_X0); s = np.atleast_1d(np.asarray(s, float)); return o + np.stack([np.interp(s, _s, _p[:, c]) for c in range(3)], -1), (lambda a: np.stack((0 * a, -np.cos(a), np.sin(a)), -1))(np.interp(s, _s, _ph))
@@ -44,13 +44,15 @@ class Flight(Vol):
         # след: шары дыма вдоль пути, растут и сносятся ветром; начинается там, где кончается область симуляции пуска
         s = np.arange(4., float(travel(min(t, T_HIT))) - MISSILE_LEN - 1.5, .55)
         if len(s):
-            P, d = path(v.can, s); te = T0 + np.sqrt(2 * (s + MISSILE_LEN) / ACC); g = np.maximum(t - te, 0); N = v.cn.shape[0]; ix = tuple(np.floor(P[:, c] / 1.6 + 7 * c).astype(int) % N for c in range(3)); w = v.cn[ix]; w = np.stack([gaussian_filter(w[:, c], 2.) for c in range(3)], -1); w /= w.std() + 1e-6
-            P = P + np.array(WIND) * g[:, None] * (.55 + .45 * np.clip(P[:, 2:] / 60, 0, 1)) + w * (1.5 * (1 - np.exp(-g / .7)) + .35 * g)[:, None]; R = 1.15 + 2.3 * (1 - np.exp(-g / .55)) + .55 * g; W = 1.0 * (1.15 / R) ** 1.15 * np.exp(-g * .10) * np.maximum(sm_((-16.5 - P[:, 1]) / 4.5), sm_((P[:, 2] - 20.) / 4.)); splat(O[0], P.astype(F), R.astype(F), W.astype(F), v.lo, v.dx)
+            P, d = path(v.can, s); te = T0 + np.sqrt(2 * (s + MISSILE_LEN) / ACC); g = np.maximum(t - te, 0); N = v.cn.shape[0]; ix = tuple(np.floor(P[:, c] / 1.6 + 7 * c).astype(int) % N for c in range(3)); w = v.cn[ix]; w = np.stack([gaussian_filter(w[:, c], 9.) for c in range(3)], -1); w /= w.std() + 1e-6
+            P = P + np.array(WIND) * g[:, None] * (.55 + .45 * np.clip(P[:, 2:] / 60, 0, 1)) + w * (.55 * (1 - np.exp(-g / .7)) + .30 * g)[:, None]; R = 1.05 + 1.7 * (1 - np.exp(-g / .55)) + .55 * g; W = 1.0 * (1.05 / R) ** 1.05 * np.exp(-g * .10) * np.maximum(sm_((-11.5 - P[:, 1]) / 5.), sm_((P[:, 2] - 15.) / 5.))
+            q = np.random.default_rng(5); n_ = int(4000 / .55); e = q.normal(size=(n_, 3, 3))[:len(s)]; e /= np.linalg.norm(e, axis=2, keepdims=True); k = q.uniform(.55, .95, (n_, 3))[:len(s)]; z = q.uniform(.34, .62, (n_, 3))[:len(s)]      # мелкие клубы по краю столба
+            P, R, W = np.concatenate([P] + [P + e[:, i] * (R * k[:, i])[:, None] for i in range(3)]), np.concatenate([R] + [R * z[:, i] for i in range(3)]), np.concatenate([W] + [W * .95] * 3); splat(O[0], P.astype(F), R.astype(F), W.astype(F), v.lo, v.dx)
         h = [m // 2 for m in n]; D = np.zeros([6] + h, F); D[0], D[1] = -WIND[0] * t, -WIND[1] * t; return O, D, np.array((.25, 0.), F)      # фаза .25 = полный вес первого набора
 
 
 def objects(can, sim_dur=6.0):
-    I = LA.build(can, 7.0); T = np.arange(int(7.0 * LA.HZ) + 1) / LA.HZ; s = travel(T); p, d = path(can, s); q, _ = path(can, np.maximum(s - MISSILE_LEN, 0)); a = np.where((s > MISSILE_LEN)[:, None], p - q, d); a /= np.linalg.norm(a, axis=1, keepdims=True); m = I[0]; m['P'] = (p - a * MISSILE_LEN / 2).astype(np.float32)
+    I = LA.build(can, 7.0); T = np.arange(int(7.0 * LA.HZ) + 1) / LA.HZ; s = travel(T); p, d = path(can, s); q, _ = path(can, np.maximum(s - MISSILE_LEN, 0)); a = np.where((s > MISSILE_LEN)[:, None], p - q, d); a /= np.linalg.norm(a, axis=1, keepdims=True); m = I[0]; m['P'] = np.where((T < T_HIT)[:, None], p - a * MISSILE_LEN / 2, 1e5).astype(np.float32)
     m['Q'] = np.array([LA.mat_q(np.column_stack((-k, np.cross((0, 0, 1.) - k * k[2], -k) / np.linalg.norm(np.cross((0, 0, 1.) - k * k[2], -k)), ((0, 0, 1.) - k * k[2]) / np.linalg.norm((0, 0, 1.) - k * k[2])))) for k in a]).astype(np.float32); return I
 
 

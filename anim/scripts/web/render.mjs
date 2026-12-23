@@ -10,6 +10,6 @@ const srv = http.createServer((q, r) => {
   const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await br.newPage(); p.on('console', m => /error/i.test(m.type()) && console.log(m.text())); p.on('pageerror', e => console.log('ERR', e.message)); p.setDefaultTimeout(280000);
   await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction('window.ready'); await p.evaluate(s => { window.SUN = s; }, cam.sun); console.log('objects', await p.evaluate(o => init(o), { W: cam.W, H: cam.H, sun: cam.sun, sky: cam.sky, sunE: cam.sunE })); const [n, miss] = await p.evaluate(c => window.clip(c), clip); console.log('frames', n, 'missing', miss); await p.evaluate(c => camera(c), cam);
   const [a, b, st] = rng.split(':').map(Number);
-  for (let f = a; f < Math.min(b, n); f += st || 1) { const t = Date.now(), k = await p.evaluate(([f, s, u]) => shot(f, s, u), [f, +sub, `/${String(f).padStart(4, '0')}.raw`]); console.log(f, k, Date.now() - t, 'ms'); }
+  for (let f = a; f < Math.min(b, n); f += st || 1) { if (fs.existsSync(path.join(out, String(f).padStart(4, '0') + '.raw'))) continue; const t = Date.now(), k = await p.evaluate(([f, s, u]) => shot(f, s, u), [f, +sub, `/${String(f).padStart(4, '0')}.raw`]); console.log(f, k, Date.now() - t, 'ms'); }
   await br.close(); srv.close();
 });
