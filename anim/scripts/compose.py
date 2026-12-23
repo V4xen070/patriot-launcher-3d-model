@@ -93,7 +93,8 @@ class Shot:
         base = sky * (.62 + .38 * Sk)[..., None] + sun * Ts[..., None]
         for a, p in zip(v.fi, s.fire):
             if p is not None and a > .002: base = base + p * np.array((1., .70, .40), F) * a
-        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP, .115, .39, GLOW, *GCOL, RELIEF), F)
+        old = min(1., max(0., t - .8) / 1.8)      # старый дым мягче свежего
+        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP * (1 - .30 * old), .115, .39, GLOW, *GCOL, RELIEF * (1 - .62 * old)), F)
         L = [s.o, s.b0, s.b1, s.b2, s.W, s.H]; tail = [v.sm, v.du, v.T, v.D, v.ST, *v.w, v.ts, v.sk, v.glow, v.occ, v.lo, dx, v.bs, v.nv, par, v.sunc, np.array(TO_SUN, F), v.smky, v.gndc, np.zeros(1, F), int(t * 3000)]
         s.smoke(tail, out); out[s.edge] = cv2.GaussianBlur(out, (3, 3), .8)[s.edge]      # сглаживание силуэтов машины в дыму
         fl = np.zeros_like(out); has = t > T_TAIL - .01

@@ -169,7 +169,7 @@ def puff(u, v, w, sm, T, src, o, dx, P, R, flat, long, Q, dens, temp, kick, nse,
 
 
 @nb.njit(parallel=True, **fm)
-def scalars(sm, du, T, u, v, w, dt, cool, ksm, kdu, patch, rate):
+def scalars(sm, du, T, u, v, w, dt, cool, ksm, kdu, patch, rate, dx):
     nx, ny, nz = sm.shape; ds = math.exp(-ksm * dt); dd = math.exp(-kdu * dt)
     for i in nb.prange(nx):
         for j in range(ny):
@@ -177,10 +177,22 @@ def scalars(sm, du, T, u, v, w, dt, cool, ksm, kdu, patch, rate):
             sp = math.sqrt(u[i, j, 0] ** 2 + v[i, j, 0] ** 2)
             if sp > 9.:
                 e = rate * dt * min(1., (sp - 9.) / 45.) * patch[i, j]
-                for k in range(3): du[i, j, k] = min(1.6, du[i, j, k] + e * (1., .7, .35)[k])
+                for k in range(int(.9 / dx) + 1): du[i, j, k] = max(du[i, j, k], min(1.1, du[i, j, k] + e * 1.3 * math.exp(-(k + .5) * dx / .30)))      # масса на столб не зависит от шага сетки
             for k in range(nz):
                 t = T[i, j, k]; T[i, j, k] = max(0., t - dt * cool * (t * t * .8 + .10 * t)) if t > 1e-3 else 0.
                 sm[i, j, k] *= ds; du[i, j, k] *= dd
+
+
+@nb.njit(parallel=True, **fm)
+def sponge(sm, du, T, u, v, w, mx, my, mz, wx, wy):
+    """Слой у открытых границ: дым наружу уходит, назад втекает только чистый воздух со скоростью ветра."""
+    nx, ny, nz = sm.shape
+    for i in nb.prange(nx):
+        for j in range(ny):
+            q = mx[i] * my[j]
+            for k in range(nz):
+                m = q * mz[k]
+                if m < 1: sm[i, j, k] *= m; du[i, j, k] *= m; T[i, j, k] *= m; e = .5 * (1 - m); u[i, j, k] += e * (wx - u[i, j, k]); v[i, j, k] += e * (wy - v[i, j, k]); w[i, j, k] -= e * w[i, j, k]
 
 
 def curl_noise(n=96, seed=5):
@@ -222,7 +234,9 @@ class Sim:
         for nm in ('sm', 'du', 'T'):
             adv_mc(getattr(s, nm), u, v, w, h, 0., 0., 0., s.t1, s.t2, True); q = getattr(s, nm); setattr(s, nm, s.t2); s.t2 = q
         s.advect_uvw(dt); s.u, s.v, s.w = b, d, f; s.src[:] = 0; solids(s.u, s.v, s.w, s.solid); s.project()
-        scalars(s.sm, s.du, s.T, s.u, s.v, s.w, dt, par['cool'], par['ksm'], par['kdu'], s.patch, par['dust']); s.tick += 1
+        scalars(s.sm, s.du, s.T, s.u, s.v, s.w, dt, par['cool'], par['ksm'], par['kdu'], s.patch, par['dust'], s.dx); s.tick += 1
+        if not hasattr(s, 'edge'): e = lambda n, a: np.clip((np.minimum(np.arange(n), n - 1 - np.arange(n)) if a else n - 1 - np.arange(n)) / max(3, round(1. / s.dx)), 0, 1).astype(F); nx, ny, nz = s.sm.shape; s.edge = (e(nx, 1), e(ny, 1), e(nz, 0))
+        sponge(s.sm, s.du, s.T, s.u, s.v, s.w, *s.edge, wind[0], wind[1])
 
     def advect_uvw(s, dt):
         """Смещения для мелкой детализации: шум едет вместе с дымом. Два набора с перекрытием."""
@@ -307,7 +321,7 @@ def jets(c, t):
 def main():
     name, dx, nf = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]); can = int(sys.argv[4]) if len(sys.argv) > 4 else 1
     s = Sim((-16, -24, 0), (18, 36, 26), dx); scene_solids(s); s.v[:] = WIND[1]; s.u[:] = WIND[0]; out = os.path.join(CACHE, 'sim_' + name); os.makedirs(out, exist_ok=True)
-    par = dict(conf=.32 / dx * .25, buoy=11., heavy=1.6, turb=60., winddrag=.35, cool=9.5, ksm=.10, kdu=.14, dust=9.)
+    par = dict(conf=.32 / dx * .25, buoy=11., heavy=1.6, turb=60., winddrag=.35, cool=9.5, ksm=.10, kdu=.14, dust=5.5)
     par.update(json.loads(os.environ.get('PAR', '{}')))
     json.dump(dict(lo=[float(a) for a in s.o], n=s.n, dx=dx, fps=FPS, frames=nf, can=can, par=par), open(os.path.join(out, 'meta.json'), 'w'))
     print('grid', s.n, np.prod(s.n) / 1e6, 'M', flush=True); C = zstd.ZstdCompressor(level=1, threads=4); t0 = time.time()
@@ -320,7 +334,7 @@ def main():
         t = f / FPS; s.period = .16 + .34 * min(1., max(0., (t - .55) / .5)); ns = 5 if t < .85 else 3 if t < 1.5 else 2 if t < 2.6 else 1
         if f:
             for q in range(ns):
-                tt = t - 1 / FPS + (q + 1) / FPS / ns; s.step(1 / FPS / ns, jets(can, tt), WIND, par)
+                tt = t - 1 / FPS + (q + 1) / FPS / ns; s.step(1 / FPS / ns, jets(can, tt), WIND, dict(par, turb=par['turb'] * (.10 + .90 * math.exp(-max(0., tt - .55) / .40)), winddrag=par['winddrag'] + 5. * min(1., max(0., tt - 1.0) / 1.2), ksm=par['ksm'] + .38 * min(1., max(0., tt - 1.2) / 1.2), kdu=par['kdu'] + .75 * min(1., max(0., tt - .9) / 1.2)))      # дальше струи нет: турбулентность гаснет, ветер уносит дым, пыль оседает
                 if slow and f <= slow and ns == 5 and q < 4: save(f'g_{(f - 1) * 5 + q + 1:04d}')
         save(f'f_{f:04d}')
         if f % 10 == 0: print(f, f'{time.time() - t0:.0f}s', 'max', float(s.sm.max()), float(s.du.max()), float(s.T.max()), 'umax', float(max(np.abs(s.u).max(), np.abs(s.v).max(), np.abs(s.w).max())), flush=True)
