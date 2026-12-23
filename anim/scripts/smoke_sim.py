@@ -227,7 +227,7 @@ class Sim:
     def advect_uvw(s, dt):
         """Смещения для мелкой детализации: шум едет вместе с дымом. Два набора с перекрытием."""
         for q in range(2):
-            s.age[q] += dt
+            s.age[q] += dt * .5 / s.period      # фаза 0..0,5; при взрывном росте шум обновляется чаще, иначе он растягивается и край становится гладким
             if s.age[q] >= .5:
                 s.age[q] = 0.
                 for c in range(3): s.hd[q * 3 + c][:] = 0
@@ -280,6 +280,10 @@ def ground_hit(c):
     p = can_point(c, REAR_X, .486); return p - AX * (p[2] / AX[2])
 
 
+# клубы у торца: угол вокруг оси, вынос вбок, вдоль оси, радиус, задержка (с), расход (м³/с)
+LOBES = ((1.95, 1.30, -.9, 1.00, .000, 105.), (.50, 1.05, .0, .80, .012, 62.), (-.45, 1.00, .6, .80, .006, 60.), (-1.7, .85, .5, .70, .018, 45.), (2.85, 1.10, .4, .82, .022, 60.), (1.3, .60, 1.3, .75, .030, 55.), (-2.5, .65, 1.8, .65, .036, 42.))
+
+
 def jets(c, t):
     """Источники газа. Размеры и скорость роста облаков измерены по кадрам Fort Bliss (DVIDS 975591)."""
     D = -AX; J = []
@@ -293,8 +297,10 @@ def jets(c, t):
     if t > T_TAIL - .005:
         n = nozzle(c, t); v = float(speed(t)); d = float(np.dot(n - can_point(c, COVER_X), AX)); q = t - T_TAIL + .005
         J.append(dict(P=n + D * .1, D=D, L=max(.6, min(3.4, d + .4)), r0=.34, r1=.72, V=190. - v, turb=20., dens=1., temp=1.25, expand=60. if d < 8 else 34.))
-        b = min(1., q / .02) * max(0., 1 - max(0., q - .11) / .16)      # вспышка у переднего торца: источник растёт вместе с шаром
-        if b > 0: R = .75 + 2.5 * min(1., q / .14); J.append(dict(P=front + AX * .5, R=R, flat=1., Q=2300. * b, dens=1.05, temp=1.3 * b ** .4, kick=13. * b))
+        # вспышка у переднего торца: газ бьёт в раму и расходится вокруг неё отдельными клубами, как на кадрах 902897 (42,60) и 975591 (21,39)
+        for ang, rho, ax_, R1, dl, Q in LOBES:
+            z = q - dl; b = min(1., z / .015) * max(0., 1 - max(0., z - .07) / .15) if z > 0 else 0.
+            if b > 0: R = .32 + (R1 - .32) * min(1., z / .12); gr = .45 + .55 * min(1., z / .10); J.append(dict(P=front + AX * ax_ + (np.array((1., 0, 0)) * math.cos(ang) + UP * math.sin(ang)) * rho * gr, R=R, flat=1., Q=Q * b, dens=1.05, temp=1.25 * b ** .4, kick=15. * b))
     return J
 
 
@@ -311,7 +317,7 @@ def main():
         open(os.path.join(out, n + '.zst'), 'wb').write(np.array(s.age, F).tobytes() + C.compress(blob + disp))
     slow = int(os.environ.get('SLOW', 0))          # кадры g_*: каждый подшаг, 300 к/с, для замедленного повтора
     for f in range(nf):
-        t = f / FPS; ns = 5 if t < .85 else 3 if t < 1.5 else 2 if t < 2.6 else 1
+        t = f / FPS; s.period = .16 + .34 * min(1., max(0., (t - .55) / .5)); ns = 5 if t < .85 else 3 if t < 1.5 else 2 if t < 2.6 else 1
         if f:
             for q in range(ns):
                 tt = t - 1 / FPS + (q + 1) / FPS / ns; s.step(1 / FPS / ns, jets(can, tt), WIND, par)

@@ -123,7 +123,7 @@ def flame_rgb(t):
 
 @nb.njit(parallel=True, **fm)
 def march(o3, b0, b1, b2, W, H, dist, sm, du, T, D, ST, w0, w1, ts, sky, glow, occ, lo, dx, bs, nv, par, sunc, tosun, skyc, gndc, fl, seed, out):
-    nx, ny, nz = sm.shape; hx, hy, hz = lo[0] + nx * dx, lo[1] + ny * dx, lo[2] + nz * dx; ks, kd, kf, amp, f1, f2, glowk = par
+    nx, ny, nz = sm.shape; hx, hy, hz = lo[0] + nx * dx, lo[1] + ny * dx, lo[2] + nz * dx; ks, kd, kf, amp, f1, f2, glowk = par[0], par[1], par[2], par[3], par[4], par[5], par[6]
     for py in nb.prange(H):
         for px in range(W):
             d0, d1, d2 = b0[0] + (px + .5) * b1[0] + (py + .5) * b2[0], b0[1] + (px + .5) * b1[1] + (py + .5) * b2[1], b0[2] + (px + .5) * b1[2] + (py + .5) * b2[2]
@@ -152,7 +152,7 @@ def march(o3, b0, b1, b2, W, H, dist, sm, du, T, D, ST, w0, w1, ts, sky, glow, o
                         A, BB, C = X + tri(D[c], hx_, hy_, hz_), Y + tri(D[c + 1], hx_, hy_, hz_), Z + tri(D[c + 2], hx_, hy_, hz_)
                         n += w * (.60 * wrap3(nv, A * f1, BB * f1, C * f1) + .40 * wrap3(nv, A * f2 + .31, BB * f2 + .17, C * f2 + .73))
                 am = amp * min(1., ww * 1.5); n /= ww
-                e = min(1., base * 1.6); m = max(0., min(1.7, e * (1 + am * .5) + (n - .52) * am * (1.35 - .75 * e))) / max(e, .05); m = min(m, 2.2)
+                e = min(1., base * 1.6); m = max(0., min(1.7, e * (1 + am * .5) + (n - .52) * am * (1.35 - .75 * e + .75 * min(1., tt * 1.6)))) / max(e, .05); m = min(m, 2.2)
                 a *= m; b *= m; tm = tt * (.45 + 1.05 * n); hot = min(1., max(0., (tm - .30) / .55)); sg = (ks * a + kd * b) * (1 - .90 * hot)
                 if tm > .05:
                     er, eg, eb = flame_rgb(tm); em = kf * min(1., (tm - .05) * 2.2) * min(1., a * 3 + .25)
@@ -163,7 +163,7 @@ def march(o3, b0, b1, b2, W, H, dist, sm, du, T, D, ST, w0, w1, ts, sky, glow, o
                     sk = tri(sky, hx_, hy_, hz_); gl = tri(glow, hx_, hy_, hz_) * glowk; fa = a * ks / (sg + 1e-6); fb = 1 - fa
                     r_, g_, b_ = .74 * fa + .60 * fb, .695 * fa + .44 * fb, .625 * fa + .285 * fb
                     gb = max(0., 1 - Z / 9.) * .5
-                    LR = r_ * (sunc[0] * l + skyc[0] * sk + gndc[0] * gb * sk + gl); LG = g_ * (sunc[1] * l + skyc[1] * sk + gndc[1] * gb * sk + gl * .47); LB = b_ * (sunc[2] * l + skyc[2] * sk + gndc[2] * gb * sk + gl * .105)
+                    cut = 1 / (1 + par[9] * gl); LR = r_ * ((sunc[0] * l + skyc[0] * sk + gndc[0] * gb * sk) * cut + gl); LG = g_ * ((sunc[1] * l + skyc[1] * sk + gndc[1] * gb * sk) * cut + gl * par[7]); LB = b_ * ((sunc[2] * l + skyc[2] * sk + gndc[2] * gb * sk) * cut + gl * par[8])
                     hh = min(h, tf - t + 1e-4); k = math.exp(-sg * hh); f = Tr * (1 - k)
                     R += f * LR + Tr * em * er * hh; G += f * LG + Tr * em * eg * hh; B += f * LB + Tr * em * eb * hh; Tr *= k * math.exp(-em * .03 * hh)
                 t += h
@@ -183,7 +183,7 @@ def cone(o3, b0, b1, b2, W, H, dist, P, D, L, inten, nv, tim, front, out):
             tc = (b * ew - dw) / max(q, 1e-4); sc = ew + b * tc
             if sc < -2 or sc > L + 2: continue
             sc = min(max(sc, 0.), L); tc = (P[0] + D[0] * sc - o3[0]) * d[0] + (P[1] + D[1] * sc - o3[1]) * d[1] + (P[2] + D[2] * sc - o3[2]) * d[2]
-            rm = 1.15; x = w[0] + d[0] * tc - D[0] * sc; y = w[1] + d[1] * tc - D[1] * sc; z = w[2] + d[2] * tc - D[2] * sc
+            rm = 1.75; x = w[0] + d[0] * tc - D[0] * sc; y = w[1] + d[1] * tc - D[1] * sc; z = w[2] + d[2] * tc - D[2] * sc
             if x * x + y * y + z * z > rm * rm * 1.3: continue
             hs = min(4., rm / math.sqrt(max(q, .08))); n = 40; h = 2 * hs / n; r_ = g_ = b_ = 0.
             for i in range(n):
@@ -192,9 +192,9 @@ def cone(o3, b0, b1, b2, W, H, dist, P, D, L, inten, nv, tim, front, out):
                 X, Y, Z = o3[0] + d[0] * t - P[0], o3[1] + d[1] * t - P[1], o3[2] + d[2] * t - P[2]; s = X * D[0] + Y * D[1] + Z * D[2]
                 if s < 0 or s > L: continue
                 r = math.sqrt(max(X * X + Y * Y + Z * Z - s * s, 0.)); u = s / L; nn = wrap3(nv, X * .33 + .5, Y * .33 - tim * 5.1 * D[1] * 6, Z * .33 - tim * 5.1 * D[2] * 6) - .5
-                rad = (.165 + .30 * (1 - math.exp(-s * .55)) + .040 * s) * (1 + nn * .75 * min(1., s * .5)); f = max(0., 1 - r / rad)
+                rad = (.185 + .42 * (1 - math.exp(-s * .50)) + .062 * s) * (1 + nn * .75 * min(1., s * .5)); f = max(0., 1 - r / rad)
                 if f <= 0: continue
-                tm = (1.55 - .62 * u) * min(1., f * 2.6) * (1 - u ** 3); k = inten * min(1., f * 2.2) * h * (1 - u) ** .6
+                tm = (1.55 - .62 * u) * min(1., f * 2.6) * (1 - u ** 3); k = inten * min(1., f * 2.2) * h * (1 - u) ** .45
                 a, bb, c = flame_rgb(tm); r_ += a * k; g_ += bb * k; b_ += c * k
             out[py, px, 0] += r_ * front[py, px]; out[py, px, 1] += g_ * front[py, px]; out[py, px, 2] += b_ * front[py, px]
 

@@ -8,7 +8,8 @@ import cv2
 
 
 CAM_EV, CAM_MIX = float(os.environ.get('CAMEV', -.95)), .8
-AMP = float(os.environ.get('AMP', 1.6)); KS, KD = 5., 4.2      # поглощение дыма и пыли, 1/м на единицу плотности
+AMP = float(os.environ.get('AMP', 1.6)); EMI, GLOW = float(os.environ.get('EMI', 10.)), float(os.environ.get('GLOW', 12.)); GCOL = [float(a) for a in os.environ.get('GCOL', '.38,.05,1').split(',')]      # цвет свечения (з, с) и насколько оно гасит белый солнечный свет на дыму
+KS, KD = 5., 4.2      # поглощение дыма и пыли, 1/м на единицу плотности
 
 
 def exr(p):
@@ -83,15 +84,15 @@ class Shot:
         base = sky * (.62 + .38 * Sk)[..., None] + sun * Ts[..., None]
         for a, p in zip(v.fi, s.fire):
             if p is not None and a > .002: base = base + p * np.array((1., .70, .40), F) * a
-        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, 10., AMP, .115, .39, 21.), F)
+        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP, .115, .39, GLOW, *GCOL), F)
         L = [s.o, s.b0, s.b1, s.b2, s.W, s.H]; tail = [v.sm, v.du, v.T, v.D, v.ST, *v.w, v.ts, v.sk, v.glow, v.occ, v.lo, dx, v.bs, v.nv, par, v.sunc, np.array(TO_SUN, F), v.smky, v.gndc, np.zeros(1, F), int(t * 3000)]
         march(*L, dist, *tail, out); out[s.edge] = cv2.GaussianBlur(out, (3, 3), .8)[s.edge]      # сглаживание силуэтов машины в дыму
         fl = np.zeros_like(out); has = t > T_TAIL - .01
         if has:     # факел за соплом
-            n = nozzle(v.can, t).astype(F); Lf = max(1.2, float(min(11., np.dot(n - can_point(v.can, COVER_X), AX) + 1.0))); C = lambda d, o_, ff: cone(*L, d, n, (-AX).astype(F), Lf, 14., v.nv, t, np.clip(.45 + .55 * o_[..., 3], 0, 1), ff); C(dist, out, fl)
+            n = nozzle(v.can, t).astype(F); Lf = max(1.2, float(min(13., np.dot(n - can_point(v.can, COVER_X), AX) + 1.0))); C = lambda d, o_, ff: cone(*L, d, n, (-AX).astype(F), Lf, 14., v.nv, t, np.clip(.45 + .55 * o_[..., 3], 0, 1), ff); C(dist, out, fl)
         rgb = base * out[..., 3:] + out[..., :3] + fl[..., :3]
         # подвижные детали: отдельный проход до их глубины, затем смешивание по покрытию
-        fp = np.array([p for _, p in v.fire_points()] + [nozzle(v.can, t) - AX * 1.2]); fc = np.array([np.array((1., .70, .40)) * a * 45 for a in v.fi] + [np.array((1., .72, .45)) * (18. if has else 0.)])
+        fp = np.array([p for _, p in v.fire_points()] + [nozzle(v.can, t) - AX * 1.2]); fc = np.array([np.array((1., .62, .28)) * a * 16 for a in v.fi] + [np.array((1., .66, .34)) * (8. if has else 0.)])
         s.R.near = .5 * dt; hide = ('petal', 'missile') if closed else (); mc, cov, md = s.R.render(t, s.zl, np.array(TO_SUN), v.sunc, v.skyc * .9, v.skyc * 1.1 + v.gndc * .2, v.gndc * .9, fp, fc, v.ts, v.sk, v.lo, dx, s.sub, hide)
         if cov.max() > 0:
             d2 = np.where(cov > 0, md, 0).astype(F); o2 = np.zeros_like(out); f2 = np.zeros_like(out); march(*L, d2, *tail, o2)
