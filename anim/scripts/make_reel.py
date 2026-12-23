@@ -40,7 +40,7 @@ if __name__ == '__main__':
         for i in range(T): k = ease(i / 18) * ease((T - i) / 14); w(put((b * (ease(i / 12) * ease((T - i) / 10))).astype(np.uint8), lb, k))
         A.append(np.zeros((T * SR // FR, 2), np.float32)); n += T
     for s in D['shots']:
-        E = np.load(s['edge']) if s.get('edge') else None; fs = sorted(glob.glob(os.path.join(s['frames'], '*.png')))[s.get('from', 0):s.get('to')]; rep = FR // s.get('fps', 60); pre = s.get('pre', 0); N = pre + len(fs) * rep; lb = label([s['text']] + ([s['sub']] if s.get('sub') else []), 84, 66, 58); hold = int(s.get('hold', 3.2) * FR); st = load(s['still'], E) if pre else None; j = -1
+        E = np.load(s['edge']) if s.get('edge') else None; fs = sorted(glob.glob(os.path.join(s['frames'], '*.png')))[s.get('from', 0):s.get('to')]; rep = FR // s.get('fps', 60); pre = s.get('pre', 0); N = pre + len(fs) * rep; lb = label([s['text']] + ([s['sub']] if s.get('sub') else []), W - 84 if s.get('right') else 84, 66, 58, 'ra' if s.get('right') else 'la'); hold = int(s.get('hold', 3.2) * FR); st = load(s['still'], E) if pre else None; j = -1
         for i in range(N):
             if i < pre: im = st
             elif (i - pre) // rep != j: j = (i - pre) // rep; im = load(fs[j], E)

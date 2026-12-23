@@ -165,7 +165,9 @@ if __name__ == '__main__':
     for f in range(*fr):
         t0 = time.time(); nm, t, dt = (f'f_{f // 5:04d}' if f % 5 == 0 else f'g_{f:04d}', f / 300., 1 / 300.) if slow else (f'f_{f:04d}', f / FPS, 1 / FPS); T = []
         q = os.path.join(V.dir, nm + '.zst')
-        while not os.path.exists(q) or time.time() - os.path.getmtime(q) < 2: time.sleep(2)      # симуляция ещё идёт
+        while not os.path.exists(q) or time.time() - os.path.getmtime(q) < 2:      # симуляция ещё идёт
+            if os.path.exists(os.path.join(V.dir, f'f_{V.meta["frames"] - 1:04d}.zst')) and not os.path.exists(q): sys.exit('нет кадра ' + nm)
+            time.sleep(2)
         for s in S:
             out = os.path.join(CACHE, 'out', f'{sim}_{s.cam}_{W}' + ('_slow' if slow else '')); os.makedirs(out, exist_ok=True); p = os.path.join(out, f'{f:04d}.png')
             ROI = bool(os.environ.get('ROI'))
