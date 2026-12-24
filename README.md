@@ -1,13 +1,13 @@
-# Patriot 3D models: PAC-2 and PAC-3 CRI launchers, AN/MPQ-53 radar (MIM-104 / HEMTT tractor + trailer)
+# Patriot 3D models: PAC-2 and PAC-3 CRI launchers, AN/MPQ-53 radar, M985 GMT supply truck (MIM-104 / HEMTT)
 
-Статичные декоративные 3D-модели: тягач с прицепом-пусковой установкой и тот же тягач с радаром. PBR-текстуры до 4K.
+Статичные декоративные 3D-модели: тягач с прицепом-пусковой установкой, тот же тягач с радаром и грузовик снабжения на том же шасси. PBR-текстуры до 4K.
 Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell only: no weapon internals, no functional simulation, not prepared for 3D printing.
 
-Две пусковые на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К обеим готовы анимации, см. ниже. Третья машина: **радар AN/MPQ-53** с тем же тягачом.
+Две пусковые на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К обеим готовы анимации, см. ниже. Третья машина: **радар AN/MPQ-53** с тем же тягачом. Четвёртая: **M985 GMT**, грузовик с краном, который возит и перегружает контейнеры.
 
-| PAC-2 | PAC-3 CRI | Радар AN/MPQ-53 |
-|---|---|---|
-| ![PAC-2](renders/01_hero_deployed.jpg) | ![PAC-3 CRI](renders/pac3_01_hero.jpg) | ![AN/MPQ-53](renders/radar_01_hero.jpg) |
+| PAC-2 | PAC-3 CRI | Радар AN/MPQ-53 | Машина снабжения M985 GMT |
+|---|---|---|---|
+| ![PAC-2](renders/01_hero_deployed.jpg) | ![PAC-3 CRI](renders/pac3_01_hero.jpg) | ![AN/MPQ-53](renders/radar_01_hero.jpg) | ![M985 GMT](renders/m985_01_hero.jpg) |
 
 ## Файлы PAC-2 / Files
 
@@ -175,6 +175,63 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 Файлы `glb/` без текстур: имена деталей и материалов те же, что в `models/Radar_MPQ53_*.glb`. В Roblox Studio файлы **ещё не проверялись**.
 
+## Машина снабжения M985 GMT
+
+![M985 GMT, рабочее положение](renders/m985_02_work.jpg)
+
+Грузовик HEMTT с длинной платформой, откидными бортами и краном сзади. Он привозит контейнеры и краном перегружает их на пусковую. Груз съёмный: 4 контейнера PAC-2 или 4 блока PAC-3, все закрыты.
+
+| Файл | Что это | Размер |
+|---|---|---|
+| `models/M985_GMT_PAC2_travel_2K.glb` | с контейнерами PAC-2, походное положение, текстуры 2K. **Начинайте с него** | 38 МБ |
+| `models/M985_GMT_PAC2_travel_4K.glb` | то же, текстуры 4K | 77 МБ |
+| `models/M985_GMT_PAC2_work_2K.glb` | рабочее положение: борта откинуты, опоры на земле, кран поднят | 39 МБ |
+| `models/M985_GMT_PAC3_travel_2K.glb` | с блоками PAC-3, походное положение, текстуры 2K | 39 МБ |
+| `models/M985_GMT_PAC3_travel_4K.glb` | то же, текстуры 4K | 79 МБ |
+| `models/M985_GMT.blend` | Blender 5.3, сцены `Travel_PAC2`, `Travel_PAC3` и `Work`, текстуры внутри файла | 93 МБ |
+| `models/M985_GMT_PAC2_iPad.usdz`, `models/M985_GMT_PAC3_iPad.usdz` | просмотр на iPad / iPhone | 35 и 36 МБ |
+| `textures/m985_*`, `textures/decals_m985_Color.png` | карты грузовика 4K. Карты кабины, колёс и контейнеров общие с пусковыми | 54 МБ |
+| `textures/roblox/m985_*` | цвет, в который уже внесено затенение щелей | 17 МБ |
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/M985_GMT_PAC2_travel_2K.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/M985_GMT_PAC2_travel_4K.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/M985_GMT_PAC2_work_2K.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/M985_GMT_PAC3_travel_2K.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/M985_GMT_PAC3_travel_4K.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/M985_GMT.blend
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/M985_GMT_PAC2_iPad.usdz
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/M985_GMT_PAC3_iPad.usdz
+
+**Что двигается.** Точки вращения уже стоят на осях:
+
+| Узел | Что двигает |
+|---|---|
+| `M985_GMT_Root` | вся машина |
+| `GMT_Wheel_1` … `GMT_Wheel_8` | колёса; `GMT_Wheel_Spare` это запаска |
+| `GMT_Side_L1` … `L3`, `GMT_Side_R1` … `R3` | борта: откидываются и становятся мостками |
+| `GMT_Support_L1` … `L6`, `R1` … `R6` | кронштейны под мостками, поворачиваются наружу |
+| `GMT_Gate_L`, `GMT_Gate_R`, `GMT_GateArm_*` | решётчатые створки сзади и их упоры |
+| `GMT_Ladder_L`, `GMT_Ladder_R` | приставные лестницы, есть только в рабочем положении |
+| `GMT_Outrigger_L`, `GMT_Outrigger_R` | балки опор выезжают вбок, `GMT_Out_Leg_*` опускает тарелку |
+| `GMT_Crane_Slew` → `GMT_Crane_Main` → `GMT_Crane_Outer` → `GMT_Crane_Tele` | поворот крана, стрела, колено, выдвижная секция |
+| `GMT_Crane_Hook`, `GMT_Crane_Spreader` | крюк с блоком и балка с цепями |
+| `Cargo_PAC2`, `Cargo_PAC3` | груз. Контейнеры `Container_1` … `Container_4` можно убирать по одному |
+
+**Что уже есть в Roblox, заново загружать не нужно:** колёса `Wheel` и `Hub_*`, контейнеры `Canister` и `Canister_PAC3` точно те же, что у пусковых. Кабина `Cab_*` та же самая, у неё только другая точка отсчёта. Перед рамы `GMT_Front_*` вырезан из тягача, это другие меши.
+
+Что известно не до конца:
+
+- Чертежей в открытом доступе нет, форма снята с фотографий. Кран старого типа подтверждён табличкой HIAB 8108/2 на [фото 7362220](https://www.dvidshub.net/image/7362220).
+- Точные углы сложенного крана посчитаны по модели, а сторона и способ укладки видны на фото более новой версии A4 ([9986637](https://www.dvidshub.net/image/9986637), [10049183](https://www.dvidshub.net/image/10049183)).
+- Часть деталей платформы и бортов (упоры и площадки под контейнеры, петли, защёлки, кронштейны, трафареты на бортах) тоже снята с фото версии A4: на старых машинах это место закрыто грузом.
+- Длина 10,65 м, в справочнике у версии M985E1 10,68 м. Со сложенным краном 10,90 м.
+- Наш тягач чуть шире, чем в справочнике (колёса по 1,31 м от оси вместо 1,22), поэтому платформа и крылья подогнаны под него.
+- Верхний ряд контейнеров PAC-2 стоит примерно на 20 см выше, чем на фото.
+- Номер PAT1147 взят с крана настоящей машины, бортовой номер спереди условно такой же.
+- Сколько грязи и ржавчины, решено на глаз по фото. Мелкий текст табличек, который не читается, нарисован неразборчивыми строками.
+
 ## Тягач отдельно
 
 ![Tractor](renders/09_tractor.jpg)
@@ -184,7 +241,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 ## Технические данные / Specs
 
 - Метры, 1 единица = 1 м. Длина 17,7 м. В GLB ось Y вверх, в Blender ось Z вверх.
-- PAC-2: около 510 тыс. треугольников в сцене с учётом копий, 44 уникальных меша. PAC-3 CRI: около 544 тыс., тоже 44 меша. Радар с тягачом: около 537 тыс., 52 меша, длина 18 м. **Не больше 19 461 треугольника на меш.**
+- PAC-2: около 510 тыс. треугольников в сцене с учётом копий, 44 уникальных меша. PAC-3 CRI: около 544 тыс., тоже 44 меша. Радар с тягачом: около 537 тыс., 52 меша, длина 18 м. M985: около 441 тыс. с PAC-2 и 468 тыс. с PAC-3, 70 мешей, длина 10,9 м. **Не больше 19 461 треугольника на меш.**
 - Один материал на меш, у всех мешей есть UV.
 - Блоки, колёса, ступицы и опоры повторяются: это копии одного меша. Переиспользуйте их, не дублируйте геометрию.
 
@@ -207,7 +264,13 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `M_radar_array` | `Antenna_Array` | `radar_array_*` 4K |
 | `M_radar_parts` | `Radar_Mast`, `Lift_*`, `RadarOut_*` (по 4 копии) | `radar_parts_*` 4K |
 | `M_decals_radar` | `Shelter_Decals`, `Radar_Trailer_Decals` | `decals_radar_Color.png`, с альфа-каналом |
-| `M_decals` | `*_Decals` | `decals_Color.png`, с альфа-каналом |
+| `M_m985_bed` | `M985_Bed`, `M985_Adapter`, `M985_Strip`, `M985_BedLamps` | `m985_bed_*` 4K |
+| `M_m985_side` | `GMT_Side_*`, `GMT_Support_*`, `GMT_Shelf_*`, `GMT_Latch_*`, `GMT_Gate*`, `GMT_Ladder_*` | `m985_side_*` 4K |
+| `M_m985_frame` | `M985_Frame`, `M985_Bay`, `M985_Under` | `m985_frame_*` 4K |
+| `M_m985_tail` | `M985_Tail`, `M985_Pedestal`, `M985_OutBox`, `M985_Controls`, `M985_TailLamps`, `M985_OutBoxLamps` | `m985_tail_*` 4K |
+| `M_m985_crane` | `M985_Mast`, `M985_Main`, `M985_Outer`, `M985_Tele`, `M985_Lift*`, `M985_Block`, `M985_Rope*`, `M985_Spreader`, `M985_Hoses_*`, `GMT_Out_*` | `m985_crane_*` 4K |
+| `M_decals_m985` | `GMT_Labels`, `GMT_SideText_*`, `GMT_Boom_Text` | `decals_m985_Color.png`, с альфа-каналом |
+| `M_decals`, `M_decals_launcher` | `*_Decals` | `decals_Color.png`, с альфа-каналом |
 | `M_grating` | `Tractor_Mesh`, `Trailer_Mesh` | `grating_Color.png`, с альфа-каналом |
 | `M_glass`, `M_lamp_*` | `Cab_Glass`, `*_Lamps*` | без текстур, только цвет и прозрачность |
 
@@ -215,7 +278,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 В самой Roblox Studio модель **ещё не проверялась**.
 
-1. Импортировать `models/Patriot_deployed_2K.glb`, `models/Patriot_PAC3_CRI_deployed_2K.glb` или `models/Radar_MPQ53_deployed_2K.glb` через **Import 3D**. Не объединять меши (Merge Meshes выключен): иначе будет превышен лимит 20 000 треугольников на меш.
+1. Импортировать `models/Patriot_deployed_2K.glb`, `models/Patriot_PAC3_CRI_deployed_2K.glb`, `models/Radar_MPQ53_deployed_2K.glb` или `models/M985_GMT_PAC2_travel_2K.glb` через **Import 3D**. Не объединять меши (Merge Meshes выключен): иначе будет превышен лимит 20 000 треугольников на меш.
 2. Масштаб: при импорте выбрать метры (Scale Unit). При 1 stud ≈ 0,28 м длина машины около 63 studs.
 3. Если текстуры не подхватились, добавить `SurfaceAppearance` и назначить карты из `textures/` по таблице выше.
 4. Для `*_Decals` и `*_Mesh` поставить `SurfaceAppearance.AlphaMode = Transparency`. Для `Cab_Glass` задать `Transparency` ≈ 0,8.
@@ -229,4 +292,4 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 - 8 вырожденных треугольников на всю модель, на вид не влияют.
 - Рисунок ячеек в фарах упрощён, передние колёса стоят прямо.
 - USDZ не проверялся на настоящем iPad.
-- У радара в 4K-файлах карты Roughness, Metalness и AO уменьшены до 2K, чтобы файл прошёл по лимиту GitHub 100 МБ. Полные карты лежат в `textures/`.
+- У радара и M985 в 4K-файлах карты Roughness, Metalness и AO уменьшены до 2K, чтобы файл прошёл по лимиту GitHub 100 МБ. Полные карты лежат в `textures/`.
