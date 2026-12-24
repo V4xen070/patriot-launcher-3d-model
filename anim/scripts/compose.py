@@ -27,7 +27,9 @@ def thin_cloud(O, v, t):
     """PAC-3: облако от боковых вспышек тает за секунду с небольшим, как на съёмке. Пыль у земли и сзади не трогаем."""
     if not PAC3 or t < .55 and not getattr(v, 'second', False): return O
     y, z = [v.lo[i] + (np.arange(v.meta['n'][i]) + .5) * v.dx for i in (1, 2)]; h = SM((z - 3.5) / 3.); R = 1 - SM((y - 3. - 4.2 * max(0., t - .45)) / 3.); k = math.exp(-max(0., t - .55) / .55); q = R * k + (1 - R) * (min(1., t) if getattr(v, 'second', False) else 1.)
-    O[1] = O[1] * (1 - h[None, None] * (1 - q[None, :, None])).astype(F); return O
+    m = 1 - h[None, None] * (1 - q[None, :, None])
+    if getattr(v, 'second', False): m = m * (1 + 1.0 * h[None, None] * R[None, :, None])      # у второй ракеты облако в симуляции вышло вдвое реже, выравниваем с первой
+    O[1] = np.minimum(O[1] * m, np.maximum(O[1], 1.19)).astype(F); return O
 
 
 KS, KD = 5., 4.2      # поглощение дыма и пыли, 1/м на единицу плотности
@@ -118,7 +120,7 @@ class Shot:
         s.prev = True; k = cv2.dilate(a.m.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0; q = a.closed
         d = [np.where(np.abs(o - c).max(2, keepdims=True) > 1e-3, o - c, 0) for o, c in zip((a.sky, a.sun), q)]; s.closed = [np.maximum(c + e, 0) for c, e in zip(s.closed, d)]; s.sky, s.sun = [np.maximum(c + e, 0) for c, e in zip((s.sky, s.sun), d)]
         s.fire = [None if p is None or r is None else np.where(k[..., None], np.minimum(p, r), p) for p, r in zip(s.fire, a.fire)]; s.dfull = np.where(a.m, a.dopen, s.dfull); s.dopen = np.where(a.m, a.dopen, s.dopen); s.dist = s.dfull.copy(); s.hd = s.dist[1::2, 1::2].copy(); s.mk = None
-        s.R.I += [dict(o, ago=gap) for o in a.R.I if o['kind'] != 'missile']; s.R.room()
+        s.R.I += [dict(o, ago=gap) for o in a.R.I if o['kind'] != 'missile']; s.R.G = {**a.R.G, **s.R.G}; s.R.room()
 
     def moon(s, p, sun):
         """Ночь: те же проходы света, линейно пересчитанные в лунный свет и ночное небо. Проходы огня остаются дневными."""
