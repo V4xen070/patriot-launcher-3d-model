@@ -1,0 +1,220 @@
+"""Построение игровых моделей С-300: простые формы с фасками.
+Каждая деталь (Part) хранит две сетки: игровую (lo) и дополнительные мелочи (hi),
+которые нужны только для запекания рельефа. Оси: X вперёд, Y влево, Z вверх, метры."""
+import bpy, bmesh, math
+from mathutils import Vector as V, Matrix as M
+from mathutils.geometry import delaunay_2d_cdt
+
+# зоны окраски: номер пишется в грань, цвета задаются при сборке текстур
+ZONES = ['paint', 'dark', 'rubber', 'steel', 'chrome', 'red', 'tubegrey', 'white', 'yellow', 'glass',
+         'lamp_w', 'lamp_a', 'lamp_r', 'canvas', 'brass', 'inner']
+Z = {n: i for i, n in enumerate(ZONES)}
+PARTS = {}
+
+
+class Part:
+    def __init__(s, name, mat, parent=None, pivot=(0, 0, 0)):
+        s.name, s.mat, s.parent, s.pivot = name, mat, parent, V(pivot)
+        s.lo, s.hi = bmesh.new(), bmesh.new()
+        for b in (s.lo, s.hi):
+            b.faces.layers.int.new('zone')
+        s.xf = M.Identity(4)
+        PARTS[name] = s
+
+    def _take(s, bm, zone, hi, xf=None):
+        """Переносит временную сетку в деталь."""
+        lay = bm.faces.layers.int.get('zone') or bm.faces.layers.int.new('zone')
+        for f in bm.faces:
+            f[lay] = Z[zone]
+        m = s.xf @ (xf or M.Identity(4))
+        bm.transform(m)
+        if m.determinant() < 0:
+            bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+        me = bpy.data.meshes.new('t'); bm.to_mesh(me); bm.free()
+        (s.hi if hi else s.lo).from_mesh(me); bpy.data.meshes.remove(me)
+
+    # ---------- простые формы ----------
+    def box(s, c, d, bev=.008, zone='paint', hi=False, rot=None, seg=1):
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
+        bm.transform(M.Diagonal((*d, 1)))
+        _bevel(bm, min(bev, min(d) * .45), seg)
+        s._take(bm, zone, hi, M.Translation(c) @ (rot.to_4x4() if rot else M.Identity(4)))
+
+    def bb(s, a, b, **k):
+        """Коробка по двум углам."""
+        a, b = V(a), V(b)
+        s.box((a + b) / 2, [abs(v) for v in (b - a)], **k)
+
+    def prism(s, pts, axis, a, b, bev=.008, zone='paint', hi=False, holes=(), seg=1, xf=None):
+        """Многоугольник pts, вытянутый по оси axis от a до b; holes: круги (u,v,r) или контуры."""
+        bm = _poly(pts, holes)
+        bm.verts.ensure_lookup_table()
+        top = bmesh.ops.extrude_face_region(bm, geom=bm.faces[:])
+        bmesh.ops.translate(bm, vec=(0, 0, 1), verts=[g for g in top['geom'] if isinstance(g, bmesh.types.BMVert)])
+        for v in bm.verts:
+            u, w, t = v.co; t = a + (b - a) * t
+            v.co = (t, u, w) if axis == 'x' else (u, t, w) if axis == 'y' else (u, w, t)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        if bev: _bevel(bm, bev, seg)
+        s._take(bm, zone, hi, xf)
+
+    def hull(s, pts, bev=.01, zone='paint', hi=False, seg=1):
+        """Выпуклая оболочка по точкам: скошенные кабины и кожухи."""
+        bm = bmesh.new(); [bm.verts.new(p) for p in pts]
+        r = bmesh.ops.convex_hull(bm, input=bm.verts[:])
+        bmesh.ops.delete(bm, geom=[g for g in r['geom_interior'] + r['geom_unused'] if isinstance(g, bmesh.types.BMVert) and g.is_valid], context='VERTS')
+        bmesh.ops.dissolve_limit(bm, angle_limit=.01, verts=bm.verts[:], edges=bm.edges[:])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        if bev: _bevel(bm, bev, seg)
+        s._take(bm, zone, hi)
+
+    def cyl(s, a, b, r, r2=None, n=16, bev=0, zone='paint', hi=False, caps=True):
+        a, b = V(a), V(b); L = (b - a).length
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=caps, segments=n, radius1=r, radius2=r if r2 is None else r2, depth=L)
+        if bev: _bevel(bm, bev, 1, 60)
+        s._take(bm, zone, hi, M.Translation((a + b) / 2) @ (b - a).to_track_quat('Z', 'Y').to_matrix().to_4x4())
+
+    def rev(s, prof, a, d, n=32, zone='paint', hi=False, close=False):
+        """Тело вращения: prof = [(вдоль оси, радиус)], ось из точки a по направлению d."""
+        bm = bmesh.new(); rings = []
+        for h, r in prof:
+            rings.append([bm.verts.new((0, 0, h))] if r < 1e-6 else
+                         [bm.verts.new((r * math.cos(t), r * math.sin(t), h)) for t in [2 * math.pi * i / n for i in range(n)]])
+        pairs = list(zip(rings, rings[1:])) + ([(rings[-1], rings[0])] if close else [])
+        for p, q in pairs:
+            for i in range(n):
+                j = (i + 1) % n
+                f = [p[i % len(p)], p[j % len(p)], q[j % len(q)], q[i % len(q)]]
+                f = list(dict.fromkeys(f))
+                if len(f) > 2: bm.faces.new(f)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        s._take(bm, zone, hi, M.Translation(a) @ V(d).to_track_quat('Z', 'Y').to_matrix().to_4x4())
+
+    def pipe(s, pts, r, n=8, zone='paint', hi=False, smooth=0, caps=True):
+        """Труба или кабель по точкам; smooth: сколько раз скруглить углы."""
+        P = [V(p) for p in pts]
+        for _ in range(smooth):
+            Q = [P[0]]
+            for p, q in zip(P, P[1:]): Q += [p.lerp(q, .25), p.lerp(q, .75)]
+            P = Q + [P[-1]]
+        bm = bmesh.new(); rings = []; up = None
+        for i, p in enumerate(P):
+            t = ((P[min(i + 1, len(P) - 1)] - p).normalized() + (p - P[max(i - 1, 0)]).normalized())
+            t = t.normalized() if t.length > 1e-6 else (P[-1] - P[0]).normalized()
+            if up is None: up = t.orthogonal().normalized()
+            up = (up - t * up.dot(t)).normalized(); w = t.cross(up)
+            k = 1.0
+            if 0 < i < len(P) - 1:
+                c = (P[i + 1] - p).normalized().dot((p - P[i - 1]).normalized()); k = 1 / max(.5, math.sqrt(max(.01, (1 + c) / 2)))
+            rings.append([bm.verts.new(p + (up * math.cos(a) + w * math.sin(a)) * r * (k if n > 4 else 1)) for a in [2 * math.pi * j / n for j in range(n)]])
+        for p, q in zip(rings, rings[1:]):
+            for i in range(n): bm.faces.new((p[i], p[(i + 1) % n], q[(i + 1) % n], q[i]))
+        if caps: bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        s._take(bm, zone, hi)
+
+    # ---------- мелочь ----------
+    def bolt(s, p, d, r=.012, h=.008, n=6, zone='paint', hi=True):
+        p, d = V(p), V(d).normalized(); s.cyl(p - d * .002, p + d * h, r, r * .92, n=n, zone=zone, hi=hi)
+
+    def rivets(s, a, b, n, d, r=.007, zone='paint'):
+        a, b, d = V(a), V(b), V(d).normalized()
+        for i in range(n):
+            p = a.lerp(b, i / max(1, n - 1)); s.rev([(-.001, r), (r * .45, r * .75), (r * .7, 0)], p, d, n=8, zone=zone, hi=True)
+
+    def handle(s, a, b, d, h=.05, r=.008, n=6, zone='paint', hi=False):
+        a, b, d = V(a), V(b), V(d).normalized() * h
+        s.pipe([a, a + d, b + d, b], r, n=n, zone=zone, hi=hi, smooth=1)
+
+    def panel(s, o, u, v, w, h, t=.012, bev=.006, zone='paint', hi=False, r=0, frame=0, bolts=0):
+        """Накладная панель: угол o, направления u и v, размеры w x h, толщина t наружу."""
+        o, u, v = V(o), V(u).normalized(), V(v).normalized(); n = u.cross(v)
+        m = M((( *u, 0), (*v, 0), (*n, 0), (0, 0, 0, 1))).transposed(); m.translation = o
+        s.prism(rrect(0, 0, w, h, r) if r else [(0, 0), (w, 0), (w, h), (0, h)], 'z', -.004, t, bev=min(bev, t * .7), zone=zone, hi=hi, xf=m)
+        if frame:
+            s.prism(rrect(frame, frame, w - frame, h - frame, max(.01, r - frame * .5)), 'z', t - .002, t + .006, bev=.004, zone=zone, hi=True, xf=m)
+        if bolts:
+            for i in range(bolts):
+                f = (i + .5) / bolts
+                for q in (o + u * w * f + v * .018, o + u * w * f + v * (h - .018)): s.bolt(q + n * t, n)
+
+    def louvre(s, o, u, v, w, h, k, depth=.02, zone='paint', hi=False, back='inner'):
+        """Жалюзи: k наклонных ламелей в рамке."""
+        o, u, v = V(o), V(u).normalized(), V(v).normalized(); n = u.cross(v)
+        m = M(((*u, 0), (*v, 0), (*n, 0), (0, 0, 0, 1))).transposed(); m.translation = o
+        s.prism([(0, 0), (w, 0), (w, h), (0, h)], 'z', -.003, .002, bev=0, zone=back, hi=hi, xf=m)
+        q = h / k
+        for i in range(k):
+            y = i * q
+            s.prism([(y + q * .1, .002), (y + q * .98, depth), (y + q * .98, depth + .004), (y + q * .06, .007)], 'x', .004, w - .004, bev=0, zone=zone, hi=hi, xf=m)
+        for a, b in (((-.012, -.012), (w + .012, .004)), ((-.012, h - .004), (w + .012, h + .012)), ((-.012, 0), (.004, h)), ((w - .004, 0), (w + .012, h))):
+            s.prism([a, (b[0], a[1]), b, (a[0], b[1])], 'z', 0, depth + .008, bev=.003, zone=zone, hi=hi, xf=m)
+
+    def mirror_y(s, fn):
+        """Повторяет вызов fn для левой и правой стороны: fn(+1), fn(-1)."""
+        fn(1); fn(-1)
+
+
+def rrect(x0, y0, x1, y1, r, k=3):
+    P = []
+    for cx, cy, a in ((x1 - r, y0 + r, -90), (x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180)):
+        P += [(cx + r * math.cos(math.radians(a + 90 * i / k)), cy + r * math.sin(math.radians(a + 90 * i / k))) for i in range(k + 1)]
+    return P
+
+
+def circle(u, v, r, n=16, a0=0):
+    return [(u + r * math.cos(a0 + 2 * math.pi * i / n), v + r * math.sin(a0 + 2 * math.pi * i / n)) for i in range(n)]
+
+
+def _poly(pts, holes=()):
+    bm = bmesh.new()
+    if not holes:
+        bm.faces.new([bm.verts.new((*p, 0)) for p in pts]); return bm
+    loops = [list(pts)] + [circle(*h, n=14) if len(h) == 3 and not isinstance(h[0], (tuple, list)) else list(h) for h in holes]
+    vs, es, k = [], [], 0
+    for L in loops:
+        vs += [V(p) for p in L]; es += [(k + i, k + (i + 1) % len(L)) for i in range(len(L))]; k += len(L)
+    co, _, fs, *_ = delaunay_2d_cdt(vs, es, [], 1, 1e-6)
+
+    def inside(p, L):
+        c = False
+        for i in range(len(L)):
+            (x1, y1), (x2, y2) = L[i][:2], L[i - 1][:2]
+            if (y1 > p[1]) != (y2 > p[1]) and p[0] < (x2 - x1) * (p[1] - y1) / (y2 - y1) + x1: c = not c
+        return c
+    bv = [bm.verts.new((*c, 0)) for c in co]
+    for f in fs:
+        c = sum((co[i] for i in f), V((0, 0))) / len(f)
+        if inside(c, loops[0]) and not any(inside(c, h) for h in loops[1:]): bm.faces.new([bv[i] for i in f])
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    return bm
+
+
+def _bevel(bm, w, seg=1, ang=28):
+    if w <= 0: return
+    bm.normal_update()
+    e = [x for x in bm.edges if len(x.link_faces) == 2 and x.calc_face_angle(0) > math.radians(ang)]
+    if e: bmesh.ops.bevel(bm, geom=e, offset=w, segments=seg, profile=.6, affect='EDGES', clamp_overlap=True)
+
+
+def finish(coll='Model', hi=False):
+    """Собирает объекты Blender из всех деталей."""
+    col = bpy.data.collections.get(coll) or bpy.data.collections.new(coll)
+    if col.name not in bpy.context.scene.collection.children: bpy.context.scene.collection.children.link(col)
+    out = {}
+    for p in PARTS.values():
+        for suffix, bm in (('', p.lo),) + ((('_hi', p.hi),) if hi else ()):
+            if not bm.faces: continue
+            me = bpy.data.meshes.new(p.name + suffix); bm.transform(M.Translation(-p.pivot)); bm.to_mesh(me); bm.transform(M.Translation(p.pivot))
+            me.materials.append(bpy.data.materials.get(p.mat) or bpy.data.materials.new(p.mat))
+            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(38))
+            ob = bpy.data.objects.new(p.name + suffix, me); ob.location = p.pivot; col.objects.link(ob); out[p.name + suffix] = ob
+    for p in PARTS.values():
+        if p.parent and p.name in out and p.parent in out:
+            out[p.name].parent = out[p.parent]; out[p.name].matrix_parent_inverse = M.Translation(-PARTS[p.parent].pivot)
+    return out
+
+
+def tris(ob):
+    ob.data.calc_loop_triangles(); return len(ob.data.loop_triangles)
