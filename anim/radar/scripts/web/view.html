@@ -50,6 +50,6 @@ window.shot = async (f, sub, shutter = .5, mats4 = null) => {
   return [Math.round(tr), Math.round(performance.now() - T0)];
 };
 // все кадры подряд: пока предыдущий кадр уходит на диск, рисуется следующий
-window.run = async (list, st0, sub, frames) => { let up = Promise.resolve(); const T0 = performance.now(); let log = []; for (const f of list) { const t = await shot(f * st0, sub, st0 * .5, frames ? frames[f] : null), body = new Blob([res]); await up; up = fetch('/' + String(f).padStart(4, '0') + '.raw', { method: 'POST', body }); log.push(t[1]); } await up; return [list.length, Math.round(performance.now() - T0), log.slice(0, 5)]; };
+window.run = async (list, st0, sub, frames) => { let up = Promise.resolve(); const T0 = performance.now(); let log = []; for (const f of list) { const t = await shot(f * st0, sub, st0 * .5, frames ? frames[f] : null), body = res.slice(); await up; up = fetch('/' + String(f).padStart(4, '0') + '.raw', { method: 'POST', body }); log.push(t[1]); } await up; return [list.length, Math.round(performance.now() - T0), log.slice(0, 5)]; };
 window.ready = true;
 </script>
