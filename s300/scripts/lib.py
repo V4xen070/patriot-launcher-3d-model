@@ -26,6 +26,9 @@ class Part:
         lay = bm.faces.layers.int.get('zone') or bm.faces.layers.int.new('zone')
         if zone:
             for f in bm.faces: f[lay] = Z[zone]
+        if bm.faces and all(len(e.link_faces) == 2 for e in bm.edges):          # замкнутое тело: грани всегда наружу
+            bm.normal_update()
+            if bm.calc_volume(signed=True) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
         m = s.xf @ (xf or M.Identity(4))
         bm.transform(m)
         if m.determinant() < 0:
@@ -152,6 +155,11 @@ class Part:
             s.prism([(y + q * .1, .002), (y + q * .98, depth), (y + q * .98, depth + .004), (y + q * .06, .007)], 'x', .004, w - .004, bev=0, zone=zone, hi=hi, xf=m)
         for a, b in (((-.012, -.012), (w + .012, .004)), ((-.012, h - .004), (w + .012, h + .012)), ((-.012, 0), (.004, h)), ((w - .004, 0), (w + .012, h))):
             s.prism([a, (b[0], a[1]), b, (a[0], b[1])], 'z', 0, depth + .008, bev=.003, zone=zone, hi=hi, xf=m)
+
+    def text(s, txt, m, size, zone='white', t=.0012):
+        """Надпись: видна только в текстуре (подробная сетка). m: плоскость, u вправо, v вверх, центр надписи в нуле."""
+        c = bpy.data.curves.new('t', 'FONT'); c.body = txt; c.size = size; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.extrude = t; c.resolution_u = 4; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o)
+        dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new(); bm.from_mesh(o.evaluated_get(dg).to_mesh()); bpy.data.objects.remove(o); bpy.data.curves.remove(c); bmesh.ops.triangulate(bm, faces=bm.faces[:]); s._take(bm, zone, True, m)
 
     def mirror_y(s, fn):
         """Повторяет вызов fn для левой и правой стороны: fn(+1), fn(-1)."""

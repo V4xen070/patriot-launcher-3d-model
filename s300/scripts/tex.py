@@ -8,12 +8,12 @@ import lib, ps
 from lib import ZONES, Z
 A, RES, OUT = sys.argv[1], int(sys.argv[2]), sys.argv[3]; CAMO = 'camo' in sys.argv; T0 = time.time()
 log = lambda *a: print(A, *a, round(time.time() - T0), flush=True)
-GROUPS = {'cab': ['Cab', 'Hood', 'Bumper', 'Antenna'], 'f3s': ['F3S'], 'chassis': ['Frame', 'Deck', 'Deck_Gear', 'Jack_FL', 'Jack_FR', 'Jack_RL', 'Jack_RR'], 'boom': ['Boom', 'Lift_Cyl', 'Lift_Rod'], 'tube': ['Tube_1', 'Tube_1_Cap'], 'wheel': ['Wheel_00', 'Hub_00']}
+GROUPS = {'cab': ['Cab', 'Hood', 'Grille', 'Bumper', 'Antenna'], 'f3s': ['F3S', 'F3S_Gear'], 'chassis': ['Frame', 'Deck', 'Deck_Gear', 'Jack_FL', 'Jack_FR', 'Jack_RL', 'Jack_RR'], 'boom': ['Boom', 'Boom_Rig', 'Lift_Cyl', 'Lift_Rod'], 'tube': ['Tube_1', 'Tube_1_Cap'], 'wheel': ['Wheel_00', 'Hub_00']}
 # что стоит рядом и затеняет, кроме самого атласа
-OCC = {'cab': ['F3S', 'Frame', 'Deck'], 'f3s': ['Cab', 'Hood', 'Frame', 'Deck'], 'chassis': ['Cab', 'Hood', 'F3S', 'Bumper'], 'boom': [], 'tube': [], 'wheel': []}
+OCC = {'cab': ['F3S', 'F3S_Gear', 'Frame', 'Deck'], 'f3s': ['Cab', 'Hood', 'Frame', 'Deck'], 'chassis': ['Cab', 'Hood', 'F3S', 'F3S_Gear', 'Bumper'], 'boom': [], 'tube': [], 'wheel': []}
 g = lambda r, gg, b: tuple((c / 255 / 12.92 if c / 255 < .04045 else ((c / 255 + .055) / 1.055) ** 2.4) for c in (r, gg, b))
 # зона: цвет, шероховатость, металл, доля краски (на ней бывают сколы)
-MAT = {'paint': (g(78, 84, 58), .56, 0, 1), 'tubegrey': (g(80, 86, 60), .54, 0, 1), 'dark': (g(44, 46, 43), .60, 0, .8), 'rubber': (g(38, 37, 36), .84, 0, 0), 'steel': (g(112, 108, 102), .42, 1, 0), 'chrome': (g(205, 205, 208), .12, 1, 0), 'red': (g(142, 34, 26), .50, 0, 1), 'white': (g(205, 203, 194), .55, 0, 1), 'yellow': (g(196, 150, 30), .5, 0, 1), 'glass': (g(20, 26, 26), .06, 0, 0), 'lamp_w': (g(196, 200, 198), .10, 0, 0), 'lamp_a': (g(214, 104, 18), .16, 0, 0), 'lamp_r': (g(168, 22, 16), .16, 0, 0), 'canvas': (g(92, 88, 66), .9, 0, 0), 'brass': (g(150, 118, 62), .38, 1, 0), 'inner': (g(20, 21, 20), .85, 0, 0), 'cabin': (g(122, 130, 112), .65, 0, .3), 'seat': (g(46, 40, 34), .72, 0, 0)}
+MAT = {'paint': (g(84, 90, 54), .54, 0, 1), 'tubegrey': (g(168, 173, 168), .50, 0, 1), 'dark': (g(34, 35, 34), .46, 0, .8), 'rubber': (g(38, 37, 36), .84, 0, 0), 'steel': (g(112, 108, 102), .42, 1, 0), 'chrome': (g(205, 205, 208), .12, 1, 0), 'red': (g(168, 30, 22), .46, 0, 1), 'white': (g(205, 203, 194), .55, 0, 1), 'yellow': (g(196, 150, 30), .5, 0, 1), 'glass': (g(20, 26, 26), .06, 0, 0), 'lamp_w': (g(196, 200, 198), .10, 0, 0), 'lamp_a': (g(214, 104, 18), .16, 0, 0), 'lamp_r': (g(168, 22, 16), .16, 0, 0), 'canvas': (g(98, 100, 70), .88, 0, 0), 'brass': (g(150, 118, 62), .38, 1, 0), 'inner': (g(20, 21, 20), .85, 0, 0), 'cabin': (g(58, 128, 108), .55, 0, .3), 'seat': (g(122, 72, 42), .75, 0, 0), 'lamp_y': (g(226, 196, 92), .12, 1, 0)}
 
 
 def arrays(obs):
@@ -39,13 +39,13 @@ def cull(v, f, occ):
     """Убирает грани, из которых ни один луч не выходит наружу."""
     tr = BVHTree.FromPolygons(np.concatenate([v] + [a for a, _ in occ]).tolist(), np.concatenate([f] + [b + sum([len(v)] + [len(a) for a, _ in occ[:i]]) for i, (_, b) in enumerate(occ)]).tolist())
     p = v[f]; fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); ar = np.linalg.norm(fn, axis=1); fn /= np.maximum(ar, 1e-12)[:, None]; rng = np.random.default_rng(3); D = rng.normal(size=(40, 3)); D /= np.linalg.norm(D, axis=1)[:, None]
-    B = np.array([(1/3, 1/3, 1/3), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8), (.45, .45, .1), (.1, .45, .45), (.45, .1, .45)]); keep = np.zeros(len(f), bool)
+    B = np.array([(1/3, 1/3, 1/3), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8), (.45, .45, .1), (.1, .45, .45), (.45, .1, .45)]); K = 12; G = np.array([((i + .3) / K, (j + .3) / K, 1 - (i + j + .6) / K) for i in range(K) for j in range(K - i)]); keep = np.zeros(len(f), bool)
     for i in range(len(f)):
         if ar[i] < 1e-10: continue
-        n = fn[i]; d = D * np.sign(D @ n)[:, None] + n * .05; q = B @ p[i] + n * 8e-4
+        n = fn[i]; d = D * np.sign(D @ n)[:, None] + n * .05; q = (B if ar[i] < .012 else np.concatenate([B, G])) @ p[i] + n * 8e-4; m = len(q)
         for k in range(len(d) + 1):
             e = n if k == 0 else d[k - 1]
-            if any(tr.ray_cast(V(o), V(e))[0] is None for o in (q if k < 8 else q[k % 7:k % 7 + 1])): keep[i] = True; break
+            if any(tr.ray_cast(V(o), V(e))[0] is None for o in (q if k < 8 else q[(k * 5) % m:(k * 5) % m + 1])): keep[i] = True; break
     return keep
 
 
@@ -96,17 +96,18 @@ def shader():
         w = n.node('VectorMath', {0: P, 1: n.node('VectorMath', {0: n.node('TexNoise', {'Vector': P, 'Scale': .9, 'Detail': 2.}, out=1), 'Scale': 1.3}, operation='SCALE')}, operation='ADD'); c1 = n.noise(w, .55, 1.2, .4); c2 = n.noise(n.node('VectorMath', {0: w, 1: (17.3, 4.1, 9.7)}, operation='ADD'), .60, 1.2, .4); isg = n.node('Attribute', out=3, attribute_name='zc')
         cm = n.mix(n.ramp(c1, .553, .561), zc, g(152, 146, 116)); cm = n.mix(n.ramp(c2, .565, .573), cm, g(40, 42, 38)); base = n.mix(isg, zc, cm)
     v = n.add(1., n.add(n.mul(n.m('SUBTRACT', n1, .5), .34), n.mul(n.m('SUBTRACT', n2, .5), .20))); col = n.node('VectorMath', {0: base, 'Scale': v}, operation='SCALE')
-    col = n.mix(n.mul(pm, top, .20), col, (.17, .175, .115))                                                       # выгоревший верх
-    streak = n.mul(vert, n.ramp(st, .53, .74), n.ramp(n2, .35, .62), .42); col = n.mix(streak, col, (.030, .026, .018))
-    stl = n.mul(vert, pm, n.ramp(st, .47, .30), n.ramp(n1, .45, .65), .20); col = n.mix(stl, col, (.19, .175, .125))    # светлые потёки пыли
+    lt = lambda k: n.node('VectorMath', {0: base, 'Scale': k}, operation='SCALE'); G = A == 'tube'
+    col = n.mix(n.mul(pm, top, .45), col, n.mix(.16, lt(1.35), (.30, .30, .26)))                                                       # выгоревший верх
+    streak = n.mul(vert, n.ramp(st, .53, .74), n.ramp(n2, .35, .62), .26 if G else .40); col = n.mix(streak, col, (.030, .026, .018))
+    stl = n.mul(vert, pm, n.ramp(st, .47, .30), n.ramp(n1, .45, .65), .20); col = n.mix(stl, col, n.mix(.5, lt(1.3), (.23, .21, .16)))    # светлые потёки пыли
     # сколы: сначала светлая потёртость, потом голый металл с ржавчиной
     ch = n.add(n.mul(n3, .62), n.mul(n2, .55)); scuff = n.mul(pm, edge, n.ramp(ch, .50, .64), .55); chip = n.mul(pm, n.ramp(n.mul(edge, ch), .47, .53)); spot = n.mul(pm, n.ramp(n3, .735, .765), n.ramp(n2, .54, .66), .8); chip = n.m('MAXIMUM', chip, spot)
-    col = n.mix(scuff, col, (.20, .205, .145)); col = n.mix(chip, col, n.mix(n2, (.115, .062, .032), (.12, .115, .108)))
+    col = n.mix(scuff, col, n.mix(.25, lt(1.7), (.36, .35, .30))); col = n.mix(chip, col, n.mix(n2, (.115, .062, .032), (.12, .115, .108)))
     cav = n.mul(n.m('SUBTRACT', 1., n.ramp(aos, .35, .95)), n.ramp(n2, .25, .55, .45, .85)); col = n.mix(cav, col, (.045, .036, .024))
     # дорожная пыль: снизу, на горизонтальных поверхностях и в углах
-    if wheel: dust = n.m('MAXIMUM', n.mul(n.ramp(rad, .42, .74), n.ramp(n2, .30, .70), .62), n.mul(n.m('SUBTRACT', 1., n.ramp(aos, .3, .9)), .55))
+    if wheel: dust = n.m('MAXIMUM', n.mul(n.ramp(rad, .42, .74), n.ramp(n2, .34, .74), .46), n.mul(n.m('SUBTRACT', 1., n.ramp(aos, .3, .9)), .55))
     else:
-        low = n.mul(n.ramp(z, 1.75, .45), n.ramp(n.add(n2, n.mul(n1, .4)), .50, .95), .70); up = n.mul(top, n.ramp(n1, .38, .68), .30); cor = n.mul(top, n.m('SUBTRACT', 1., n.ramp(ao, .35, .85)), .45); dust = n.m('MAXIMUM', low if A not in ('tube', 'boom') else n.mul(n.ramp(n2, .5, .8), .16), n.m('MAXIMUM', up, cor))
+        low = n.mul(n.ramp(z, 1.75, .45), n.ramp(n.add(n2, n.mul(n1, .4)), .52, 1.0), .42); up = n.mul(top, n.ramp(n1, .38, .68), .30); cor = n.mul(top, n.m('SUBTRACT', 1., n.ramp(ao, .35, .85)), .45); dust = n.m('MAXIMUM', low if A not in ('tube', 'boom') else n.mul(n.ramp(n2, .5, .8), .16), n.m('MAXIMUM', up, cor))
     keep = n.node('Attribute', out=2, attribute_name='zk'); dust = n.mul(dust, keep); col = n.mix(dust, col, n.mix(n2, (.155, .125, .083), (.245, .205, .145)))
     col = n.node('VectorMath', {0: col, 'Scale': n.ramp(ao, 0., 1., .52, 1.)}, operation='SCALE')
     rg = n.add(zr, n.mul(n.m('SUBTRACT', n2, .5), .22)); rg = n.add(rg, n.mul(n.m('SUBTRACT', n3, .5), .10)); rg = n.add(rg, n.mul(streak, .25)); rg = n.add(n.mul(rg, n.m('SUBTRACT', 1., dust)), n.mul(dust, .93)); rg = n.m('SUBTRACT', rg, n.mul(scuff, .10), clamp=True)
@@ -122,7 +123,7 @@ def shader():
 
 def paintattrs(ob):
     me = ob.data; z = np.empty(len(me.polygons), 'i4'); me.attributes['zone'].data.foreach_get('value', z)
-    c = np.array([[*MAT[k][0], 1. if k in ('paint', 'tubegrey') else 0.] for k in ZONES], 'f4'); p = np.array([[*MAT[k][1:], 1.] for k in ZONES], 'f4'); kp = np.array([[0. if k in ('cabin', 'seat', 'inner', 'glass') else .35 if k.startswith('lamp') or k == 'chrome' else 1.] * 3 + [1.] for k in ZONES], 'f4')
+    c = np.array([[*MAT[k][0], 1. if k in ('paint', 'tubegrey') else 0.] for k in ZONES], 'f4'); p = np.array([[*MAT[k][1:], 1.] for k in ZONES], 'f4'); kp = np.array([[0. if k in ('cabin', 'seat', 'inner', 'glass') else .35 if k.startswith('lamp') or k in ('chrome', 'white') else 1.] * 3 + [1.] for k in ZONES], 'f4')
     for nm, a in (('zc', c), ('zp', p), ('zk', kp)): me.attributes.new(nm, 'FLOAT_COLOR', 'FACE').data.foreach_set('color', a[z].ravel())
 
 

@@ -34,7 +34,7 @@ def pose(o, deployed, deg=None):
     base = PV + maz.LB; tip = T @ launcher.CYL_BOOM; d0 = (launcher.CYL_BOOM - maz.LB).normalized(); d = (tip - base).normalized(); Q = d0.rotation_difference(d).to_matrix().to_4x4()
     for n, x in o.items():
         r = n.replace('_hi', '')
-        if r == 'Boom': x.matrix_world = T
+        if r == 'Boom' or n == 'Boom_Rig_hi': x.matrix_world = T
         elif n.endswith('_hi') and r.startswith('Tube'): x.matrix_world = T @ M.Translation(PARTS[r].pivot)
         elif r == 'Lift_Cyl': x.matrix_world = M.Translation(base) @ Q
         elif r == 'Lift_Rod': x.matrix_world = M.Translation(tip) @ Q

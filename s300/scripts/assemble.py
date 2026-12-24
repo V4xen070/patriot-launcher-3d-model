@@ -19,6 +19,11 @@ def glass():
     m = bpy.data.materials.new('M_glass'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.03, .055, .05, 1); b.inputs['Roughness'].default_value = .04; b.inputs['Alpha'].default_value = .38; m.surface_render_method = 'BLENDED'; return m
 
 
+def lens():
+    """Стекло фар: почти прозрачное, рифление даёт блики."""
+    m = glass(); m.name = 'M_lens'; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.85, .9, .9, 1); b.inputs['Alpha'].default_value = .16; b.inputs['Roughness'].default_value = .06; return m
+
+
 def mesh(name, v, f, n, uv, mat):
     me = bpy.data.meshes.new(name); u, i = np.unique(f, return_inverse=True); me.from_pydata(v[u].tolist(), [], i.reshape(-1, 3).tolist()); me.polygons.foreach_set('use_smooth', [True] * len(f))
     me.uv_layers.new(name='UVMap').data.foreach_set('uv', uv.ravel().astype('f4')); me.normals_split_custom_set(n.reshape(-1, 3).tolist()); me.materials.append(mat); return me
@@ -33,11 +38,11 @@ def build(d, camo=False):
         for i, nm in enumerate(z['names']):
             nm = str(nm); k = o == i
             if a == 'tube': continue
-            off = np.array(lib.PARTS[nm].pivot if a != 'wheel' else (0, 0, 0)); T = M.Translation(maz.PV) if nm == 'Boom' else None
-            vv = v - np.array(maz.PV) if nm == 'Boom' else v
+            off = np.array(lib.PARTS[nm].pivot if a != 'wheel' else (0, 0, 0)); bm = nm in ('Boom', 'Boom_Rig')
+            vv = v - np.array(maz.PV) if bm else v
             if nm.startswith('Lift_'):                                      # эти детали запекались уже повёрнутыми: возврат в свои оси
                 w = LIFT[nm].inverted(); w = np.array(w); vv = v @ w[:3, :3].T + w[:3, 3]; put(nm, mesh(nm, vv, f[k], n[k] @ w[:3, :3].T, uv[k], mats[a])); continue
-            put(nm, mesh(nm, vv - (off if nm != 'Boom' else 0), f[k], n[k], uv[k], mats[a]))
+            put(nm, mesh(nm, vv - (0 if bm else off), f[k], n[k], uv[k], mats[a]))
     if 'tube' in D:                                                         # четыре трубы делят одну развёртку
         z = D['tube']; keep, uv = z['keep'], z['uv'].reshape(-1, 3, 2); nt = None
         for t in range(1, 5):
@@ -46,7 +51,8 @@ def build(d, camo=False):
                 me = src[nm].evaluated_get(dg).to_mesh(); me.calc_loop_triangles(); q = len(me.loop_triangles); v = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', v); f = np.empty(q * 3, 'i4'); me.loop_triangles.foreach_get('vertices', f); l = np.empty(q * 3, 'i4'); me.loop_triangles.foreach_get('loops', l); cn = np.empty(len(me.loops) * 3, 'f4'); me.corner_normals.foreach_get('vector', cn)
                 kk = keep[c:c + q]; j = int(keep[:c].sum()); put(nm, mesh(nm, v.reshape(-1, 3), f.reshape(-1, 3)[kk], cn.reshape(-1, 3)[l].reshape(-1, 3, 3)[kk], uv[j:j + int(kk.sum())], mats['tube'])); c += q
     for nm, me in new.items(): src[nm].modifiers.clear(); src[nm].data = me
-    gl = src['Cab_Glass']; gl.data.materials.clear(); gl.data.materials.append(gm); ps.assemble(src); return src
+    for k, m in (('Cab_Glass', gm), ('Lamp_Glass', lens())): src[k].data.materials.clear(); src[k].data.materials.append(m)
+    ps.assemble(src); return src
 
 
 def lift_mats():
