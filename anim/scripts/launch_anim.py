@@ -2,7 +2,7 @@
 Одни и те же траектории идут в ролик, в .blend и в GLB."""
 import math, numpy as np
 from common import *
-from smoke_sim import AX, UP, CANS, REAR_X, can_point, WIND, ground_hit
+from smoke_sim import AX, UP, CANS, BLOCKS, REAR_X, can_point, WIND, ground_hit
 
 HZ = 480; G = 9.81; MISSILE = 'Missile_PAC3' if PAC3 else 'Missile_PAC2'
 LX, LY, LZ = -AX, np.cross(UP, -AX), UP; CANR = np.column_stack((LX, LY, LZ))        # оси контейнера в мире

@@ -6,7 +6,7 @@ import launch_anim as LA
 from smoke_sim import curl_noise, WIND
 from PIL import Image, ImageDraw, ImageFont
 
-T_HIT = 3.0; EL0 = math.radians(35.5); ST = 5       # во сколько раз огрубляется сетка пуска
+T_HIT = 2.4 if PAC3 else 3.0; CAN = 31 if PAC3 else 1; EL0 = math.radians(35.5); ST = 5       # во сколько раз огрубляется сетка пуска
 sm_ = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
 _s = np.arange(0, 4000, .25); _ph = EL0 + math.radians(13) * sm_((_s - 40) / 130) - math.radians(20) * sm_((_s - 190) / 190); _p = np.zeros((len(_s), 3)); _p[1:, 1] = -np.cumsum(np.cos(_ph[:-1]) * .25); _p[1:, 2] = np.cumsum(np.sin(_ph[:-1]) * .25)
 def path(can, s):
@@ -27,7 +27,7 @@ def splat(a, P, R, W, lo, dx):
 
 
 class Flight(Vol):
-    def __init__(v, sim, can=1, night=False):
+    def __init__(v, sim, can=CAN, night=False):
         super().__init__(sim, can, night); m = v.meta; v.sm0 = m; dx = m['dx'] * ST; n0 = [a // ST for a in m['n']]; pad = (8, 296, 250); v.off = pad[:2]; v.n0 = n0
         v.lo = np.array((m['lo'][0] - pad[0] * dx, m['lo'][1] - pad[1] * dx, 0), F); v.dx = dx; v.meta = dict(m, n=[n0[0] + 2 * pad[0], n0[1] + pad[1], n0[2] + pad[2]], lo=v.lo.tolist(), dx=dx, frames=420); v.cn = curl_noise(64, 9)
         v.ax = [np.clip((np.minimum(np.arange(n) + .5, n - np.arange(n) - .5) if i < 2 else n - np.arange(n) - .5) / 3, 0, 1).astype(F) for i, n in enumerate(v.meta['n'])]
@@ -74,7 +74,7 @@ def overlay(s, im, t, can):
 
 
 if __name__ == '__main__':
-    sim, cams, W, fr = sys.argv[1], sys.argv[2].split(','), int(sys.argv[3]), [int(a) for a in sys.argv[4].split(':')]; V = Flight(sim); ob = objects(1); S = [Shot(V, c, W, ob) for c in cams]
+    sim, cams, W, fr = sys.argv[1], sys.argv[2].split(','), int(sys.argv[3]), [int(a) for a in sys.argv[4].split(':')]; V = Flight(sim); ob = objects(CAN); S = [Shot(V, c, W, ob) for c in cams]
     for f in range(*fr):
         t = f / FPS; t0 = time.time()
         for s in S:
@@ -83,5 +83,5 @@ if __name__ == '__main__':
             if os.environ.get('QUEUE'):      # несколько процессов разбирают одни и те же кадры
                 try: os.close(os.open(os.path.join(out, f'.{f:04d}.{os.environ["QUEUE"]}'), os.O_CREAT | os.O_EXCL))
                 except FileExistsError: continue
-            im = overlay(s, grade(s.frame(f, t), exposure=.4), t, 1); cv2.imwrite(p, (im[..., ::-1] * 255 + np.random.default_rng(f).random(im.shape)).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 2])
+            im = overlay(s, grade(s.frame(f, t), exposure=.4), t, CAN); cv2.imwrite(p, (im[..., ::-1] * 255 + np.random.default_rng(f).random(im.shape)).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 2])
         print(f, f'{time.time() - t0:.1f}', flush=True)
