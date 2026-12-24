@@ -4,7 +4,7 @@ from common_radar import *
 from scene import CAMS, TO_SUN, SUN_E
 CAMS.update({
     'rturntop': dict(loc=(-54, -62, 46), tgt=(-15, -12.5, 0), lens=46, shift=0),         # поворот направо сверху
-    'rdeploy': dict(loc=(17.6, -13.4, 2.2), tgt=(.3, -.1, 3.1), lens=32, shift=0),       # развёртывание, спереди слева
+    'rdeploy': dict(loc=(17.6, -13.4, 2.2), tgt=(-.37, -.97, 2.33), lens=40, shift=0),   # развёртывание, спереди слева
     'rface': dict(loc=(7.6, -8.6, 4.3), tgt=(.25, 1.6, 4.1), lens=38, shift=0),          # антенна крупно, видно ячейки
     'rrear': dict(loc=(15.5, 17.6, 3.4), tgt=(.2, 3.2, 3.0), lens=35, shift=0),          # сворачивание, сзади слева
     'raz': dict(loc=(15.5, -14.0, 6.6), tgt=(.2, .2, 2.8), lens=34, shift=0),            # поворот кунга
