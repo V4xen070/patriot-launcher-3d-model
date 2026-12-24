@@ -27,9 +27,17 @@ def wavs():
         sf.write(os.path.join(WV, n + '.wav'), y.astype(np.float32), X.SR, subtype='PCM_16'); print(n, round(len(y) / X.SR, 2), 'с')
 
 
+def board(n):
+    """Раскадровка: 16 кадров с равным шагом. Время и номер кадра те же, что в timeline.json."""
+    from PIL import Image, ImageDraw, ImageFont
+    F = sorted(glob.glob(D(n) + '/*.png')); w, h, g = 640, 360, 8; S = Image.new('RGB', (4 * (w + g) + g, 4 * (h + g) + g), (16, 18, 20)); d = ImageDraw.Draw(S); q = subprocess.run(['fc-match', '-f', '%{file}', 'DejaVu Sans:bold'], capture_output=True, text=True).stdout; T = ImageFont.truetype(q, 22)
+    for k in range(16): i = round(k * (len(F) - 1) / 15); c = P[n][3] + i * 30 // fps(n); x, y = g + k % 4 * (w + g), g + k // 4 * (h + g); S.paste(Image.open(F[i]).convert('RGB').resize((w, h), Image.LANCZOS), (x, y)); t = f'{c / 30:.2f} с   кадр {c}'; d.rectangle((x, y, x + d.textlength(t, T) + 16, y + 32), (0, 0, 0)); d.text((x + 8, y + 3), t, (255, 255, 255), T)
+    S.save(os.path.join(OUT, 'storyboards', P[n][0] + '.jpg'), quality=88)
+
+
 def clips(names):
     common.ANIM = OUT
-    for n in names: sys.argv = ['make_clip.py', P[n][0], D(n), sorted(glob.glob(D(n) + '/*.png'))[0], '0', os.path.join(WV, n + '.wav'), str(fps(n))]; runpy.run_path(os.path.join(SC, 'make_clip.py'), run_name='__main__')
+    for n in names: sys.argv = ['make_clip.py', P[n][0], D(n), sorted(glob.glob(D(n) + '/*.png'))[0], '0', os.path.join(WV, n + '.wav'), str(fps(n))]; runpy.run_path(os.path.join(SC, 'make_clip.py'), run_name='__main__'); board(n)
 
 
 def reel():
@@ -37,4 +45,4 @@ def reel():
     j = os.path.join(RC, 'reel.json'); json.dump(dict(title=['AN/MPQ-53', 'радар Patriot: анимации для Roblox'], title_s=2.6, back=os.path.join(D('deploy'), back), crf='20', shots=S), open(j, 'w'), ensure_ascii=False); subprocess.run([sys.executable, os.path.join(SC, 'make_reel.py'), j, os.path.join(OUT, 'video', 'presentation_MPQ53.mp4')], check=True)
 
 
-if __name__ == '__main__': dict(wav=wavs, reel=reel, clips=lambda: clips(sys.argv[2:] or P))[sys.argv[1]]()
+if __name__ == '__main__': dict(wav=wavs, reel=reel, boards=lambda: [board(n) for n in sys.argv[2:]], clips=lambda: clips(sys.argv[2:] or P))[sys.argv[1]]()
