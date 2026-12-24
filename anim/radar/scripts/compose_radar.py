@@ -25,7 +25,7 @@ def day(src, cam, W, out, clip='', want=0):
       for f in F:
         n = os.path.basename(f)[:-4]; p = os.path.join(out, n + '.png')
         q = np.fromfile(f, np.uint16).reshape(H, W, 4)[::-1].astype(np.float32); B = P if L is None else warp(P, cam, W, L[int(n)]); im = q[..., :3] / 8191 + B * (1 - q[..., 3:] / 65535); im = grade(im, exposure=.4)
-        cv2.imwrite(p, (im[..., ::-1] * 255 + np.random.default_rng(int(float(n))).random(im.shape)).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 2]); os.remove(f)
+        t = f[:-4] + '.png'; cv2.imwrite(t, (im[..., ::-1] * 255 + np.random.default_rng(int(float(n))).random(im.shape)).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 2]); os.replace(t, p); os.remove(f)      # готовый кадр появляется сразу целиком
 
 
 def night(cam, W, out):

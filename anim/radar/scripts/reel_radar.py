@@ -2,7 +2,7 @@
 import glob, json, runpy, subprocess
 from common_radar import *
 import common
-FR, WV = os.path.join(RC, 'frames'), os.path.join(RC, 'wav'); W = int(os.environ.get('W', 1920)); SC = os.path.join(HERE, '..', '..', 'scripts'); D = lambda n: os.path.join(FR, f'{n}_{W}')
+FR, WV = os.path.join(RC, 'frames'), os.path.join(RC, 'wav'); W = int(os.environ.get('W', 1920)); SC = os.path.join(HERE, '..', '..', 'scripts'); OUT = os.path.realpath(os.environ.get('OUT', OUTR)); D = lambda n: os.path.join(FR, f'{n}_{W}')
 fps = lambda n: 30 if n.startswith('lights') else 60
 # план: файл ролика, клип звука, вид, с какого кадра клипа начинается, заголовок, подпись
 P = {'turn_left': ('drive_turn_left_follow', 'drive_turn_left', 'near', 0, 'Поворот с прицепом', 'прицеп идёт по своей дуге, передние колёса рулят'),
@@ -28,13 +28,13 @@ def wavs():
 
 
 def clips(names):
-    common.ANIM = os.path.realpath(OUTR)
+    common.ANIM = OUT
     for n in names: sys.argv = ['make_clip.py', P[n][0], D(n), sorted(glob.glob(D(n) + '/*.png'))[0], '0', os.path.join(WV, n + '.wav'), str(fps(n))]; runpy.run_path(os.path.join(SC, 'make_clip.py'), run_name='__main__')
 
 
 def reel():
     S = [dict(frames=D(n), fps=fps(n), wav=os.path.join(WV, n + '.wav'), text=P[n][4], sub=P[n][5], hold=3.4) for n in ORDER]; back = sorted(os.listdir(D('deploy')))[-1]
-    j = os.path.join(RC, 'reel.json'); json.dump(dict(title=['AN/MPQ-53', 'радар Patriot: анимации для Roblox'], title_s=2.6, back=os.path.join(D('deploy'), back), crf='20', shots=S), open(j, 'w'), ensure_ascii=False); subprocess.run([sys.executable, os.path.join(SC, 'make_reel.py'), j, os.path.join(OUTR, 'video', 'presentation_MPQ53.mp4')], check=True)
+    j = os.path.join(RC, 'reel.json'); json.dump(dict(title=['AN/MPQ-53', 'радар Patriot: анимации для Roblox'], title_s=2.6, back=os.path.join(D('deploy'), back), crf='20', shots=S), open(j, 'w'), ensure_ascii=False); subprocess.run([sys.executable, os.path.join(SC, 'make_reel.py'), j, os.path.join(OUT, 'video', 'presentation_MPQ53.mp4')], check=True)
 
 
 if __name__ == '__main__': dict(wav=wavs, reel=reel, clips=lambda: clips(sys.argv[2:] or P))[sys.argv[1]]()
