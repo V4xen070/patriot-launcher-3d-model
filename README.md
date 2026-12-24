@@ -1,13 +1,13 @@
-# Patriot launcher 3D model: PAC-2 and PAC-3 CRI (MIM-104 / HEMTT tractor + trailer)
+# Patriot 3D models: PAC-2 and PAC-3 CRI launchers, AN/MPQ-53 radar (MIM-104 / HEMTT tractor + trailer)
 
-Статичная декоративная 3D-модель тягача с прицепом-пусковой установкой, PBR-текстуры до 4K.
-Static decorative game asset with PBR textures: GLB, USDZ, Blender. Outer shell only: no weapon internals, no functional simulation, not prepared for 3D printing.
+Статичные декоративные 3D-модели: тягач с прицепом-пусковой установкой и тот же тягач с радаром. PBR-текстуры до 4K.
+Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell only: no weapon internals, no functional simulation, not prepared for 3D printing.
 
-Два варианта на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К обоим готовы анимации, см. ниже.
+Две пусковые на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К обеим готовы анимации, см. ниже. Третья машина: **радар AN/MPQ-53** с тем же тягачом.
 
-| PAC-2 | PAC-3 CRI |
-|---|---|
-| ![PAC-2](renders/01_hero_deployed.jpg) | ![PAC-3 CRI](renders/pac3_01_hero.jpg) |
+| PAC-2 | PAC-3 CRI | Радар AN/MPQ-53 |
+|---|---|---|
+| ![PAC-2](renders/01_hero_deployed.jpg) | ![PAC-3 CRI](renders/pac3_01_hero.jpg) | ![AN/MPQ-53](renders/radar_01_hero.jpg) |
 
 ## Файлы PAC-2 / Files
 
@@ -109,6 +109,72 @@ Static decorative game asset with PBR textures: GLB, USDZ, Blender. Outer shell 
 - Все четыре блока являются копиями одного меша, поэтому номера и бирки на них одинаковые.
 - Мелкий текст, который не читается на фото, нарисован как неразборчивые строки.
 
+## Радар AN/MPQ-53
+
+![Radar antenna](renders/radar_04_cells.jpg)
+
+Полуприцеп с радаром, сцепленный с нашим тягачом HEMTT: одна машина, расцеплять не нужно. Круг антенны набран из мелких ячеек. Они сделаны рельефом и цветом в отдельной текстуре, поэтому видны и вблизи, и с игровой камеры.
+
+| Файл | Что это | Размер |
+|---|---|---|
+| `models/Radar_MPQ53_deployed_2K.glb` | боевое положение, с тягачом, текстуры 2K. **Начинайте с него** | 51 МБ |
+| `models/Radar_MPQ53_deployed_4K.glb` | боевое положение, с тягачом, текстуры 4K | 86 МБ |
+| `models/Radar_MPQ53_travel_2K.glb` | походное положение, с тягачом, текстуры 2K | 51 МБ |
+| `models/Radar_MPQ53.blend` | Blender 5.3, обе позы (сцены `Deployed` и `Travel`), с тягачом, текстуры внутри файла | 91 МБ |
+| `models/Radar_MPQ53_iPad.usdz` | просмотр на iPad / iPhone | 35 МБ |
+| `models/Radar_MPQ53_trailer_only_deployed_2K.glb` | только прицеп с радаром, без тягача | 40 МБ |
+| `textures/radar_*`, `textures/decals_radar_Color.png` | карты радара 4K, карты тягача и колёс общие с PAC-2 | 73 МБ |
+| `textures/roblox/` | цветовые карты радара, тягача и колёс, где затенение щелей уже внесено в цвет: у `SurfaceAppearance` нет отдельного канала для него | 29 МБ |
+| `renders/radar_*.jpg` | 10 рендеров | |
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/Radar_MPQ53_deployed_2K.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/Radar_MPQ53_deployed_4K.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/Radar_MPQ53_travel_2K.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/Radar_MPQ53.blend
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/Radar_MPQ53_iPad.usdz
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/Radar_MPQ53_trailer_only_deployed_2K.glb
+
+В файлах 2K карты цвета и рельефа ячеек (`radar_array`) оставлены в 4K, иначе ячейки сливаются.
+
+**Что двигается.** Подвижные части лежат отдельными мешами под пустышками, их точки вращения уже стоят на осях:
+
+| Узел | Что двигает |
+|---|---|
+| `MPQ53_Root` | вся машина, внутри `Tractor_Root` и `Radar_Root` |
+| `Radar_Azimuth` | поворот кунга вместе с антенной вокруг вертикальной оси |
+| `Radar_Elevation` | подъём антенны из походного положения в боевое |
+| `Radar_Outrigger_FL`, `_FR`, `_RL`, `_RR` | четыре опоры из деталей `RadarOut_*` |
+| `Radar_Trailer_Stoplights`, `Radar_Trailer_Markers` | стоп-сигналы и габариты отдельно от корпуса, чтобы их можно было зажигать |
+| `Radar_Mast` | мачта с двумя тарелками. На рендерах она стоит вертикально в обеих позах, можно удалить |
+
+**Если тягач уже в Roblox**, заново загружать его не нужно. Отличается один меш, `Tractor_3`: седло поднято на 8 см, потому что прицеп радара стоит выше пусковой.
+
+Что известно не до конца:
+
+- Вид и пропорции сняты с рендеров, которые дал владелец репозитория. По открытым фото настоящего радара проверены общая форма и надписи.
+- Мачта с двумя тарелками есть на этих рендерах, а на найденных фото настоящего радара её нет.
+- Надписи на рендерах псевдояпонские, здесь они заменены английскими. Мелкий текст табличек не читается и нарисован условно, номерной знак тоже условный.
+- Колёса прицепа взяты от пусковой установки: рисунок протектора немного другой, чем на рендерах.
+
+## Анимации радара / Radar animations
+
+![Radar](anim/radar/stills/radar_day_1080.jpg)
+
+Всё лежит в папке `anim/radar/`. Начинайте с общего ролика: [`presentation_MPQ53.mp4`](anim/radar/video/presentation_MPQ53.mp4), 1 мин 24 с, со звуком и подписями. Радар и тягач во всех клипах сцеплены.
+
+| Папка или файл | Что это |
+|---|---|
+| `anim/radar/glb/` | движение для игры, одна анимация на файл: езда, повороты, торможение со стоп-сигналами, развёртывание, сворачивание, поворот кунга с антенной, слежение за целью |
+| `anim/radar/sounds/` | звуки к клипам, OGG |
+| `anim/radar/video/`, `anim/radar/storyboards/` | ролики и раскадровки |
+| `anim/radar/Radar_Anim.blend` | риг и все движения для Blender 5.3 |
+| `anim/radar/TIMELINE.md`, `anim/radar/timeline.json` | время событий, скорости, точки вращения, когда включать огни |
+| `anim/radar/REPORT.md` | что подтверждено видео, что допущение, проверки |
+
+Файлы `glb/` без текстур: имена деталей и материалов те же, что в `models/Radar_MPQ53_*.glb`. В Roblox Studio файлы **ещё не проверялись**.
+
 ## Тягач отдельно
 
 ![Tractor](renders/09_tractor.jpg)
@@ -118,7 +184,7 @@ Static decorative game asset with PBR textures: GLB, USDZ, Blender. Outer shell 
 ## Технические данные / Specs
 
 - Метры, 1 единица = 1 м. Длина 17,7 м. В GLB ось Y вверх, в Blender ось Z вверх.
-- PAC-2: около 510 тыс. треугольников в сцене с учётом копий, 44 уникальных меша. PAC-3 CRI: около 544 тыс., тоже 44 меша. **Не больше 19 461 треугольника на меш.**
+- PAC-2: около 510 тыс. треугольников в сцене с учётом копий, 44 уникальных меша. PAC-3 CRI: около 544 тыс., тоже 44 меша. Радар с тягачом: около 537 тыс., 52 меша, длина 18 м. **Не больше 19 461 треугольника на меш.**
 - Один материал на меш, у всех мешей есть UV.
 - Блоки, колёса, ступицы и опоры повторяются: это копии одного меша. Переиспользуйте их, не дублируйте геометрию.
 
@@ -133,6 +199,14 @@ Static decorative game asset with PBR textures: GLB, USDZ, Blender. Outer shell 
 | `M_canister_pac3` (PAC-3) | `Canister_PAC3` ×4, `Launcher_PAC3` | `canister_pac3_*` 4K |
 | `M_wheel` | `Wheel` ×14, `Hub_*` | `wheel_*` 2K |
 | `M_outrig` | `Out_*` (по 4 копии) | `outrig_*` 2K |
+| `M_radar_trl_a` | `Radar_Trailer_1`, `Radar_Trailer_2` | `radar_trl_a_*` 4K |
+| `M_radar_trl_b` | `Radar_Trailer_Rear_*`, `Radar_Trailer_Stoplights`, `_Markers`, `_Reflectors` | `radar_trl_b_*` 4K |
+| `M_radar_shl_a` | `Shelter_1`, `Shelter_2` | `radar_shl_a_*` 4K |
+| `M_radar_shl_b` | `Shelter_Rear_1`, `Shelter_Rear_2` | `radar_shl_b_*` 4K |
+| `M_radar_antenna` | `Antenna_1`, `Antenna_2` | `radar_antenna_*` 4K |
+| `M_radar_array` | `Antenna_Array` | `radar_array_*` 4K |
+| `M_radar_parts` | `Radar_Mast`, `Lift_*`, `RadarOut_*` (по 4 копии) | `radar_parts_*` 4K |
+| `M_decals_radar` | `Shelter_Decals`, `Radar_Trailer_Decals` | `decals_radar_Color.png`, с альфа-каналом |
 | `M_decals` | `*_Decals` | `decals_Color.png`, с альфа-каналом |
 | `M_grating` | `Tractor_Mesh`, `Trailer_Mesh` | `grating_Color.png`, с альфа-каналом |
 | `M_glass`, `M_lamp_*` | `Cab_Glass`, `*_Lamps*` | без текстур, только цвет и прозрачность |
@@ -141,7 +215,7 @@ Static decorative game asset with PBR textures: GLB, USDZ, Blender. Outer shell 
 
 В самой Roblox Studio модель **ещё не проверялась**.
 
-1. Импортировать `models/Patriot_deployed_2K.glb` или `models/Patriot_PAC3_CRI_deployed_2K.glb` через **Import 3D**. Не объединять меши (Merge Meshes выключен): иначе будет превышен лимит 20 000 треугольников на меш.
+1. Импортировать `models/Patriot_deployed_2K.glb`, `models/Patriot_PAC3_CRI_deployed_2K.glb` или `models/Radar_MPQ53_deployed_2K.glb` через **Import 3D**. Не объединять меши (Merge Meshes выключен): иначе будет превышен лимит 20 000 треугольников на меш.
 2. Масштаб: при импорте выбрать метры (Scale Unit). При 1 stud ≈ 0,28 м длина машины около 63 studs.
 3. Если текстуры не подхватились, добавить `SurfaceAppearance` и назначить карты из `textures/` по таблице выше.
 4. Для `*_Decals` и `*_Mesh` поставить `SurfaceAppearance.AlphaMode = Transparency`. Для `Cab_Glass` задать `Transparency` ≈ 0,8.
@@ -155,3 +229,4 @@ Static decorative game asset with PBR textures: GLB, USDZ, Blender. Outer shell 
 - 8 вырожденных треугольников на всю модель, на вид не влияют.
 - Рисунок ячеек в фарах упрощён, передние колёса стоят прямо.
 - USDZ не проверялся на настоящем iPad.
+- У радара в 4K-файлах карты Roughness, Metalness и AO уменьшены до 2K, чтобы файл прошёл по лимиту GitHub 100 МБ. Полные карты лежат в `textures/`.
