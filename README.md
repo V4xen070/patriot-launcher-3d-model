@@ -3,7 +3,7 @@
 Статичная декоративная 3D-модель тягача с прицепом-пусковой установкой, PBR-текстуры до 4K.
 Static decorative game asset with PBR textures: GLB, USDZ, Blender. Outer shell only: no weapon internals, no functional simulation, not prepared for 3D printing.
 
-Два варианта на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К PAC-2 готовы анимации, см. ниже.
+Два варианта на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К обоим готовы анимации, см. ниже.
 
 | PAC-2 | PAC-3 CRI |
 |---|---|
@@ -76,6 +76,20 @@ Static decorative game asset with PBR textures: GLB, USDZ, Blender. Outer shell 
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/Patriot_PAC3_CRI_travel_2K.glb
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/Patriot_PAC3_CRI.blend
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/models/Patriot_PAC3_CRI_iPad.usdz
+
+### Анимации PAC-3 / Animations
+
+Лежат в `anim/pac3/`, устроены так же, как у PAC-2. Начинайте с ролика [`anim/pac3/video/presentation_PAC3.mp4`](anim/pac3/video/presentation_PAC3.mp4).
+
+| Папка или файл | Что это |
+|---|---|
+| `anim/pac3/glb/` | те же движения машины; `launch_11…launch_44`: пуск из каждой из 16 труб, `launch_pair` это две ракеты подряд |
+| `anim/pac3/roblox/` | ракета PAC-3, вскрытый блок, крышки, колодка, камни; числа следа ракеты. Спрайты дыма общие, в `anim/roblox/` |
+| `anim/pac3/sounds/` | звук пуска PAC-3. Звуки движения общие, в `anim/sounds/` |
+| `anim/pac3/video/`, `anim/pac3/storyboards/` | ролики и раскадровки |
+| `anim/pac3/Patriot_Anim.blend`, `Tractor_Anim.blend` | риг и движения для Blender 5.3 |
+| `anim/pac3/TIMELINE.md`, `timeline.json` | время событий и настройки эффектов |
+| `anim/pac3/REPORT.md` | что подтверждено видео, что принято, проверки |
 
 **Если PAC-2 уже в Roblox**, всю машину заново загружать не нужно. От PAC-2 отличаются только:
 

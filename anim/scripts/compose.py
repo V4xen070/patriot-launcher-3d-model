@@ -14,7 +14,22 @@ CAM_EV, CAM_MIX = float(os.environ.get('CAMEV', -.95)), .8
 AMP = float(os.environ.get('AMP', 1.6)); EMI, GLOW = float(os.environ.get('EMI', 10.)), float(os.environ.get('GLOW', 12.)); GCOL = [float(a) for a in os.environ.get('GCOL', '.38,.05,1').split(',')]      # цвет свечения (з, с) и насколько оно гасит белый солнечный свет на дыму
 RELIEF = float(os.environ.get('RELIEF', 3.)); FULL = bool(os.environ.get('FULL'))      # считать дым в полном разрешении везде
 MOUTH = (-2.64, .16, -.16, .16, -2.62, 2.80) if PAC3 else (-2.83, .45, 0., .81, -2.80, 2.95)      # проём контейнера в его осях: плоскость X, полуширина, низ и верх, где кончается нутро
-DUST_RGB = (.80, .54, .30) if PAC3 else (.60, .44, .285)      # у PAC-3 полем пыли рисуется и жёлто-бурое боковое облако
+SM = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+
+
+def dust_rgb(t, second=False):
+    """Цвет пыли. У PAC-3 этим же полем рисуется облако от боковых вспышек: на съёмке 782607 оно жёлто-бурое и к +1,2 с сереет."""
+    if not PAC3: return .60, .44, .285
+    w = float((SM((t - .36) / .06) if second else 1.) * (1 - SM((t - .60) / .65))); return tuple(w * a + (1 - w) * b for a, b in zip((.80, .54, .30), (.68, .56, .42)))
+
+
+def thin_cloud(O, v, t):
+    """PAC-3: облако от боковых вспышек тает за секунду с небольшим, как на съёмке. Пыль у земли и сзади не трогаем."""
+    if not PAC3 or t < .55 and not getattr(v, 'second', False): return O
+    y, z = [v.lo[i] + (np.arange(v.meta['n'][i]) + .5) * v.dx for i in (1, 2)]; h = SM((z - 3.5) / 3.); R = 1 - SM((y - 3. - 4.2 * max(0., t - .45)) / 3.); k = math.exp(-max(0., t - .55) / .55); q = R * k + (1 - R) * (min(1., t) if getattr(v, 'second', False) else 1.)
+    O[1] = O[1] * (1 - h[None, None] * (1 - q[None, :, None])).astype(F); return O
+
+
 KS, KD = 5., 4.2      # поглощение дыма и пыли, 1/м на единицу плотности
 
 
@@ -38,7 +53,7 @@ class Vol:
 
     def load(v, f, t):
         if v.f == f: return
-        v.f = f; (v.sm, v.du, v.T), v.D, age = v.fields(f, t); dx = v.dx
+        v.f = f; O_, v.D, age = v.fields(f, t); v.sm, v.du, v.T = thin_cloud(O_, v, t); dx = v.dx
         for a in (v.sm, v.du, v.T): fade3(a, *v.ax)
         sig = np.empty_like(v.sm); mix_sig(v.sm, v.du, KS, KD, 1., sig); v.ts = np.zeros_like(sig); sweep(sig, np.array(TO_SUN, F), dx, v.ts)
         hs = [n // 2 for n in sig.shape]; sg = np.empty(hs, F); half(sig, 1., sg); v.sk = np.zeros(hs, F); tmp = np.zeros(hs, F)
@@ -153,7 +168,7 @@ class Shot:
         for a, p in zip(v.fi, s.fire):
             if p is not None and a > .002: base = base + p * np.array((1., .70, .40), F) * a
         old = max(min(1., max(0., t - .8) / 1.8), 1 - t / .3 if s.prev else 0.)      # старый дым мягче свежего
-        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP * (1 - .30 * old), .115, .39, GLOW, *GCOL, RELIEF * (1 - .62 * old), float(os.environ.get('STEP') or 0) or .55 + (.10 if s.cam == 'close' else .40) * min(1., max(0., (t - 3.75) / .35)), *DUST_RGB), F)
+        out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP * (1 - .30 * old), .115, .39, GLOW, *GCOL, RELIEF * (1 - .62 * old), float(os.environ.get('STEP') or 0) or .55 + (.10 if s.cam == 'close' else .40) * min(1., max(0., (t - 3.75) / .35)), *dust_rgb(t, getattr(v, 'second', False))), F)
         L = [s.o, s.b0, s.b1, s.b2, s.W, s.H]; tail = [v.M4, v.H10, *v.w, v.occ, v.lo, dx, v.bs, v.nv, par, v.sunc, np.array(TO_SUN, F), v.smky, v.gndc, np.zeros(1, F), int(t * 3000)]
         s.smoke(tail, out); out[s.edge] = cv2.GaussianBlur(out, (3, 3), .8)[s.edge]      # сглаживание силуэтов машины в дыму
         fl = np.zeros_like(out); has = t > T_TAIL - .01 and not getattr(v, 'burnt', lambda t: False)(t); FL = []       # факелы: сопло, конус, ось, длина, сила, толщина
@@ -212,7 +227,7 @@ if __name__ == '__main__':
             if os.environ.get('QUEUE'):      # несколько процессов разбирают одни и те же кадры
                 try: os.close(os.open(os.path.join(out, f'.{f:04d}.{os.environ["QUEUE"]}'), os.O_CREAT | os.O_EXCL))
                 except FileExistsError: continue
-            if PAIR: two = t >= T2 - 1e-6; V.can = c2 if two else c1; fr_ = S2[cams.index(s.cam)].frame(nm, t - T2, dt) if two else s.frame(nm, t, dt)
+            if PAIR: two = t >= T2 - 1e-6; V.can = c2 if two else c1; V.second = two; fr_ = S2[cams.index(s.cam)].frame(nm, t - T2, dt) if two else s.frame(nm, t, dt)
             else: fr_ = s.frame(nm, t, dt)
             im = grade(fr_, exposure=EX)
             if ROI: old = cv2.imread(p)[..., ::-1] / 255.; k = cv2.GaussianBlur(s.r.astype(np.float32), (0, 0), 1.)[..., None]; im = old * (1 - k) + im * k
