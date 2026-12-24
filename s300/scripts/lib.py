@@ -7,7 +7,7 @@ from mathutils.geometry import delaunay_2d_cdt
 
 # зоны окраски: номер пишется в грань, цвета задаются при сборке текстур
 ZONES = ['paint', 'dark', 'rubber', 'steel', 'chrome', 'red', 'tubegrey', 'white', 'yellow', 'glass',
-         'lamp_w', 'lamp_a', 'lamp_r', 'canvas', 'brass', 'inner']
+         'lamp_w', 'lamp_a', 'lamp_r', 'canvas', 'brass', 'inner', 'cabin', 'seat', 'lamp_y']
 Z = {n: i for i, n in enumerate(ZONES)}
 PARTS = {}
 
@@ -24,8 +24,8 @@ class Part:
     def _take(s, bm, zone, hi, xf=None):
         """Переносит временную сетку в деталь."""
         lay = bm.faces.layers.int.get('zone') or bm.faces.layers.int.new('zone')
-        for f in bm.faces:
-            f[lay] = Z[zone]
+        if zone:
+            for f in bm.faces: f[lay] = Z[zone]
         m = s.xf @ (xf or M.Identity(4))
         bm.transform(m)
         if m.determinant() < 0:
@@ -62,7 +62,7 @@ class Part:
         """Выпуклая оболочка по точкам: скошенные кабины и кожухи."""
         bm = bmesh.new(); [bm.verts.new(p) for p in pts]
         r = bmesh.ops.convex_hull(bm, input=bm.verts[:])
-        bmesh.ops.delete(bm, geom=[g for g in r['geom_interior'] + r['geom_unused'] if isinstance(g, bmesh.types.BMVert) and g.is_valid], context='VERTS')
+        bmesh.ops.delete(bm, geom=list({g for g in r['geom_interior'] + r['geom_unused'] if isinstance(g, bmesh.types.BMVert) and g.is_valid}), context='VERTS')
         bmesh.ops.dissolve_limit(bm, angle_limit=.01, verts=bm.verts[:], edges=bm.edges[:])
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
         if bev: _bevel(bm, bev, seg)
@@ -75,21 +75,23 @@ class Part:
         if bev: _bevel(bm, bev, 1, 60)
         s._take(bm, zone, hi, M.Translation((a + b) / 2) @ (b - a).to_track_quat('Z', 'Y').to_matrix().to_4x4())
 
-    def rev(s, prof, a, d, n=32, zone='paint', hi=False, close=False):
+    def rev(s, prof, a, d, n=32, zone='paint', hi=False, close=False, out=False):
         """Тело вращения: prof = [(вдоль оси, радиус)], ось из точки a по направлению d."""
         bm = bmesh.new(); rings = []
         for h, r in prof:
             rings.append([bm.verts.new((0, 0, h))] if r < 1e-6 else
                          [bm.verts.new((r * math.cos(t), r * math.sin(t), h)) for t in [2 * math.pi * i / n for i in range(n)]])
         pairs = list(zip(rings, rings[1:])) + ([(rings[-1], rings[0])] if close else [])
-        for p, q in pairs:
+        lay = bm.faces.layers.int.new('zone'); multi = isinstance(zone, (list, tuple))
+        for k, (p, q) in enumerate(pairs):
             for i in range(n):
                 j = (i + 1) % n
                 f = [p[i % len(p)], p[j % len(p)], q[j % len(q)], q[i % len(q)]]
                 f = list(dict.fromkeys(f))
-                if len(f) > 2: bm.faces.new(f)
+                if len(f) > 2: bm.faces.new(f)[lay] = Z[zone[k]] if multi else 0
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-        s._take(bm, zone, hi, M.Translation(a) @ V(d).to_track_quat('Z', 'Y').to_matrix().to_4x4())
+        if out: bm.normal_update(); sum(f.normal.z * f.calc_area() for f in bm.faces) < 0 and bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+        s._take(bm, None if multi else zone, hi, M.Translation(a) @ V(d).to_track_quat('Z', 'Y').to_matrix().to_4x4())
 
     def pipe(s, pts, r, n=8, zone='paint', hi=False, smooth=0, caps=True):
         """Труба или кабель по точкам; smooth: сколько раз скруглить углы."""
@@ -208,12 +210,62 @@ def finish(coll='Model', hi=False):
             if not bm.faces: continue
             me = bpy.data.meshes.new(p.name + suffix); bm.transform(M.Translation(-p.pivot)); bm.to_mesh(me); bm.transform(M.Translation(p.pivot))
             me.materials.append(bpy.data.materials.get(p.mat) or bpy.data.materials.new(p.mat))
-            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(38))
-            ob = bpy.data.objects.new(p.name + suffix, me); ob.location = p.pivot; col.objects.link(ob); out[p.name + suffix] = ob
+            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(50))
+            ob = bpy.data.objects.new(p.name + suffix, me); ob.location = p.pivot; col.objects.link(ob); wn = ob.modifiers.new('wn', 'WEIGHTED_NORMAL'); wn.keep_sharp = True; wn.weight = 60; out[p.name + suffix] = ob
     for p in PARTS.values():
         if p.parent and p.name in out and p.parent in out:
             out[p.name].parent = out[p.parent]; out[p.name].matrix_parent_inverse = M.Translation(-PARTS[p.parent].pivot)
     return out
+
+
+def rpoly(P, r, k=3):
+    """Многоугольник со скруглёнными углами."""
+    out = []; n = len(P); r = [r] * n if not isinstance(r, (list, tuple)) else r
+    for i in range(n):
+        a, b, c = V(P[i - 1]), V(P[i]), V(P[(i + 1) % n]); u, v = (a - b), (c - b); q = min(r[i], u.length * .45, v.length * .45)
+        if q < 1e-4: out.append(tuple(b)); continue
+        p0, p1 = b + u.normalized() * q, b + v.normalized() * q
+        for j in range(k + 1):
+            t = j / k; out.append(tuple(p0 * (1 - t) ** 2 + b * 2 * t * (1 - t) + p1 * t * t))
+    return out
+
+
+def hull_bm(pts, bev=0, seg=1):
+    bm = bmesh.new(); [bm.verts.new(p) for p in pts]
+    r = bmesh.ops.convex_hull(bm, input=bm.verts[:])
+    bmesh.ops.delete(bm, geom=list({g for g in r['geom_interior'] + r['geom_unused'] if isinstance(g, bmesh.types.BMVert) and g.is_valid}), context='VERTS')
+    bmesh.ops.dissolve_limit(bm, angle_limit=.01, verts=bm.verts[:], edges=bm.edges[:]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if bev: _bevel(bm, bev, seg)
+    return bm
+
+
+def outward(bm):
+    """Нормали наружу: по знаку объёма, иначе булева операция молча ничего не вырежет."""
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.normal_update()
+    if bm.calc_volume(signed=True) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:]); bm.normal_update()
+    return bm
+
+
+def prism_bm(pts, m, a, b):
+    bm = _poly(pts); r = bmesh.ops.extrude_face_region(bm, geom=bm.faces[:])
+    bmesh.ops.translate(bm, vec=(0, 0, b - a), verts=[g for g in r['geom'] if isinstance(g, bmesh.types.BMVert)]); bmesh.ops.translate(bm, vec=(0, 0, a), verts=bm.verts[:])
+    bm.transform(m); return outward(bm)
+
+
+def carve(part, outer, cutters, zone='paint', inside=None):
+    """Вырезает из outer все cutters. inside(центр, нормаль) -> имя зоны для внутренних граней."""
+    obs = []; vol = outward(outer).calc_volume(signed=True); [outward(c) for c in cutters]
+    for i, bm in enumerate([outer] + cutters):
+        me = bpy.data.meshes.new('c'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('c', me); bpy.context.scene.collection.objects.link(o); obs.append(o)
+    for c in obs[1:]:
+        md = obs[0].modifiers.new('b', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.solver = 'EXACT'; md.object = c
+    dg = bpy.context.evaluated_depsgraph_get(); ev = obs[0].evaluated_get(dg); bm = bmesh.new(); bm.from_mesh(ev.to_mesh()); assert bm.calc_volume(signed=True) < vol - 1e-6, part.name + ': вырез не сработал'
+    for o in obs: bpy.data.objects.remove(o)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    lay = bm.faces.layers.int.new('zone') if not bm.faces.layers.int.get('zone') else bm.faces.layers.int['zone']; keep = {f.index: (inside(f.calc_center_median(), f.normal) if inside else None) for f in bm.faces}
+    n0 = len(part.lo.faces); part._take(bm, zone, False); part.lo.faces.ensure_lookup_table(); L = part.lo.faces.layers.int['zone']
+    for i, z in keep.items():
+        if z: part.lo.faces[n0 + i][L] = Z[z]
 
 
 def tris(ob):

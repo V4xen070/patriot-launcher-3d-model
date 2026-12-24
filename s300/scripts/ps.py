@@ -1,13 +1,13 @@
 """С-300ПС, пусковая 5П85С: сборка и две позы."""
 from lib import *
-import launcher, wheels, maz, cab
+import launcher, wheels, maz, cab, f3s
 
 PV = maz.PV
 
 
 def build():
-    maz.frame(); maz.jacks(); maz.deck(); maz.deck_gear(); cab.cab(); cab.hood(); cab.mast(); cab.f3s()
-    launcher.build((3.10, 0, -.05)); wheels.wheel_maz('Wheel_00')
+    maz.frame(); maz.jacks(); maz.deck(); maz.deck_gear(); cab.cab(); cab.hood(); cab.bumper(); cab.mast(); f3s.f3s()
+    launcher.build(maz.LB); wheels.wheel_maz('Wheel_00')
 
 
 def assemble(o, hi=False):
@@ -28,10 +28,10 @@ def assemble(o, hi=False):
     return o
 
 
-def pose(o, deployed):
+def pose(o, deployed, deg=None):
     """Трубы вертикально за кормой или уложены вдоль машины."""
-    a = -math.pi / 2 if deployed else 0; R = M.Rotation(a, 4, 'Y'); T = M.Translation(PV) @ R
-    base = PV + V((3.10, 0, -.05)); tip = T @ launcher.CYL_BOOM; d0 = (launcher.CYL_BOOM - V((3.10, 0, -.05))).normalized(); d = (tip - base).normalized(); Q = d0.rotation_difference(d).to_matrix().to_4x4()
+    a = -math.radians(deg) if deg is not None else -math.pi / 2 if deployed else 0; R = M.Rotation(a, 4, 'Y'); T = M.Translation(PV) @ R
+    base = PV + maz.LB; tip = T @ launcher.CYL_BOOM; d0 = (launcher.CYL_BOOM - maz.LB).normalized(); d = (tip - base).normalized(); Q = d0.rotation_difference(d).to_matrix().to_4x4()
     for n, x in o.items():
         r = n.replace('_hi', '')
         if r == 'Boom': x.matrix_world = T

@@ -1,0 +1,164 @@
+"""Развёртка и запекание одного атласа: python tex.py <атлас> <размер> <папка> [camo]
+Игровая сетка очищается от невидимых граней, рельеф и износ переносятся с подробной."""
+import sys, os, time, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy, numpy as np; bpy.ops.wm.read_factory_settings(use_empty=True)
+from mathutils import Vector as V, Matrix as M
+from mathutils.bvhtree import BVHTree
+import lib, ps
+from lib import ZONES, Z
+A, RES, OUT = sys.argv[1], int(sys.argv[2]), sys.argv[3]; CAMO = 'camo' in sys.argv; T0 = time.time()
+log = lambda *a: print(A, *a, round(time.time() - T0), flush=True)
+GROUPS = {'cab': ['Cab', 'Hood', 'Bumper', 'Antenna'], 'f3s': ['F3S'], 'chassis': ['Frame', 'Deck', 'Deck_Gear', 'Jack_FL', 'Jack_FR', 'Jack_RL', 'Jack_RR'], 'boom': ['Boom', 'Lift_Cyl', 'Lift_Rod'], 'tube': ['Tube_1', 'Tube_1_Cap'], 'wheel': ['Wheel_00', 'Hub_00']}
+# что стоит рядом и затеняет, кроме самого атласа
+OCC = {'cab': ['F3S', 'Frame', 'Deck'], 'f3s': ['Cab', 'Hood', 'Frame', 'Deck'], 'chassis': ['Cab', 'Hood', 'F3S', 'Bumper'], 'boom': [], 'tube': [], 'wheel': []}
+g = lambda r, gg, b: tuple((c / 255 / 12.92 if c / 255 < .04045 else ((c / 255 + .055) / 1.055) ** 2.4) for c in (r, gg, b))
+# зона: цвет, шероховатость, металл, доля краски (на ней бывают сколы)
+MAT = {'paint': (g(78, 84, 58), .56, 0, 1), 'tubegrey': (g(80, 86, 60), .54, 0, 1), 'dark': (g(44, 46, 43), .60, 0, .8), 'rubber': (g(38, 37, 36), .84, 0, 0), 'steel': (g(112, 108, 102), .42, 1, 0), 'chrome': (g(205, 205, 208), .12, 1, 0), 'red': (g(142, 34, 26), .50, 0, 1), 'white': (g(205, 203, 194), .55, 0, 1), 'yellow': (g(196, 150, 30), .5, 0, 1), 'glass': (g(20, 26, 26), .06, 0, 0), 'lamp_w': (g(196, 200, 198), .10, 0, 0), 'lamp_a': (g(214, 104, 18), .16, 0, 0), 'lamp_r': (g(168, 22, 16), .16, 0, 0), 'canvas': (g(92, 88, 66), .9, 0, 0), 'brass': (g(150, 118, 62), .38, 1, 0), 'inner': (g(20, 21, 20), .85, 0, 0), 'cabin': (g(122, 130, 112), .65, 0, .3), 'seat': (g(46, 40, 34), .72, 0, 0)}
+
+
+def arrays(obs):
+    """Вершины в мировых координатах, треугольники, нормали углов, зоны, номер объекта."""
+    dg = bpy.context.evaluated_depsgraph_get(); VV, FF, NN, ZZ, OO = [], [], [], [], []; k = 0
+    for i, o in enumerate(obs):
+        me = o.evaluated_get(dg).to_mesh(); me.calc_loop_triangles(); n = len(me.vertices); v = np.empty(n * 3, 'f4'); me.vertices.foreach_get('co', v); mw = np.array(o.matrix_world); v = v.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
+        t = len(me.loop_triangles); f = np.empty(t * 3, 'i4'); me.loop_triangles.foreach_get('vertices', f); l = np.empty(t * 3, 'i4'); me.loop_triangles.foreach_get('loops', l); p = np.empty(t, 'i4'); me.loop_triangles.foreach_get('polygon_index', p)
+        cn = np.empty(len(me.loops) * 3, 'f4'); me.corner_normals.foreach_get('vector', cn); z = np.empty(len(me.polygons), 'i4'); me.attributes['zone'].data.foreach_get('value', z)
+        VV.append(v); FF.append(f.reshape(-1, 3) + k); NN.append(cn.reshape(-1, 3)[l].reshape(-1, 3, 3) @ mw[:3, :3].T); ZZ.append(z[p]); OO.append(np.full(t, i, 'i4')); k += n
+    return [np.concatenate(x) for x in (VV, FF, NN, ZZ, OO)]
+
+
+def to_mesh(name, v, f, n, z, o, uv=None):
+    me = bpy.data.meshes.new(name); u, inv = np.unique(f, return_inverse=True); me.from_pydata(v[u].tolist(), [], inv.reshape(-1, 3).tolist())
+    me.polygons.foreach_set('use_smooth', [True] * len(f)); me.normals_split_custom_set(n.reshape(-1, 3).tolist())
+    me.attributes.new('zone', 'INT', 'FACE').data.foreach_set('value', z.astype('i4')); me.attributes.new('oid', 'INT', 'FACE').data.foreach_set('value', o.astype('i4'))
+    if uv is not None: me.uv_layers.new(name='UVMap').data.foreach_set('uv', uv.ravel().astype('f4'))
+    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); return ob
+
+
+def cull(v, f, occ):
+    """Убирает грани, из которых ни один луч не выходит наружу."""
+    tr = BVHTree.FromPolygons(np.concatenate([v] + [a for a, _ in occ]).tolist(), np.concatenate([f] + [b + sum([len(v)] + [len(a) for a, _ in occ[:i]]) for i, (_, b) in enumerate(occ)]).tolist())
+    p = v[f]; fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); ar = np.linalg.norm(fn, axis=1); fn /= np.maximum(ar, 1e-12)[:, None]; rng = np.random.default_rng(3); D = rng.normal(size=(40, 3)); D /= np.linalg.norm(D, axis=1)[:, None]
+    B = np.array([(1/3, 1/3, 1/3), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8), (.45, .45, .1), (.1, .45, .45), (.45, .1, .45)]); keep = np.zeros(len(f), bool)
+    for i in range(len(f)):
+        if ar[i] < 1e-10: continue
+        n = fn[i]; d = D * np.sign(D @ n)[:, None] + n * .05; q = B @ p[i] + n * 8e-4
+        for k in range(len(d) + 1):
+            e = n if k == 0 else d[k - 1]
+            if any(tr.ray_cast(V(o), V(e))[0] is None for o in (q if k < 8 else q[k % 7:k % 7 + 1])): keep[i] = True; break
+    return keep
+
+
+def unwrap(ob, res):
+    bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(58), island_margin=0, area_weight=.2, correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, rotate_method='AXIS_ALIGNED', margin_method='FRACTION', margin=6 / 4096, shape_method='AABB' if len(ob.data.polygons) > 60000 else 'CONVEX')
+    bpy.ops.object.mode_set(mode='OBJECT'); ob.select_set(False); uv = np.empty(len(ob.data.loops) * 2, 'f4'); ob.data.uv_layers[0].data.foreach_get('uv', uv); return uv.reshape(-1, 2)
+
+
+class N:
+    """Короткая запись узлов шейдера."""
+    def __init__(s, nt): s.t = nt
+    def node(s, typ, inp={}, out=0, **kw):
+        n = s.t.nodes.new('ShaderNode' + typ); [setattr(n, k, v) for k, v in kw.items()]
+        for k, x in inp.items():
+            if isinstance(x, bpy.types.NodeSocket): s.t.links.new(x, n.inputs[k])
+            else: n.inputs[k].default_value = x
+        return n.outputs[out]
+    def m(s, op, a, b=0., c=0., clamp=False): return s.node('Math', {0: a, 1: b, 2: c} if op in ('MULTIPLY_ADD', 'SMOOTH_MIN') else {0: a, 1: b}, operation=op, use_clamp=clamp)
+    def mul(s, *a):
+        r = a[0]
+        for x in a[1:]: r = s.m('MULTIPLY', r, x)
+        return r
+    def add(s, a, b): return s.m('ADD', a, b)
+    def ramp(s, x, a, b, c=0., d=1.): return s.node('MapRange', {'Value': x, 'From Min': a, 'From Max': b, 'To Min': c, 'To Max': d}, interpolation_type='SMOOTHSTEP')
+    def noise(s, vec, sc, det=4., rough=.55): return s.node('TexNoise', {'Vector': vec, 'Scale': sc, 'Detail': det, 'Roughness': rough})
+    def mix(s, f, a, b):
+        n = s.t.nodes.new('ShaderNodeMix'); n.data_type = 'RGBA'; n.clamp_factor = True
+        for i, x in ((0, f), (6, a), (7, b)):
+            if isinstance(x, bpy.types.NodeSocket): s.t.links.new(x, n.inputs[i])
+            else: n.inputs[i].default_value = x if i == 0 else (*x[:3], 1)
+        return n.outputs[2]
+
+
+def shader():
+    mt = bpy.data.materials.new('bake'); mt.use_nodes = True; nt = mt.node_tree; nt.nodes.clear(); n = N(nt)
+    zc = n.node('Attribute', attribute_name='zc'); zp = n.node('Attribute', attribute_name='zp'); sp = n.node('SeparateColor', {0: zp}); zr, zm, pm = sp, sp.node.outputs[1], sp.node.outputs[2]
+    P = n.node('NewGeometry'); nor = P.node.outputs['Normal']; pz = n.node('SeparateXYZ', {0: P}); px, py, z = pz, pz.node.outputs[1], pz.node.outputs[2]; nz = n.node('SeparateXYZ', {0: nor}, out=2)
+    n1, n2, n3 = n.noise(P, .85, 6), n.noise(P, 5.5, 6, .6), n.noise(P, 38., 5, .65); st = n.noise(n.node('VectorMath', {0: P, 1: (11., 11., .75)}, operation='MULTIPLY'), 1., 5, .6)
+    ao = n.node('AmbientOcclusion', {'Distance': .45}, out=1, samples=6); aos = n.node('AmbientOcclusion', {'Distance': .05}, out=1, samples=6)
+    bv = n.node('Bevel', {'Radius': .011}, samples=6); ed = n.m('SUBTRACT', 1., n.node('VectorMath', {0: bv, 1: nor}, out=1, operation='DOT_PRODUCT'))
+    edge = n.mul(n.ramp(ed, .012, .10), n.ramp(aos, .80, .97)); top = n.ramp(nz, .35, .95); vert = n.m('SUBTRACT', 1., n.m('ABSOLUTE', nz))
+    wheel = A == 'wheel'; rad = n.m('SQRT', n.add(n.mul(px, px), n.mul(z, z)))
+    # краска: выцветание, разный тон, для камуфляжа три цвета крупными пятнами
+    base = zc
+    if CAMO:
+        w = n.node('VectorMath', {0: P, 1: n.node('VectorMath', {0: n.node('TexNoise', {'Vector': P, 'Scale': .9, 'Detail': 2.}, out=1), 'Scale': 1.3}, operation='SCALE')}, operation='ADD'); c1 = n.noise(w, .55, 1.2, .4); c2 = n.noise(n.node('VectorMath', {0: w, 1: (17.3, 4.1, 9.7)}, operation='ADD'), .60, 1.2, .4); isg = n.node('Attribute', out=3, attribute_name='zc')
+        cm = n.mix(n.ramp(c1, .553, .561), zc, g(152, 146, 116)); cm = n.mix(n.ramp(c2, .565, .573), cm, g(40, 42, 38)); base = n.mix(isg, zc, cm)
+    v = n.add(1., n.add(n.mul(n.m('SUBTRACT', n1, .5), .34), n.mul(n.m('SUBTRACT', n2, .5), .20))); col = n.node('VectorMath', {0: base, 'Scale': v}, operation='SCALE')
+    col = n.mix(n.mul(pm, top, .20), col, (.17, .175, .115))                                                       # выгоревший верх
+    streak = n.mul(vert, n.ramp(st, .53, .74), n.ramp(n2, .35, .62), .42); col = n.mix(streak, col, (.030, .026, .018))
+    stl = n.mul(vert, pm, n.ramp(st, .47, .30), n.ramp(n1, .45, .65), .20); col = n.mix(stl, col, (.19, .175, .125))    # светлые потёки пыли
+    # сколы: сначала светлая потёртость, потом голый металл с ржавчиной
+    ch = n.add(n.mul(n3, .62), n.mul(n2, .55)); scuff = n.mul(pm, edge, n.ramp(ch, .50, .64), .55); chip = n.mul(pm, n.ramp(n.mul(edge, ch), .47, .53)); spot = n.mul(pm, n.ramp(n3, .735, .765), n.ramp(n2, .54, .66), .8); chip = n.m('MAXIMUM', chip, spot)
+    col = n.mix(scuff, col, (.20, .205, .145)); col = n.mix(chip, col, n.mix(n2, (.115, .062, .032), (.12, .115, .108)))
+    cav = n.mul(n.m('SUBTRACT', 1., n.ramp(aos, .35, .95)), n.ramp(n2, .25, .55, .45, .85)); col = n.mix(cav, col, (.045, .036, .024))
+    # дорожная пыль: снизу, на горизонтальных поверхностях и в углах
+    if wheel: dust = n.m('MAXIMUM', n.mul(n.ramp(rad, .42, .74), n.ramp(n2, .30, .70), .62), n.mul(n.m('SUBTRACT', 1., n.ramp(aos, .3, .9)), .55))
+    else:
+        low = n.mul(n.ramp(z, 1.75, .45), n.ramp(n.add(n2, n.mul(n1, .4)), .50, .95), .70); up = n.mul(top, n.ramp(n1, .38, .68), .30); cor = n.mul(top, n.m('SUBTRACT', 1., n.ramp(ao, .35, .85)), .45); dust = n.m('MAXIMUM', low if A not in ('tube', 'boom') else n.mul(n.ramp(n2, .5, .8), .16), n.m('MAXIMUM', up, cor))
+    keep = n.node('Attribute', out=2, attribute_name='zk'); dust = n.mul(dust, keep); col = n.mix(dust, col, n.mix(n2, (.155, .125, .083), (.245, .205, .145)))
+    col = n.node('VectorMath', {0: col, 'Scale': n.ramp(ao, 0., 1., .52, 1.)}, operation='SCALE')
+    rg = n.add(zr, n.mul(n.m('SUBTRACT', n2, .5), .22)); rg = n.add(rg, n.mul(n.m('SUBTRACT', n3, .5), .10)); rg = n.add(rg, n.mul(streak, .25)); rg = n.add(n.mul(rg, n.m('SUBTRACT', 1., dust)), n.mul(dust, .93)); rg = n.m('SUBTRACT', rg, n.mul(scuff, .10), clamp=True)
+    me = n.mul(n.m('MAXIMUM', zm, n.mul(chip, .75)), n.m('SUBTRACT', 1., dust)); orm = n.node('CombineColor', {0: ao, 1: rg, 2: me})
+    # рельеф: шагрень, лёгкая волна листа, глубина сколов
+    hgt = n.add(n.mul(n.noise(P, 210., 2), .00012), n.mul(n.noise(P, 2.6, 2), n.mul(pm, .0075))); bump = n.node('Bump', {'Strength': 1., 'Distance': 1., 'Height': hgt, 'Normal': n.node('Bevel', {'Radius': .005}, samples=6)})
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); em = nt.nodes.new('ShaderNodeEmission'); df = nt.nodes.new('ShaderNodeBsdfDiffuse'); nt.links.new(bump, df.inputs['Normal'])
+    def use(k):
+        if k == 'normal': nt.links.new(df.outputs[0], out.inputs[0])
+        else: nt.links.new({'color': col, 'orm': orm}[k], em.inputs[0]); nt.links.new(em.outputs[0], out.inputs[0])
+    return mt, use
+
+
+def paintattrs(ob):
+    me = ob.data; z = np.empty(len(me.polygons), 'i4'); me.attributes['zone'].data.foreach_get('value', z)
+    c = np.array([[*MAT[k][0], 1. if k in ('paint', 'tubegrey') else 0.] for k in ZONES], 'f4'); p = np.array([[*MAT[k][1:], 1.] for k in ZONES], 'f4'); kp = np.array([[0. if k in ('cabin', 'seat', 'inner', 'glass') else .35 if k.startswith('lamp') or k == 'chrome' else 1.] * 3 + [1.] for k in ZONES], 'f4')
+    for nm, a in (('zc', c), ('zp', p), ('zk', kp)): me.attributes.new(nm, 'FLOAT_COLOR', 'FACE').data.foreach_set('color', a[z].ravel())
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True); ps.build(); o = lib.finish(hi=True); names = GROUPS[A]
+    if A != 'wheel': ps.assemble(o, True); ps.pose(o, False)
+    bpy.context.view_layer.update()
+    if A == 'tube':                                                                                              # труба запекается в местных осях
+        for k in list(o):
+            if k.startswith('Tube_1'): o[k].parent = None; o[k].matrix_world = M.Translation(V((0, 0, 3)) + lib.PARTS[k.replace('_hi', '')].pivot - V((0, launcher_y(), lib.PARTS['Tube_1'].pivot.z)))
+        bpy.context.view_layer.update()
+    lo = arrays([o[k] for k in names]); hs = [o[k + '_hi'] for k in names if k + '_hi' in o]; hi = arrays([o[k] for k in names] + hs)
+    if hs: hi[4][:] = 0
+    oc = [arrays([o[k]]) for k in OCC[A]]; npz = f'{OUT}/{A}.npz'
+    for x in list(bpy.data.objects): bpy.data.objects.remove(x)
+    if os.path.exists(npz): d = np.load(npz); L = to_mesh('low', d['v'], d['f'], d['n'], d['z'], d['o'], d['uv']); log('развёртка из файла')
+    else:
+        occ = [(a[0], a[1]) for a in oc]; k = cull(lo[0], lo[1], occ if A in ('cab', 'f3s', 'chassis') else []); log('граней', len(k), '->', int(k.sum()))
+        L = to_mesh('low', lo[0], lo[1][k], lo[2][k], lo[3][k], lo[4][k]); uv = unwrap(L, RES); log('развёртка'); np.savez_compressed(npz, v=lo[0], f=lo[1][k], n=lo[2][k], z=lo[3][k], o=lo[4][k], uv=uv, keep=k, names=np.array(names))
+    a = uv_area(L); log('заполнение атласа %.0f%%' % (a * 100))
+    H = to_mesh('high', *hi); paintattrs(H); mt, use = shader(); H.data.materials.append(mt)
+    for i, x in enumerate(oc): q = to_mesh(f'occ{i}', *x); q.data.materials.append(bpy.data.materials.new('occ'))
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = False; b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = .018; b.max_ray_distance = .05; b.margin = 6; b.margin_type = 'EXTEND'; b.use_clear = True
+    lm = bpy.data.materials.new('low'); lm.use_nodes = True; L.data.materials.append(lm); tn = lm.node_tree.nodes.new('ShaderNodeTexImage'); lm.node_tree.nodes.active = tn
+    H.select_set(True); L.select_set(True); bpy.context.view_layer.objects.active = L
+    for k, spp in ((('color', 6),) if CAMO else (('color', 6), ('orm', 6), ('normal', 6))):
+        im = bpy.data.images.new(k, RES, RES, float_buffer=k == 'normal'); im.colorspace_settings.name = 'sRGB' if k == 'color' else 'Non-Color'; im.generated_color = (.5, .5, 1, 1) if k == 'normal' else (.06, .07, .04, 1); tn.image = im; use(k); sc.cycles.samples = spp
+        bpy.ops.object.bake(type='NORMAL' if k == 'normal' else 'EMIT'); im.filepath_raw = f"{OUT}/{A}_{k}{'_camo' if CAMO else ''}.png"; im.file_format = 'PNG'; im.save(); log(k)
+
+
+def launcher_y():
+    import launcher; return launcher.LOW[0]
+
+
+def uv_area(ob):
+    uv = np.empty(len(ob.data.loops) * 2, 'f4'); ob.data.uv_layers[0].data.foreach_get('uv', uv); t = uv.reshape(-1, 3, 2); a, b = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]; return float(np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum() / 2)
+
+
+main()

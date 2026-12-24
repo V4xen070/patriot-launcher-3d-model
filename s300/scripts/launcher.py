@@ -2,12 +2,12 @@
 Общая для 5П85С и 5П85-1. Местные оси: u вдоль труб к крышке, y влево, h вверх; ноль на оси подъёма."""
 from lib import *
 
-RED = 'tubegrey'                               # цвет кромки крышки: у музейной 5П85-1 красная
+RED = 'red'                                    # крышки красные, передняя секция зелёная: снимки парадной 5П85Д и 5П85С
 LOW, UPP = (1.05, .75), (.66, 1.73)          # центры нижних и верхних труб (y, h)
-U0, U1 = -1.43, 6.37                          # донце и крышка
+U0, U1 = -1.54, 6.25                          # донце и крышка
 RB = .462                                     # радиус трубы
-RIBS = [5.52, 4.72, 4.47, 3.52, 3.35, 2.92, 2.27, 1.57, .82, -.03]
-UC, UR = 3.435, -.83                          # середина переднего и заднего захвата
+RIBS = [5.43, 4.63, 4.36, 3.46, 3.29, 2.84, 2.17, 1.44, .69, -.07]
+UC, UR = 3.375, -.83                          # середина переднего и заднего захвата
 CYL_BOOM = V((.95, 0, .36))                   # точка штока на стреле
 
 
@@ -20,7 +20,7 @@ def tube(name, y, h, mat='M_tube', parent='Boom', sgn=1):
         if r < U0 + .9: continue
         pr += [(r - .017, RB), (r - .013, .492), (r + .013, .492), (r + .017, RB)]
     pr += [(U1 - .175, RB), (U1 - .17, .478), (U1 - .13, .478), (U1 - .125, .51), (U1 - .085, .51), (U1 - .083, .43), (U1 - .5, .425), (U1 - .51, 0)]
-    p.rev([(U0 + .02, 0)] + pr, a, d, n=48, zone='tubegrey')
+    cut = RIBS[0] + .017; p.rev([(U0 + .02, 0)] + [q for q in pr if q[0] <= cut], a, d, n=48, zone='tubegrey'); p.rev([(cut, RB)] + [q for q in pr if q[0] > cut or q[0] in (U1 - .5, U1 - .51)], a, d, n=48, zone='paint')
     # донце: диск с болтами и восемь стяжек
     p.rev([(U0 - .012, 0), (U0 - .012, .085), (U0 - .004, .098), (U0 + .03, .105)], a, d, n=24, zone='tubegrey')
     for i in range(8):
@@ -32,7 +32,7 @@ def tube(name, y, h, mat='M_tube', parent='Boom', sgn=1):
     for u in (U0 + .4775, U0 + .72, U1 - .105):                       # болты фланцев
         for i in range(24):
             t = math.radians(7.5 + 15 * i); c, s = math.cos(t), math.sin(t)
-            p.bolt((u, y + .505 * c, h + .505 * s), (0, c, s), r=.011, h=.009, zone='tubegrey')
+            p.bolt((u, y + .505 * c, h + .505 * s), (0, c, s), r=.011, h=.009, zone='tubegrey' if u < 5 else 'paint')
     # широкий пояс у донца: замки и рым-болты
     for t in (38, 142, 218, 322):
         t = math.radians(t); c, s = math.cos(t), math.sin(t)
@@ -46,26 +46,26 @@ def tube(name, y, h, mat='M_tube', parent='Boom', sgn=1):
     # ушки, планки, лючок и табличка у крышки: видны на снимках 5П85-1 из Зари
     o = math.radians(90 + 52 * sgn); c, s = math.cos(o), math.sin(o); R3 = M.Rotation(o - math.pi / 2, 3, 'X')
     p.box((2.47, y + .474 * c, h + .474 * s), (.055, .26, .045), bev=.010, zone='tubegrey', rot=R3)
-    p.box((5.62, y + .468 * c, h + .468 * s), (.03, .24, .02), bev=.005, zone='tubegrey', rot=R3)
-    p.box((5.86, y + .463 * c, h + .463 * s), (.34, .16, .008), bev=.003, zone='tubegrey', rot=R3, hi=True)
+    p.box((5.56, y + .468 * c, h + .468 * s), (.03, .24, .02), bev=.005, zone='paint', rot=R3)
+    p.box((5.76, y + .463 * c, h + .463 * s), (.34, .16, .008), bev=.003, zone='paint', rot=R3, hi=True)
     for q in (-.15, .15):
-        for e in (-.065, .065): p.bolt((5.86 + q, y + .466 * c - e * s, h + .466 * s + e * c), (0, c, s), r=.006, h=.004, zone='tubegrey')
+        for e in (-.065, .065): p.bolt((5.76 + q, y + .466 * c - e * s, h + .466 * s + e * c), (0, c, s), r=.006, h=.004, zone='paint')
     # разъём кабеля смотрит внутрь, к стреле
     o = math.radians(180 if y > 0 else 0) + (math.radians(28) * (1 if y > 0 else -1) if h > 1 else 0); c, s = math.cos(o), math.sin(o); R3 = M.Rotation(o - math.pi / 2, 3, 'X')
     p.box((4.60, y + .485 * c, h + .485 * s), (.15, .13, .06), bev=.010, zone='tubegrey', rot=R3)
     p.cyl((4.60, y + .51 * c, h + .51 * s), (4.60, y + .555 * c, h + .555 * s), .036, n=12, bev=.004, zone='steel')
     p.bolt((U1 - .28, y + .462 * c, h + .462 * s), (0, c, s), r=.018, h=.016, zone='steel')
     # продольный сварной шов и кольцевые швы
-    for u in (U0 + .74, 1.2, 4.1, U1 - .35):
+    for u in (U0 + .74, 1.2, 4.1, U1 - .45):
         p.rev([(u - .006, RB - .001), (u, RB + .003), (u + .006, RB - .001)], a, d, n=48, zone='tubegrey', hi=True)
     p.pipe([(U0 + .78, y + RB * math.cos(4.4), h + RB * math.sin(4.4)), (U1 - .2, y + RB * math.cos(4.4), h + RB * math.sin(4.4))], .005, n=6, zone='tubegrey', hi=True)
 
     k = Part(name + '_Cap', mat, name, (U1 - .1, y, h))               # крышка отдельно: её потом разорвёт ракета
-    k.rev([(U1 - .083, 0), (U1 - .083, .512), (U1 - .05, .512), (U1 - .046, .49), (U1 - .03, .47), (U1 - .008, .36), (U1 + .006, .2), (U1 + .010, 0)], a, d, n=48, zone='tubegrey')
+    k.rev([(U1 - .083, 0), (U1 - .083, .512), (U1 - .05, .512), (U1 - .046, .49), (U1 - .03, .47), (U1 - .008, .36), (U1 + .006, .2), (U1 + .010, 0)], a, d, n=48, zone=RED)
     k.rev([(U1 - .0505, .47), (U1 - .040, .494), (U1 - .052, .5135)], a, d, n=48, zone=RED)
     for i in range(16):
         t = math.radians(11.25 + 22.5 * i); c, s = math.cos(t), math.sin(t)
-        k.box((U1 - .083, y + .516 * c, h + .516 * s), (.075, .034, .016), bev=.004, zone='tubegrey', rot=M.Rotation(t - math.pi / 2, 3, 'X'))
+        k.box((U1 - .083, y + .516 * c, h + .516 * s), (.075, .034, .016), bev=.004, zone='paint', rot=M.Rotation(t - math.pi / 2, 3, 'X'))
         k.bolt((U1 - .066, y + .523 * c, h + .523 * s), (0, c, s), r=.009, zone='steel')
 
 
