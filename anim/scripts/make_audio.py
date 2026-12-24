@@ -16,7 +16,7 @@ y = np.zeros((n, 2)); dist = {'side': 60., 'close': 16., 'rts': 48., 'slow': 16.
 if cam != 'slow':
     # фон площадки: работает генератор (ролик A, до пуска), закольцован внахлёст
     amb = cut(A, 64.0, 70.0, .5, .5); k = 0.
-    while k < dur: put(y, amb, k - .5, .55); k += 5.2
+    while k < dur: put(y, amb, k - .5, .27 if PAC3 else .55); k += 5.2
     if PAC3:
         q = {'side': (.115, .050), 'close': (.060, .130), 'rts': (.120, .045)}[cam]; put(y, far, t0 + dly, q[0]); put(y, near, t0 + dly, q[1]); tl = f(cut(C, 10.2, 12.54, .9, 1.3), None, 700.); put(y, tl / tl.std(), t0 + dly + 2.6, .030); put(y, f(near, None, 110.), t0 + dly, .05)      # эхо в конце: тот же рёв, глухо
     else: put(y, cut(A, 104.21, 113.9, .003, 2.5), t0 + dly, 1.0); put(y, cut(B, 20.975, 27.7, .003, 2.), t0 + dly, .75)
