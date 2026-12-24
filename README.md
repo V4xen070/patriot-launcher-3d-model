@@ -146,6 +146,8 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ## Анимации радара / Radar animations
 
+![Radar](anim/radar/stills/radar_day_1080.jpg)
+
 Всё лежит в папке `anim/radar/`. Радар и тягач во всех клипах сцеплены. Общий ролик с показом всех движений сейчас рендерится и появится в `anim/radar/video/`.
 
 | Папка или файл | Что это |

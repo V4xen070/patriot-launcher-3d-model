@@ -14,5 +14,5 @@ const srv = http.createServer((q, r) => {
 }).listen(0, '127.0.0.1', () => {
   if (!list.length) return end(0);
   br = spawn(E.CHROME || '/opt/pw-browsers/chromium_headless_shell', ['--headless', '--disable-component-update', '--disable-background-networking', '--disable-sync', '--disable-default-apps', '--no-sandbox', '--no-first-run', '--disable-extensions', '--mute-audio', '--disable-dev-shm-usage', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--window-size=64,64', '--user-data-dir=' + tmp, `http://127.0.0.1:${srv.address().port}/`], { stdio: 'ignore' });
-  br.on('exit', c => { if (!br.killed) { console.log('браузер закрылся, код', c); end(1); } }); setInterval(() => { if (Date.now() - last > 240000) { console.log('нет кадров четыре минуты'); end(1); } }, 5000);
+  br.on('exit', c => { if (!br.killed) { console.log('браузер закрылся, код', c); end(1); } }); setInterval(() => { if (Date.now() - last > 90000) { console.log('нет кадров полторы минуты'); end(1); } }, 5000);
 });
