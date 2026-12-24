@@ -148,12 +148,13 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ![Radar](anim/radar/stills/radar_day_1080.jpg)
 
-Всё лежит в папке `anim/radar/`. Радар и тягач во всех клипах сцеплены. Общий ролик с показом всех движений сейчас рендерится и появится в `anim/radar/video/`.
+Всё лежит в папке `anim/radar/`. Начинайте с общего ролика: [`presentation_MPQ53.mp4`](anim/radar/video/presentation_MPQ53.mp4), 1 мин 24 с, со звуком и подписями. Радар и тягач во всех клипах сцеплены.
 
 | Папка или файл | Что это |
 |---|---|
 | `anim/radar/glb/` | движение для игры, одна анимация на файл: езда, повороты, торможение со стоп-сигналами, развёртывание, сворачивание, поворот кунга с антенной, слежение за целью |
 | `anim/radar/sounds/` | звуки к клипам, OGG |
+| `anim/radar/video/`, `anim/radar/storyboards/` | ролики и раскадровки |
 | `anim/radar/Radar_Anim.blend` | риг и все движения для Blender 5.3 |
 | `anim/radar/TIMELINE.md`, `anim/radar/timeline.json` | время событий, скорости, точки вращения, когда включать огни |
 | `anim/radar/REPORT.md` | что подтверждено видео, что допущение, проверки |
