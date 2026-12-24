@@ -1,4 +1,4 @@
-"""Развёртка и запекание одного атласа: python tex.py <атлас> <размер> <папка> [camo]
+"""Развёртка и запекание одного атласа: python tex.py <атлас> <размер> <папка> [camo|parade]
 Игровая сетка очищается от невидимых граней, рельеф и износ переносятся с подробной."""
 import sys, os, time, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, numpy as np; bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -6,14 +6,15 @@ from mathutils import Vector as V, Matrix as M
 from mathutils.bvhtree import BVHTree
 import lib, ps
 from lib import ZONES, Z
-A, RES, OUT = sys.argv[1], int(sys.argv[2]), sys.argv[3]; CAMO = 'camo' in sys.argv; T0 = time.time()
+A, RES, OUT = sys.argv[1], int(sys.argv[2]), sys.argv[3]; CAMO = 'camo' in sys.argv; VAR = next((q for q in ('camo', 'parade') if q in sys.argv), ''); T0 = time.time()
 log = lambda *a: print(A, *a, round(time.time() - T0), flush=True)
 GROUPS = {'cab': ['Cab', 'Hood', 'Grille', 'Bumper', 'Antenna'], 'f3s': ['F3S', 'F3S_Gear'], 'chassis': ['Frame', 'Deck', 'Deck_Gear', 'Jack_FL', 'Jack_FR', 'Jack_RL', 'Jack_RR'], 'boom': ['Boom', 'Boom_Rig', 'Lift_Cyl', 'Lift_Rod'], 'tube': ['Tube_1', 'Tube_1_Cap'], 'wheel': ['Wheel_00', 'Hub_00']}
 # что стоит рядом и затеняет, кроме самого атласа
 OCC = {'cab': ['F3S', 'F3S_Gear', 'Frame', 'Deck'], 'f3s': ['Cab', 'Hood', 'Frame', 'Deck'], 'chassis': ['Cab', 'Hood', 'F3S', 'F3S_Gear', 'Bumper'], 'boom': [], 'tube': [], 'wheel': []}
 g = lambda r, gg, b: tuple((c / 255 / 12.92 if c / 255 < .04045 else ((c / 255 + .055) / 1.055) ** 2.4) for c in (r, gg, b))
 # зона: цвет, шероховатость, металл, доля краски (на ней бывают сколы)
-MAT = {'paint': (g(84, 90, 54), .54, 0, 1), 'tubegrey': (g(168, 173, 168), .50, 0, 1), 'dark': (g(34, 35, 34), .46, 0, .8), 'rubber': (g(38, 37, 36), .84, 0, 0), 'steel': (g(112, 108, 102), .42, 1, 0), 'chrome': (g(205, 205, 208), .12, 1, 0), 'red': (g(168, 30, 22), .46, 0, 1), 'white': (g(205, 203, 194), .55, 0, 1), 'yellow': (g(196, 150, 30), .5, 0, 1), 'glass': (g(20, 26, 26), .06, 0, 0), 'lamp_w': (g(196, 200, 198), .10, 0, 0), 'lamp_a': (g(214, 104, 18), .16, 0, 0), 'lamp_r': (g(168, 22, 16), .16, 0, 0), 'canvas': (g(98, 100, 70), .88, 0, 0), 'brass': (g(150, 118, 62), .38, 1, 0), 'inner': (g(20, 21, 20), .85, 0, 0), 'cabin': (g(58, 128, 108), .55, 0, .3), 'seat': (g(122, 72, 42), .75, 0, 0), 'lamp_y': (g(226, 196, 92), .12, 1, 0)}
+MAT = {'paint': (g(79, 85, 51), .54, 0, 1), 'tubegrey': (g(168, 173, 168), .50, 0, 1), 'dark': (g(34, 35, 34), .46, 0, .8), 'rubber': (g(38, 37, 36), .84, 0, 0), 'steel': (g(112, 108, 102), .42, 1, 0), 'chrome': (g(205, 205, 208), .12, 1, 0), 'red': (g(168, 30, 22), .46, 0, 1), 'white': (g(205, 203, 194), .55, 0, 1), 'yellow': (g(196, 150, 30), .5, 0, 1), 'glass': (g(20, 26, 26), .06, 0, 0), 'lamp_w': (g(196, 200, 198), .10, 0, 0), 'lamp_a': (g(214, 104, 18), .16, 0, 0), 'lamp_r': (g(168, 22, 16), .16, 0, 0), 'canvas': (g(98, 100, 70), .88, 0, 0), 'brass': (g(150, 118, 62), .38, 1, 0), 'inner': (g(20, 21, 20), .85, 0, 0), 'cabin': (g(58, 128, 108), .55, 0, .3), 'seat': (g(122, 72, 42), .75, 0, 0), 'lamp_y': (g(226, 196, 92), .12, 1, 0)}
+if A == 'tube': MAT.update({'paint': MAT['tubegrey']} if VAR == 'parade' else {'red': MAT['paint']})              # парад: серая труба и красная крышка; строй: зелёные перед и крышка
 
 
 def arrays(obs):
@@ -46,14 +47,53 @@ def cull(v, f, occ):
         for k in range(len(d) + 1):
             e = n if k == 0 else d[k - 1]
             if any(tr.ray_cast(V(o), V(e))[0] is None for o in (q if k < 8 else q[(k * 5) % m:(k * 5) % m + 1])): keep[i] = True; break
-    return keep
+    for i in np.nonzero(~keep & (ar > 1e-10))[0]:                                                                  # второй заход: случайные точки и направления, чтобы не терять дно узких щелей
+        m = min(4000, 90 + int(ar[i] * 4000)); w = rng.dirichlet((1, 1, 1), m); d = rng.normal(size=(m, 3)); d /= np.linalg.norm(d, axis=1)[:, None]; d *= np.sign(d @ fn[i])[:, None]; q = w @ p[i] + fn[i] * 5e-4
+        for o, e in zip(q, d):
+            if tr.ray_cast(V(o), V(e))[0] is None: keep[i] = True; break
+    # тонкие полоски после вырезов: луч стартует у самой соседней грани и упирается в неё, поэтому полоска остаётся, если видна соседняя грань в той же плоскости
+    alt = ar / np.maximum(np.linalg.norm(p - p[:, [1, 2, 0]], axis=2).max(1), 1e-9); E = {}
+    for i in np.nonzero(ar > 1e-10)[0]:
+        for a, b in ((0, 1), (1, 2), (2, 0)): E.setdefault((min(f[i][a], f[i][b]), max(f[i][a], f[i][b])), []).append(i)
+    n0 = int(keep.sum())
+    for _ in range(4):
+        add = [i for i in np.nonzero(~keep & (alt < .008) & (ar > 1e-10))[0] if any(keep[j] and fn[i] @ fn[j] > .7 for a, b in ((0, 1), (1, 2), (2, 0)) for j in E[(min(f[i][a], f[i][b]), max(f[i][a], f[i][b]))])]
+        keep[add] = True
+        if not add: break
+    print(A, 'возвращено тонких граней', int(keep.sum()) - n0, flush=True); return keep
+
+
+def islands(f, uv):
+    """Номер острова развёртки для каждого треугольника."""
+    key, par = {}, list(range(len(f)))
+    def fd(i):
+        while par[i] != i: par[i] = par[par[i]]; i = par[i]
+        return i
+    r = np.round(uv, 6)
+    for i in range(len(f)):
+        for k in range(3): a, b = fd(i), fd(key.setdefault((f[i][k], r[i, k, 0], r[i, k, 1]), i)); par[a] = b
+    return np.unique([fd(i) for i in range(len(f))], return_inverse=True)[1]
+
+
+def widen(ob, px=5.):
+    """Острова уже px точек (при 4K) растягиваются поперёк: иначе на кромки затекает цвет соседей. Возвращает, сколько таких было."""
+    lay = ob.data.uv_layers[0].data; uv = np.empty(len(ob.data.loops) * 2, 'f4'); lay.foreach_get('uv', uv); uv = uv.reshape(-1, 3, 2).astype('f8'); f = np.empty(len(ob.data.loops), 'i4'); ob.data.loops.foreach_get('vertex_index', f); I = islands(f.reshape(-1, 3), uv); c = 0; od = np.argsort(I, kind='stable')
+    for q in np.split(od, np.nonzero(np.diff(I[od]))[0] + 1):
+        P = uv[q].reshape(-1, 2); m = P.mean(0); X = P - m; w, E = np.linalg.eigh(X.T @ X); Y = X @ E; ext = np.ptp(Y, axis=0) * 4096
+        if ext.min() >= px: continue
+        c += 1
+        for k in (0, 1):
+            if ext[k] < px: Y[:, k] = Y[:, k] * (px / ext[k]) if ext[k] > 1e-4 else Y[:, k] + np.tile([0., px / 4096, 0.], len(q))
+        uv[q] = (Y @ E.T + m).reshape(-1, 3, 2)
+    lay.foreach_set('uv', uv.astype('f4').ravel()); return c
 
 
 def unwrap(ob, res):
-    bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(58), island_margin=0, area_weight=.2, correct_aspect=True, scale_to_bounds=False)
-    bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, rotate_method='AXIS_ALIGNED', margin_method='FRACTION', margin=6 / 4096, shape_method='AABB' if len(ob.data.polygons) > 60000 else 'CONVEX')
-    bpy.ops.object.mode_set(mode='OBJECT'); ob.select_set(False); uv = np.empty(len(ob.data.loops) * 2, 'f4'); ob.data.uv_layers[0].data.foreach_get('uv', uv); return uv.reshape(-1, 2)
+    bpy.context.view_layer.objects.active = ob; ob.select_set(True); ed = lambda m: bpy.ops.object.mode_set(mode=m); ed('EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    pack = lambda: bpy.ops.uv.pack_islands(rotate=True, rotate_method='AXIS_ALIGNED', margin_method='FRACTION', margin=6 / 4096, shape_method='AABB' if len(ob.data.polygons) > 60000 else 'CONVEX')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(58), island_margin=0, area_weight=.2, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); pack()
+    for px in (6., 5.): ed('OBJECT'); log('узких островов', widen(ob, px)); ed('EDIT'); pack()
+    ed('OBJECT'); ob.select_set(False); uv = np.empty(len(ob.data.loops) * 2, 'f4'); ob.data.uv_layers[0].data.foreach_get('uv', uv); return uv.reshape(-1, 2)
 
 
 class N:
@@ -103,7 +143,7 @@ def shader():
     # сколы: сначала светлая потёртость, потом голый металл с ржавчиной
     ch = n.add(n.mul(n3, .62), n.mul(n2, .55)); scuff = n.mul(pm, edge, n.ramp(ch, .50, .64), .55); chip = n.mul(pm, n.ramp(n.mul(edge, ch), .47, .53)); spot = n.mul(pm, n.ramp(n3, .735, .765), n.ramp(n2, .54, .66), .8); chip = n.m('MAXIMUM', chip, spot)
     col = n.mix(scuff, col, n.mix(.25, lt(1.7), (.36, .35, .30))); col = n.mix(chip, col, n.mix(n2, (.115, .062, .032), (.12, .115, .108)))
-    cav = n.mul(n.m('SUBTRACT', 1., n.ramp(aos, .35, .95)), n.ramp(n2, .25, .55, .45, .85)); col = n.mix(cav, col, (.045, .036, .024))
+    cav = n.mul(n.m('SUBTRACT', 1., n.ramp(aos, .35, .95)), n.mul(n.ramp(n2, .25, .55, .45, .85), .42 if G else .85)); col = n.mix(cav, col, (.045, .036, .024))
     # дорожная пыль: снизу, на горизонтальных поверхностях и в углах
     if wheel: dust = n.m('MAXIMUM', n.mul(n.ramp(rad, .42, .74), n.ramp(n2, .34, .74), .46), n.mul(n.m('SUBTRACT', 1., n.ramp(aos, .3, .9)), .55))
     else:
@@ -141,7 +181,10 @@ def main():
     for x in list(bpy.data.objects): bpy.data.objects.remove(x)
     if os.path.exists(npz): d = np.load(npz); L = to_mesh('low', d['v'], d['f'], d['n'], d['z'], d['o'], d['uv']); log('развёртка из файла')
     else:
-        occ = [(a[0], a[1]) for a in oc]; k = cull(lo[0], lo[1], occ if A in ('cab', 'f3s', 'chassis') else []); log('граней', len(k), '->', int(k.sum()))
+        occ = [(a[0], a[1]) for a in oc]; k = np.zeros(len(lo[1]), bool)
+        for part in ([[0, 1], [2], [3]] if A == 'boom' else [[i] for i in range(len(names))] if A == 'tube' else [range(len(names))]):       # подвижные детали чистятся порознь: шток, труба под крышкой видны в другой позе
+            m = np.isin(lo[4], list(part)); k[m] = cull(lo[0], lo[1][m], occ if A in ('cab', 'f3s', 'chassis') else [])
+        k = k; log('граней', len(k), '->', int(k.sum()))
         L = to_mesh('low', lo[0], lo[1][k], lo[2][k], lo[3][k], lo[4][k]); uv = unwrap(L, RES); log('развёртка'); np.savez_compressed(npz, v=lo[0], f=lo[1][k], n=lo[2][k], z=lo[3][k], o=lo[4][k], uv=uv, keep=k, names=np.array(names))
     a = uv_area(L); log('заполнение атласа %.0f%%' % (a * 100))
     H = to_mesh('high', *hi); paintattrs(H); mt, use = shader(); H.data.materials.append(mt)
@@ -149,9 +192,9 @@ def main():
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = False; b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = .018; b.max_ray_distance = .05; b.margin = 6; b.margin_type = 'EXTEND'; b.use_clear = True
     lm = bpy.data.materials.new('low'); lm.use_nodes = True; L.data.materials.append(lm); tn = lm.node_tree.nodes.new('ShaderNodeTexImage'); lm.node_tree.nodes.active = tn
     H.select_set(True); L.select_set(True); bpy.context.view_layer.objects.active = L
-    for k, spp in ((('color', 6),) if CAMO else (('color', 6), ('orm', 6), ('normal', 6))):
+    for k, spp in ((('color', 6),) if VAR else (('color', 6), ('orm', 6), ('normal', 6))):
         im = bpy.data.images.new(k, RES, RES, float_buffer=k == 'normal'); im.colorspace_settings.name = 'sRGB' if k == 'color' else 'Non-Color'; im.generated_color = (.5, .5, 1, 1) if k == 'normal' else (.06, .07, .04, 1); tn.image = im; use(k); sc.cycles.samples = spp
-        bpy.ops.object.bake(type='NORMAL' if k == 'normal' else 'EMIT'); im.filepath_raw = f"{OUT}/{A}_{k}{'_camo' if CAMO else ''}.png"; im.file_format = 'PNG'; im.save(); log(k)
+        bpy.ops.object.bake(type='NORMAL' if k == 'normal' else 'EMIT'); im.filepath_raw = f"{OUT}/{A}_{k}{'_' + VAR if VAR else ''}.png"; im.file_format = 'PNG'; im.save(); log(k)
 
 
 def launcher_y():
