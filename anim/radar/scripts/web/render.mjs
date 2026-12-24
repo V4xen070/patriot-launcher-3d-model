@@ -1,17 +1,18 @@
-// node render.mjs <клип> <камера.json> <папка> <a:b:шаг> <подкадры>   кадры выхода, OUTFPS 30 или 60   (NODE_PATH с playwright, THREE=папка three, WEB=cache/web, MODEL=glb с текстурами)
-import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
-const { chromium } = createRequire(import.meta.url)('playwright'), [, , clip, camf, out, rng, sub = '1'] = process.argv, E = process.env, D = import.meta.dirname; fs.mkdirSync(out, { recursive: true });
-const cam = JSON.parse(fs.readFileSync(camf)), mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+// node render.mjs <клип> <камера.json> <папка> <a:b:шаг> <подкадры>   кадры выхода, OUTFPS 30 или 60   (THREE=папка three, WEB=cache/web, MODEL=glb с текстурами, CHROME=браузер)
+// Браузер запускается сам по себе, без Playwright: тот хранит в памяти каждый отправленный кадр и на двухсотом падает.
+import http from 'http'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { spawn } from 'child_process';
+const [, , clip, camf, out, rng, sub = '1'] = process.argv, E = process.env, D = import.meta.dirname; fs.mkdirSync(out, { recursive: true });
+const cam = JSON.parse(fs.readFileSync(camf)), mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' }, [a, b, st = 1] = rng.split(':').map(Number), st0 = 30 / +(E.OUTFPS || 30), list = [];
+for (let f = a; f < b; f += st) { const nm = String(f).padStart(4, '0'); if (!fs.existsSync(path.join(out, nm + '.raw')) && !(E.DONE && fs.existsSync(path.join(E.DONE, nm + '.png')))) list.push(f); }
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'view-')), end = c => { br?.kill('SIGKILL'); setTimeout(() => { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }); process.exit(c); }, 300); }; let br, last = Date.now();
 const srv = http.createServer((q, r) => {
-  if (q.method === 'POST') { const b = []; q.on('data', c => b.push(c)); q.on('end', () => { fs.writeFileSync(path.join(out, path.basename(q.url)), Buffer.concat(b)); r.end(); }); return; }
-  const u = q.url.split('?')[0], f = u === '/' ? path.join(D, 'view.html') : u === '/rig.glb' ? path.join(E.WEB, 'rig.glb') : u === '/tex.glb' ? E.MODEL : u.startsWith('/clip/') ? path.join(E.WEB, path.basename(u)) : path.join(E.THREE, u.replace('/three/', ''));
+  const u = q.url.split('?')[0]; last = Date.now();
+  if (q.method === 'POST') { const c = []; q.on('data', x => c.push(x)); q.on('end', () => { const d = Buffer.concat(c); r.end(); if (u === '/log') console.log(d.toString()); else if (u === '/err') { console.log('ERR', d.toString()); end(1); } else if (u === '/done') end(0); else fs.writeFileSync(path.join(out, path.basename(u)), d); }); return; }
+  if (u === '/job.json') { r.writeHead(200, { 'content-type': mime['.json'] }); return r.end(JSON.stringify({ clip, cam, st0, sub: +sub, list })); }
+  const f = u === '/' ? path.join(D, 'view.html') : u === '/rig.glb' ? path.join(E.WEB, 'rig.glb') : u === '/tex.glb' ? E.MODEL : u.startsWith('/clip/') ? path.join(E.WEB, path.basename(u)) : path.join(E.THREE, u.replace('/three/', ''));
   if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
-}).listen(0, '127.0.0.1', async () => {
-  const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await br.newPage(); p.on('console', m => /error/i.test(m.type()) && console.log(m.text())); p.on('pageerror', e => console.log('ERR', e.message)); p.setDefaultTimeout(280000);
-  await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction('window.ready'); await p.evaluate(s => { window.SUN = s; }, cam.sun); console.log('objects', await p.evaluate(o => init(o), { W: cam.W, H: cam.H, sun: cam.sun, sky: cam.sky, sunE: cam.sunE })); const [n, miss] = await p.evaluate(c => window.clip(c), clip), st0 = 30 / +(E.OUTFPS || 30); console.log('frames', n, 'missing', miss); { const { frames, ...c0 } = cam; await p.evaluate(c => camera(c), c0); }
-  const [a, b, st] = rng.split(':').map(Number);
-  const L = []; for (let f = a; f < b && f * st0 <= n - 1; f += st || 1) { const nm = String(f).padStart(4, '0'); if (!fs.existsSync(path.join(out, nm + '.raw')) && !(E.DONE && fs.existsSync(path.join(E.DONE, nm + '.png')))) L.push(f); }
-  await p.evaluate(q => { window.FRS = q; }, cam.frames || null);
-  for (let i = 0; i < L.length; i += 24) { const k = await p.evaluate(([l, d, u]) => run(l, d, u, window.FRS), [L.slice(i, i + 24), st0, +sub]); console.log('кадры с', L[i], 'всего', k[0], 'за', k[1], 'мс, рисование', k[2].join(' ')); }
-  await br.close(); srv.close();
+}).listen(0, '127.0.0.1', () => {
+  if (!list.length) return end(0);
+  br = spawn(E.CHROME || '/opt/pw-browsers/chromium_headless_shell', ['--headless', '--disable-component-update', '--disable-background-networking', '--disable-sync', '--disable-default-apps', '--no-sandbox', '--no-first-run', '--disable-extensions', '--mute-audio', '--disable-dev-shm-usage', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--window-size=64,64', '--user-data-dir=' + tmp, `http://127.0.0.1:${srv.address().port}/`], { stdio: 'ignore' });
+  br.on('exit', c => { if (!br.killed) { console.log('браузер закрылся, код', c); end(1); } }); setInterval(() => { if (Date.now() - last > 240000) { console.log('нет кадров четыре минуты'); end(1); } }, 5000);
 });
