@@ -23,8 +23,11 @@ window.init = async o => {
   for (const c of Q) { obj[c.userData.name || c.name] = c; c.matrixAutoUpdate = false; S.add(c); }
   const g = new T.PlaneGeometry(200, 200); shadow = new T.Mesh(g, new T.ShadowMaterial({ opacity: .80, color: new T.Color(.012, .016, .026) })); shadow.receiveShadow = true; S.add(shadow); shadow.renderOrder = -1;
   // мягкое затемнение под машиной: небо туда не достаёт
-  const cv = new OffscreenCanvas(256, 128), x = cv.getContext('2d'); x.filter = 'blur(13px)'; x.fillStyle = '#fff'; x.fillRect(34, 34, 188, 60); const t = new T.CanvasTexture(cv);
-  for (const [n, w, l, cx] of [['Tractor_1', 2.9, 9.0, 5.9], ['Radar_Trailer_1', 2.9, 9.6, 13.0]]) { const g = new T.PlaneGeometry(l, w); const q = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0, alphaMap: t, transparent: true, opacity: .20, depthWrite: false })); q.renderOrder = -2; q.matrixAutoUpdate = false; q.userData = { n, c: new T.Vector3(cx, 0, .006) }; blobs.push(q); S.add(q); }
+  // под днищем плотнее, рядом с машиной сходит на нет за пару метров, без видимого края
+  for (const [n, w, l, cx] of [['Tractor_1', 2.3, 8.0, 4.7], ['Radar_Trailer_1', 2.3, 8.0, 13.5]]) {
+    const m = 3.2, X = l + 2 * m, Y = w + 2 * m, k = 24, cv = new OffscreenCanvas(X * k, Y * k), x = cv.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, X * k, Y * k); x.globalCompositeOperation = 'lighter';
+    for (const [b, a] of [[1.05, .55], [.3, .45]]) { x.filter = `blur(${b * k}px)`; x.fillStyle = `rgba(255,255,255,${a})`; x.fillRect(m * k, m * k, l * k, w * k); }
+    const t = new T.CanvasTexture(cv), q = new T.Mesh(new T.PlaneGeometry(X, Y), new T.MeshBasicMaterial({ color: 0, alphaMap: t, transparent: true, opacity: .20, depthWrite: false })); q.renderOrder = -2; q.matrixAutoUpdate = false; q.userData = { n, c: new T.Vector3(cx, 0, .006) }; blobs.push(q); S.add(q); }
   return Object.keys(obj).length;
 };
 window.clip = async n => { meta = await (await fetch('/clip/' + n + '.json')).json(); M = new Float32Array(await (await fetch('/clip/' + n + '.bin')).arrayBuffer()); names = meta.names; const miss = names.filter(a => !obj[a.replace(/[\s.:\[\]\/]/g, '')] && !obj[a]); return [meta.frames, miss]; };
@@ -37,7 +40,7 @@ function pose(f) {      // дробный кадр: смешение сосед�
   const c = new T.Vector3(meta.x[i], meta.y[i] + 1, 2.5), d = new T.Vector3(...window.SUN); sun.target.position.copy(c); sun.position.copy(c).addScaledVector(d, 45); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
   const I = (n, v, col) => (lamps[n] || []).forEach(m => { m.material.emissive = new T.Color(...col); m.material.emissiveIntensity = v; });
   I('M_lamp_clear', meta.head[i] * 14, [1, .93, .78]); I('M_lamp_amber', meta.mark[i] * 2.2, [1, .45, .05]); I('M_lamp_red', meta.mark[i] * .7 + meta.brake[i] * 7, [1, .03, .01]);
-  I('M_radar_stop', meta.mark[i] * .5 + meta.brake[i] * 9, [1, .35, .30]); I('M_radar_marker', meta.mark[i] * 2.6, [1, .8, .6]);
+  I('M_radar_stop', meta.mark[i] * .5 + meta.brake[i] * 3.2, [1, .16, .12]); I('M_radar_marker', meta.mark[i] * 2.6, [1, .8, .6]);
 }
 // линейный цвет + альфа в 16 битах: rgb домножен на 1/8
 const LF = new Float32Array(65536), LC = new Uint16Array(65536), LA = new Uint16Array(65536); for (let q = 0; q < 65536; q++) { const v = T.DataUtils.fromHalfFloat(q); LF[q] = Number.isFinite(v) ? v : 0; LC[q] = Math.min(65535, Math.max(0, LF[q] * 8191)); LA[q] = Math.min(65535, Math.max(0, LF[q] * 65535)); }
