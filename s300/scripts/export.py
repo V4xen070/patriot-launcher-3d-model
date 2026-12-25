@@ -1,11 +1,13 @@
-"""Выгрузка готовой С-300ПС: export.py <карты: папка 4K или 2K> <blend|glb|usdz> <поза 0|1> <файл>"""
+"""Выгрузка готовой С-300ПС: export.py <карты: папка 4K или 2K> <blend|glb|usdz> <поза 0|1> <файл> [n63: станция 5Н63С]"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy; bpy.ops.wm.read_factory_settings(use_empty=True)
 import assemble, ps, lib
-d, kind, dep, out = sys.argv[1:5]; o = assemble.build(d); ps.pose(o, dep == '1'); sc = bpy.context.scene
+d, kind, dep, out = sys.argv[1:5]; S63 = 'n63' in sys.argv; ps = __import__('n63') if S63 else ps; o = (assemble.build63 if S63 else assemble.build)(d); ps.pose(o, dep == '1'); sc = bpy.context.scene
 for x in list(bpy.data.objects):                                            # служебные заготовки в файл не идут
     if x.name not in o: bpy.data.objects.remove(x)
 for x in o.values(): x.data.name = x.name
+if S63 and kind != 'blend':                                                  # лестница и штырь мачты в походе сняты
+    for n in [n for n, x in o.items() if x.hide_render]: bpy.data.objects.remove(o.pop(n))
 
 
 def occlusion():
@@ -26,7 +28,7 @@ else:
     for n, x in o.items():
         if x.parent: c[n].parent = next(c[k] for k, y in o.items() if y == x.parent); c[n].matrix_parent_inverse = x.matrix_parent_inverse.copy()
     bpy.context.window.scene = t; ps.pose(c, False); bpy.context.window.scene = sc
-    m = next(x for x in bpy.data.materials if x.name == 'M_tube'); p = f'{d}/tube_color_parade.jpg'                                       # парадная труба: серая целиком, крышка красная
+    m = next((x for x in bpy.data.materials if x.name == 'M_tube'), None); p = f'{d}/tube_color_parade.jpg'                                       # парадная труба: серая целиком, крышка красная
     if os.path.exists(p):
         q = m.copy(); q.name = 'M_tube_parade'; q.use_fake_user = True
         for n in q.node_tree.nodes:

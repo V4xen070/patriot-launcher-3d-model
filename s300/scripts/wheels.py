@@ -131,3 +131,36 @@ def wheel_kraz(name='Wheel'):
     for i in range(8):
         t = 2 * math.pi * (i + .5) / 8; c, s = math.cos(t), math.sin(t); h.bolt((.092 * c, .170, .092 * s), (0, 1, 0), r=.010, h=.010)
     return p
+
+
+def wheel_lite(name='Wheel'):
+    """Лёгкое колесо одной деталью: протектор вылеплен крупными шашками, чаша диска глубокая, гайки и риски в карте нормалей."""
+    R, W, rr = .75, .62, .365; w = W / 2; k = R - rr; N = 22; da = 2 * math.pi / N; p = Part(name, 'M_wheel'); n = 44
+    half = [(0, R - .033), (w * .55, R - .046), (w * .90, R - .108), (w, R - .195), (w * .985, rr + k * .33), (w * .84, rr + k * .085), (w * .72, rr - .012)]
+    def ring(prof, n, zone):
+        bm = bmesh.new(); G = [[bm.verts.new((r * math.sin(2 * math.pi * i / n), a, r * math.cos(2 * math.pi * i / n))) for i in range(n)] if r > 1e-6 else [bm.verts.new((0, a, 0))] for a, r in prof]
+        for P, Q in zip(G, G[1:]):
+            for i in range(n): f = list(dict.fromkeys([P[i % len(P)], P[(i + 1) % n % len(P)], Q[(i + 1) % n % len(Q)], Q[i % len(Q)]])); len(f) > 2 and bm.faces.new(f)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.normal_update(); q = max(bm.faces, key=lambda f: f.calc_center_median().length); c = q.calc_center_median()
+        if q.normal.dot(c) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+        p._take(bm, zone, False)
+    ring([(-y, r) for y, r in reversed(half)] + half[1:], n, 'rubber'); sf = Surf([(0, R - .032), (w * .30, R - .035), (w * .55, R - .046), (w * .75, R - .070), (w * .90, R - .108), (w * .985, R - .155), (w, R - .205), (w * .985, rr + k * .33)]); ds = w * .165
+    for i in range(-2, 3, 1):                                                                                 # центр: ромбы
+        for j in range(N):
+            y, a = i * ds, (j + (i % 2) / 2) * da; bm = bmesh.new(); lo, hi = [], []
+            for yy, aa in ((y - ds, a), (y, a + da / 2), (y + ds, a), (y, a - da / 2)):
+                q = lambda f, e: (lambda yq, aq: (lambda r: bm.verts.new((r * math.sin(aq), yq, r * math.cos(aq))))(sf.at(abs(yq))[0].y + e))(y + (yy - y) * f, a + (aa - a) * f); lo.append(q(.90, -.004)); hi.append(q(.78, .031))
+            bm.faces.new(hi); [bm.faces.new((lo[t], lo[(t + 1) % 4], hi[(t + 1) % 4], hi[t])) for t in range(4)]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.faces.ensure_lookup_table()
+            if bm.faces[0].normal.dot(V((math.sin(a), 0, math.cos(a)))) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+            p._take(bm, 'rubber', False)
+    T = lambda l: [t0 + (t1 - t0) * (l - l0) / (l1 - l0) for (l0, t0), (l1, t1) in zip(C, C[1:]) if l0 <= l <= l1 + 1e-9][0]
+    C = [(.150, 0), (.205, .34), (.252, .54), (.300, .66), (.360, .72), (.450, .74)]
+    for s in (1, -1):
+        for j in range(N):
+            a0 = (j + .5 + (.5 if s < 0 else 0)) * da
+            for (l0, l1), (w0, w1), (h0, h1), g in (((.156, .206), (.24, .27), (.031, .032), 1), ((.211, .262), (.27, .28), (.032, .032), 1), ((.267, .338), (.28, .27), (.032, .026), 2)):
+                slab(p, sf, s, (l0, l1), (a0 + T(l0) * da, a0 + T(l1) * da), (w0 * da, w1 * da), (h0, h1), .006, g)
+    for q in (.200,): ring([(q, rr - .010), (.246, rr + .006), (.240, rr - .020), (.232, rr - .046), (.150, rr - .062), (.124, .290), (.122, .236), (.156, .212), (.236, .200), (.246, .146), (.242, .102), (.257, .092), (.260, .046), (.284, .026), (.291, 0)], 26, 'dark')
+    ring([(-.205, rr - .010), (-.236, rr), (-.11, .30), (-.13, 0)], 18, 'dark')
+    for i in range(20): t = 2 * math.pi * (i + .5) / 20; u = V((math.cos(t), 0, math.sin(t))) * .266; bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=5, radius1=.0165, radius2=.012, depth=.034); bm.transform(M.Translation(u + V((0, .137, 0))) @ M.Rotation(-math.pi / 2, 4, 'X')); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y < -.5], context='FACES'); p._take(bm, 'steel', False)
+    return p

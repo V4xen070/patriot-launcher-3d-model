@@ -7,9 +7,26 @@ from mathutils.geometry import delaunay_2d_cdt
 
 # зоны окраски: номер пишется в грань, цвета задаются при сборке текстур
 ZONES = ['paint', 'dark', 'rubber', 'steel', 'chrome', 'red', 'tubegrey', 'white', 'yellow', 'glass',
-         'lamp_w', 'lamp_a', 'lamp_r', 'canvas', 'brass', 'inner', 'cabin', 'seat', 'lamp_y']
+         'lamp_w', 'lamp_a', 'lamp_r', 'canvas', 'brass', 'inner', 'cabin', 'seat', 'lamp_y', 'radome', 'sleeve']
 Z = {n: i for i, n in enumerate(ZONES)}
 PARTS = {}
+FINE = 1.                                                                   # во сколько раз мельче детали сохраняет лёгкая сборка (для антенны)
+LITE = False                                                                # лёгкая сборка: мелочь остаётся только в запечённом рельефе
+
+
+def few(n, r):
+    """Сколько граней хватает круглой детали радиуса r в лёгкой сборке."""
+    r *= FINE; return min(n, 5 if r < .013 else 6 if r < .032 else 8 if r < .05 else 12 if r < .10 else 16 if r < .16 else 20 if r < .30 else 28)
+
+
+def thin_profile(prof, zone):
+    """Убирает из профиля вращения точки, которые почти не меняют силуэт."""
+    z = list(zone) if isinstance(zone, (list, tuple)) else None; P = list(prof); tol = max(.0022, .018 * max(r for _, r in P)); i = 1
+    while i < len(P) - 1:
+        a, b, c = V(P[i - 1]), V(P[i]), V(P[i + 1]); d = c - a; h = abs(d.x * (b - a).y - d.y * (b - a).x) / d.length if d.length > 1e-6 else (b - a).length
+        if h < tol and (z is None or z[i - 1] == z[i]): P.pop(i); z and z.pop(i); i = max(1, i - 1)
+        else: i += 1
+    return P, z if z is not None else zone
 
 
 class Part:
@@ -38,6 +55,9 @@ class Part:
 
     # ---------- простые формы ----------
     def box(s, c, d, bev=.008, zone='paint', hi=False, rot=None, seg=1):
+        if LITE:
+            if hi or max(d) * FINE < .034: return
+            bev, seg = bev if bev >= .005 and min(d) * FINE > .045 else 0, 1
         bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
         bm.transform(M.Diagonal((*d, 1)))
         _bevel(bm, min(bev, min(d) * .45), seg)
@@ -50,6 +70,10 @@ class Part:
 
     def prism(s, pts, axis, a, b, bev=.008, zone='paint', hi=False, holes=(), seg=1, xf=None):
         """Многоугольник pts, вытянутый по оси axis от a до b; holes: круги (u,v,r) или контуры."""
+        if LITE:
+            q = [V(p[:2]) for p in pts]; w = max(max(p[i] for p in q) - min(p[i] for p in q) for i in (0, 1))
+            if hi or (axis == 'z' and xf and -.007 <= min(a, b) and max(a, b) <= .0125 and zone not in ('glass', 'white')) or max(w, abs(b - a)) * FINE < .034: return
+            bev, seg = bev if bev >= .005 and (abs(b - a) * FINE > .05 or w > .20 and bev > .0055 and abs(b - a) > .012) and w * FINE > .05 else 0, seg if FINE > 1 else 1; holes = [h for h in holes if isinstance(h[0], (tuple, list)) or h[2] > .045]
         bm = _poly(pts, holes)
         bm.verts.ensure_lookup_table()
         top = bmesh.ops.extrude_face_region(bm, geom=bm.faces[:])
@@ -63,6 +87,9 @@ class Part:
 
     def hull(s, pts, bev=.01, zone='paint', hi=False, seg=1):
         """Выпуклая оболочка по точкам: скошенные кабины и кожухи."""
+        if LITE:
+            if hi: return
+            bev, seg = bev if bev >= .010 else 0, 1
         bm = bmesh.new(); [bm.verts.new(p) for p in pts]
         r = bmesh.ops.convex_hull(bm, input=bm.verts[:])
         bmesh.ops.delete(bm, geom=list({g for g in r['geom_interior'] + r['geom_unused'] if isinstance(g, bmesh.types.BMVert) and g.is_valid}), context='VERTS')
@@ -73,6 +100,9 @@ class Part:
 
     def cyl(s, a, b, r, r2=None, n=16, bev=0, zone='paint', hi=False, caps=True):
         a, b = V(a), V(b); L = (b - a).length
+        if LITE:
+            if hi or max(L, 2 * r) * FINE < .036 or (L < .014 and r < .04): return
+            n, bev = few(n, r), bev if bev > .005 and r > .05 else 0
         bm = bmesh.new()
         bmesh.ops.create_cone(bm, cap_ends=caps, segments=n, radius1=r, radius2=r if r2 is None else r2, depth=L)
         if bev: _bevel(bm, bev, 1, 60)
@@ -80,6 +110,10 @@ class Part:
 
     def rev(s, prof, a, d, n=32, zone='paint', hi=False, close=False, out=False):
         """Тело вращения: prof = [(вдоль оси, радиус)], ось из точки a по направлению d."""
+        if LITE:
+            m = max(r for _, r in prof); h = max(q for q, _ in prof) - min(q for q, _ in prof)
+            if hi or max(2 * m, h) * FINE < .040 or (h < .010 and m < .06): return
+            (prof, zone), n = thin_profile(prof, zone), few(n, m)
         bm = bmesh.new(); rings = []
         for h, r in prof:
             rings.append([bm.verts.new((0, 0, h))] if r < 1e-6 else
@@ -99,6 +133,10 @@ class Part:
     def pipe(s, pts, r, n=8, zone='paint', hi=False, smooth=0, caps=True):
         """Труба или кабель по точкам; smooth: сколько раз скруглить углы."""
         P = [V(p) for p in pts]
+        if LITE:
+            L = sum((q - p).length for p, q in zip(P, P[1:]))
+            if hi or r * FINE < .006 or L * FINE < .05 or (r * FINE < .0085 and L < .13): return
+            n, smooth = few(n, r), min(smooth, 1)
         for _ in range(smooth):
             Q = [P[0]]
             for p, q in zip(P, P[1:]): Q += [p.lerp(q, .25), p.lerp(q, .75)]
@@ -121,9 +159,11 @@ class Part:
 
     # ---------- мелочь ----------
     def bolt(s, p, d, r=.012, h=.008, n=6, zone='paint', hi=True):
+        if LITE: return
         p, d = V(p), V(d).normalized(); s.cyl(p - d * .002, p + d * h, r, r * .92, n=n, zone=zone, hi=hi)
 
     def rivets(s, a, b, n, d, r=.007, zone='paint'):
+        if LITE: return
         a, b, d = V(a), V(b), V(d).normalized()
         for i in range(n):
             p = a.lerp(b, i / max(1, n - 1)); s.rev([(-.001, r), (r * .45, r * .75), (r * .7, 0)], p, d, n=8, zone=zone, hi=True)
@@ -146,6 +186,7 @@ class Part:
 
     def louvre(s, o, u, v, w, h, k, depth=.02, zone='paint', hi=False, back='inner'):
         """Жалюзи: k наклонных ламелей в рамке."""
+        if LITE and depth < .021: return
         o, u, v = V(o), V(u).normalized(), V(v).normalized(); n = u.cross(v)
         m = M(((*u, 0), (*v, 0), (*n, 0), (0, 0, 0, 1))).transposed(); m.translation = o
         s.prism([(0, 0), (w, 0), (w, h), (0, h)], 'z', -.003, .002, bev=0, zone=back, hi=hi, xf=m)
@@ -158,6 +199,7 @@ class Part:
 
     def text(s, txt, m, size, zone='white', t=.0012):
         """Надпись: видна только в текстуре (подробная сетка). m: плоскость, u вправо, v вверх, центр надписи в нуле."""
+        if LITE: return
         c = bpy.data.curves.new('t', 'FONT'); c.body = txt; c.size = size; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.extrude = t; c.resolution_u = 4; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o)
         dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new(); bm.from_mesh(o.evaluated_get(dg).to_mesh()); bpy.data.objects.remove(o); bpy.data.curves.remove(c); bmesh.ops.triangulate(bm, faces=bm.faces[:]); s._take(bm, zone, True, m)
 
@@ -167,6 +209,9 @@ class Part:
 
 
 def rrect(x0, y0, x1, y1, r, k=3):
+    if LITE:
+        if r < .019: return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        k = min(k, 1 if r < .04 else 2)
     P = []
     for cx, cy, a in ((x1 - r, y0 + r, -90), (x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180)):
         P += [(cx + r * math.cos(math.radians(a + 90 * i / k)), cy + r * math.sin(math.radians(a + 90 * i / k))) for i in range(k + 1)]
@@ -174,6 +219,7 @@ def rrect(x0, y0, x1, y1, r, k=3):
 
 
 def circle(u, v, r, n=16, a0=0):
+    if LITE: n = few(n, r)
     return [(u + r * math.cos(a0 + 2 * math.pi * i / n), v + r * math.sin(a0 + 2 * math.pi * i / n)) for i in range(n)]
 
 
@@ -203,6 +249,7 @@ def _poly(pts, holes=()):
 
 def _bevel(bm, w, seg=1, ang=28):
     if w <= 0: return
+    if LITE: seg = min(seg, 2) if FINE > 1 else 1
     bm.normal_update()
     e = [x for x in bm.edges if len(x.link_faces) == 2 and x.calc_face_angle(0) > math.radians(ang)]
     if e: bmesh.ops.bevel(bm, geom=e, offset=w, segments=seg, profile=.6, affect='EDGES', clamp_overlap=True)
@@ -218,7 +265,7 @@ def finish(coll='Model', hi=False):
             if not bm.faces: continue
             me = bpy.data.meshes.new(p.name + suffix); bm.transform(M.Translation(-p.pivot)); bm.to_mesh(me); bm.transform(M.Translation(p.pivot))
             me.materials.append(bpy.data.materials.get(p.mat) or bpy.data.materials.new(p.mat))
-            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(50))
+            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(62 if LITE else 50))
             ob = bpy.data.objects.new(p.name + suffix, me); ob.location = p.pivot; col.objects.link(ob); wn = ob.modifiers.new('wn', 'WEIGHTED_NORMAL'); wn.keep_sharp = True; wn.weight = 60; out[p.name + suffix] = ob
     for p in PARTS.values():
         if p.parent and p.name in out and p.parent in out:
@@ -228,6 +275,7 @@ def finish(coll='Model', hi=False):
 
 def rpoly(P, r, k=3):
     """Многоугольник со скруглёнными углами."""
+    if LITE: r = [q if q >= .012 else 0 for q in (r if isinstance(r, (list, tuple)) else [r] * len(P))]; k = min(k, 2)
     out = []; n = len(P); r = [r] * n if not isinstance(r, (list, tuple)) else r
     for i in range(n):
         a, b, c = V(P[i - 1]), V(P[i]), V(P[(i + 1) % n]); u, v = (a - b), (c - b); q = min(r[i], u.length * .45, v.length * .45)

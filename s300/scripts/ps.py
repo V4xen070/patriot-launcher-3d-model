@@ -12,7 +12,7 @@ def build():
 
 def assemble(o, hi=False):
     """Расставляет восемь колёс из одного образца."""
-    col = bpy.data.collections['Model']; base = [o.pop(n) for n in ('Wheel_00', 'Hub_00')]; hb = [o.pop(n + '_hi', None) for n in ('Wheel_00', 'Hub_00')]
+    col = bpy.data.collections['Model']; base = [o.pop(n, None) for n in ('Wheel_00', 'Hub_00')]; hb = [o.pop(n + '_hi', None) for n in ('Wheel_00', 'Hub_00')]
     k = 0
     for x in maz.AX:
         for s in (1, -1):

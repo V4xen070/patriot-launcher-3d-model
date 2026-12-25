@@ -1,9 +1,9 @@
-"""Кадры готовой модели: beauty.py <папка карт> <поза 0|1> <файл> <ex,ey,ez> <ax,ay,az> <объектив> <ШxВ> <лучей> [camo|parade] [studio] [cam=ключ]; поза: 0 походная, 1 трубы вертикально, другое число = градусы подъёма"""
+"""Кадры готовой модели: beauty.py <папка карт> <поза 0|1> <файл> <ex,ey,ez> <ax,ay,az> <объектив> <ШxВ> <лучей> [camo|parade] [studio] [cam=ключ] [n63 yaw=градусы: станция 5Н63С]; поза: 0 походная, 1 трубы вертикально, другое число = градусы подъёма"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, math; bpy.ops.wm.read_factory_settings(use_empty=True)
 import assemble, ps
 from mathutils import Vector as V
-d, dep, out, e, a, lens, res, spp = sys.argv[1:9]; o = assemble.build(d, next((q for q in ('camo', 'parade') if q in sys.argv), '')); ps.pose(o, dep == '1') if dep in '01' else ps.pose(o, True, float(dep))
+d, dep, out, e, a, lens, res, spp = sys.argv[1:9]; S63 = 'n63' in sys.argv; MOD = __import__('n63') if S63 else ps; o = (assemble.build63 if S63 else assemble.build)(d, next((q for q in ('camo', 'parade') if q in sys.argv), '')); MOD.pose(o, dep == '1', **({'yaw': float(next((q[4:] for q in sys.argv if q.startswith('yaw=')), 0))} if S63 else {})) if dep in '01' else MOD.pose(o, True, float(dep))
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = int(spp); sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.cycles.transparent_max_bounces = 12; sc.render.resolution_x, sc.render.resolution_y = map(int, res.split('x')); sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = .25
 def studio():
     """Белая студия с мягкими светильниками: видно форму и материал, как на витринных рендерах."""

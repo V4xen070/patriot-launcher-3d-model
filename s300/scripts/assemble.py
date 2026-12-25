@@ -60,6 +60,18 @@ def build(d, var=''):
     ps.assemble(src); return src
 
 
+def build63(d, var=''):
+    """Станция 5Н63С: лёгкая сборка с запечёнными картами."""
+    import n63
+    lib.PARTS.clear(); lib.LITE = True; n63.build(); src = lib.finish(); gm = glass()
+    for a in ('cab63', 'chassis63', 'radar63', 'array63', 'control63', 'wheel63'):
+        z = np.load(f'{d}/{a}.npz'); mt = material(a, d, var); mt.name = 'M_5N63S_' + a[:-2]; v, f, n, uv = z['v'], z['f'], z['n'], z['uv'].reshape(-1, 3, 2)
+        for i, nm in enumerate(map(str, z['names'])):                       # запекалось в рабочей позе: возврат в свои оси
+            k = z['o'] == i; w = np.linalg.inv(z['mw'][i]); src[nm].modifiers.clear(); src[nm].data = mesh(nm, v @ w[:3, :3].T + w[:3, 3], f[k], n[k] @ w[:3, :3].T, uv[k], mt)
+    for k, g in (('Cab_Glass', gm), ('Lamp_Glass', lens())): src[k].data.materials.clear(); src[k].data.materials.append(g); flat_uv(src[k].data)
+    return n63.assemble(src)
+
+
 def lift_mats():
     """Положение цилиндра и штока в походной позе, как при запекании."""
     T = M.Translation(maz.PV); b = maz.PV + maz.LB; tip = T @ launcher.CYL_BOOM; return {'Lift_Cyl': M.Translation(b), 'Lift_Rod': M.Translation(tip)}

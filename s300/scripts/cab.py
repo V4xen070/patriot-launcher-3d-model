@@ -1,5 +1,6 @@
 """Кабина МАЗ-543М, капот и высокая кабина Ф3С машины 5П85С. Форма снята с настоящих фото: камеры решены совместно (fitcam.py), источники в docs/S300_REFERENCES.md."""
 from lib import *
+import lib
 
 
 def face(o, u, v):
@@ -39,7 +40,7 @@ def lamp(p, c, r, d=(1, 0, 0), zone='lamp_w', deep=.07, body='paint'):
 
 def flute(g, c, r, d, h=.16, N=15, up=(0, 0, 1)):
     """Рифлёное стекло фары: выпуклый диск с вертикальными желобками."""
-    c, d = V(c), V(d).normalized(); w = V(up); u = w.cross(d).normalized(); w = d.cross(u); bm = bmesh.new(); G = []
+    c, d = V(c), V(d).normalized(); w = V(up); u = w.cross(d).normalized(); w = d.cross(u); bm = bmesh.new(); G = []; N = 5 if lib.LITE else N
     for i in range(2 * N + 1):
         a = -1 + 2 * i / (2 * N); a = max(-.985, min(.985, a)); L = math.sqrt(1 - a * a); G.append([bm.verts.new(c + u * a * r + w * L * t * r + d * (h * r * (1 - (a * a + L * L * t * t)) + (.0016 if i % 2 else -.0010))) for t in (-1, -.6, 0, .6, 1)])
     for P, Q in zip(G, G[1:]):
