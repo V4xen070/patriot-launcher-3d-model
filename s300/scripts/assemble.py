@@ -34,6 +34,17 @@ def flat_uv(me):
     co = np.array([me.vertices[l.vertex_index].co[1:] for l in me.loops]); lo = co.min(0); (me.uv_layers[0] if me.uv_layers else me.uv_layers.new(name='UVMap')).data.foreach_set('uv', ((co - lo) / (co.max(0) - lo).max()).ravel().astype('f4'))
 
 
+def tubes(src, dg, keep, uv, mat):
+    """Четыре трубы делят одну развёртку: у них одинаковый порядок граней."""
+    new = {}
+    for t in range(1, 5):
+        c = 0
+        for i, nm in enumerate((f'Tube_{t}', f'Tube_{t}_Cap')):
+            me = src[nm].evaluated_get(dg).to_mesh(); me.calc_loop_triangles(); q = len(me.loop_triangles); v = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', v); f = np.empty(q * 3, 'i4'); me.loop_triangles.foreach_get('vertices', f); l = np.empty(q * 3, 'i4'); me.loop_triangles.foreach_get('loops', l); cn = np.empty(len(me.loops) * 3, 'f4'); me.corner_normals.foreach_get('vector', cn)
+            kk = keep[c:c + q]; j = int(keep[:c].sum()); new[nm] = mesh(nm, v.reshape(-1, 3), f.reshape(-1, 3)[kk], cn.reshape(-1, 3)[l].reshape(-1, 3, 3)[kk], uv[j:j + int(kk.sum())], mat); c += q
+    return new
+
+
 def build(d, var=''):
     ps.build(); src = lib.finish(hi=False); D = {a: np.load(f'{d}/{a}.npz') for a in ATL if os.path.exists(f'{d}/{a}.npz')}; mats = {a: material(a, d, var) for a in D}; gm = glass()
     dg = bpy.context.evaluated_depsgraph_get(); new = {}
@@ -49,12 +60,7 @@ def build(d, var=''):
                 w = LIFT[nm].inverted(); w = np.array(w); vv = v @ w[:3, :3].T + w[:3, 3]; put(nm, mesh(nm, vv, f[k], n[k] @ w[:3, :3].T, uv[k], mats[a])); continue
             put(nm, mesh(nm, vv - (0 if bm else off), f[k], n[k], uv[k], mats[a]))
     if 'tube' in D:                                                         # четыре трубы делят одну развёртку
-        z = D['tube']; keep, uv = z['keep'], z['uv'].reshape(-1, 3, 2); nt = None
-        for t in range(1, 5):
-            c = 0
-            for i, nm in enumerate((f'Tube_{t}', f'Tube_{t}_Cap')):
-                me = src[nm].evaluated_get(dg).to_mesh(); me.calc_loop_triangles(); q = len(me.loop_triangles); v = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', v); f = np.empty(q * 3, 'i4'); me.loop_triangles.foreach_get('vertices', f); l = np.empty(q * 3, 'i4'); me.loop_triangles.foreach_get('loops', l); cn = np.empty(len(me.loops) * 3, 'f4'); me.corner_normals.foreach_get('vector', cn)
-                kk = keep[c:c + q]; j = int(keep[:c].sum()); put(nm, mesh(nm, v.reshape(-1, 3), f.reshape(-1, 3)[kk], cn.reshape(-1, 3)[l].reshape(-1, 3, 3)[kk], uv[j:j + int(kk.sum())], mats['tube'])); c += q
+        z = D['tube']; new.update(tubes(src, dg, z['keep'], z['uv'].reshape(-1, 3, 2), mats['tube']))
     for nm, me in new.items(): src[nm].modifiers.clear(); src[nm].data = me
     for k, m in (('Cab_Glass', gm), ('Lamp_Glass', lens())): src[k].data.materials.clear(); src[k].data.materials.append(m); flat_uv(src[k].data)
     ps.assemble(src); return src
@@ -70,6 +76,19 @@ def build63(d, var=''):
             k = z['o'] == i; w = np.linalg.inv(z['mw'][i]); src[nm].modifiers.clear(); src[nm].data = mesh(nm, v @ w[:3, :3].T + w[:3, 3], f[k], n[k] @ w[:3, :3].T, uv[k], mt)
     for k, g in (('Cab_Glass', gm), ('Lamp_Glass', lens())): src[k].data.materials.clear(); src[k].data.materials.append(g); flat_uv(src[k].data)
     return n63.assemble(src)
+
+
+def build85(d, var=''):
+    """Лёгкая 5П85С для Roblox: запечённые карты, колёса общие со станцией 5Н63С."""
+    lib.PARTS.clear(); lib.LITE = launcher.LOOPS = True; ps.build(); src = lib.finish(); dg = bpy.context.evaluated_depsgraph_get(); new = {}
+    for a in ('cab85', 'f3s85', 'chassis85', 'boom85', 'tube85', 'wheel63'):
+        z = np.load(f'{d}/{a}.npz'); mt = material(a, d, var); mt.name = 'M_5P85S_' + a[:-2]; v, f, n, uv = z['v'], z['f'], z['n'], z['uv'].reshape(-1, 3, 2)
+        if a == 'tube85': new.update(tubes(src, dg, z['keep'], uv, mt)); continue
+        for i, nm in enumerate(map(str, z['names'])):
+            k = z['o'] == i; w = np.linalg.inv(z['mw'][i]); new[nm] = mesh(nm, v @ w[:3, :3].T + w[:3, 3], f[k], n[k] @ w[:3, :3].T, uv[k], mt)
+    for nm, me in new.items(): src[nm].modifiers.clear(); src[nm].data = me
+    for k, g in (('Cab_Glass', glass()), ('Lamp_Glass', lens())): src[k].data.materials.clear(); src[k].data.materials.append(g); flat_uv(src[k].data)
+    ps.assemble(src); return src
 
 
 def lift_mats():

@@ -3,6 +3,7 @@
 from lib import *
 
 RED = 'red'                                    # зона крышки. Строевая окраска: перед трубы и крышка зелёные; парадная: труба целиком серая, крышка красная (см. tex.py)
+LOOPS = False                                   # красные ручки на крышке: видны у 5В55 и на 5П85-1 в парке «Патриот»; включены у лёгкой модели, чтобы не менять развёртку подробной
 LOW, UPP = (1.05, .75), (.66, 1.73)          # центры нижних и верхних труб (y, h)
 U0, U1 = -1.54, 6.25                          # донце и крышка
 RB = .462                                     # радиус трубы
@@ -46,7 +47,7 @@ def tube(name, y, h, mat='M_tube', parent='Boom', sgn=1):
     # ушки, планки, лючок и табличка у крышки: видны на снимках 5П85-1 из Зари
     o = math.radians(90 + 52 * sgn); c, s = math.cos(o), math.sin(o); R3 = M.Rotation(o - math.pi / 2, 3, 'X')
     p.box((2.47, y + .474 * c, h + .474 * s), (.055, .26, .045), bev=.010, zone='tubegrey', rot=R3)
-    p.box((5.56, y + .468 * c, h + .468 * s), (.03, .24, .02), bev=.005, zone='paint', rot=R3)
+    b = .463 if LOOPS else .468; p.box((5.56, y + b * c, h + b * s), (.03, .24, .02), bev=.005, zone='paint', rot=R3)
     p.box((5.76, y + .463 * c, h + .463 * s), (.34, .16, .008), bev=.003, zone='paint', rot=R3, hi=True)
     for q in (-.15, .15):
         for e in (-.065, .065): p.bolt((5.76 + q, y + .466 * c - e * s, h + .466 * s + e * c), (0, c, s), r=.006, h=.004, zone='paint')
@@ -67,6 +68,8 @@ def tube(name, y, h, mat='M_tube', parent='Boom', sgn=1):
         t = math.radians(11.25 + 22.5 * i); c, s = math.cos(t), math.sin(t)
         k.box((U1 - .083, y + .516 * c, h + .516 * s), (.075, .034, .016), bev=.004, zone='paint', rot=M.Rotation(t - math.pi / 2, 3, 'X'))
         k.bolt((U1 - .066, y + .523 * c, h + .523 * s), (0, c, s), r=.009, zone='steel')
+    if LOOPS:
+        for e in (-.25, .25): k.pipe([(U1 - .012, y + e, h - .072), (U1 + .024, y + e, h - .060), (U1 + .024, y + e, h + .060), (U1 - .012, y + e, h + .072)], .011, n=6, zone=RED)
 
 
 def arc(c, r, a0, a1, n):

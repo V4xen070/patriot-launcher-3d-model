@@ -1,8 +1,8 @@
-"""Выгрузка готовой С-300ПС: export.py <карты: папка 4K или 2K> <blend|glb|usdz> <поза 0|1> <файл> [n63: станция 5Н63С]"""
+"""Выгрузка готовой С-300ПС: export.py <карты: папка 4K или 2K> <blend|glb|usdz> <поза 0|1> <файл> [n63: станция 5Н63С | lite: лёгкая 5П85С]"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy; bpy.ops.wm.read_factory_settings(use_empty=True)
 import assemble, ps, lib
-d, kind, dep, out = sys.argv[1:5]; S63 = 'n63' in sys.argv; ps = __import__('n63') if S63 else ps; o = (assemble.build63 if S63 else assemble.build)(d); ps.pose(o, dep == '1'); sc = bpy.context.scene
+d, kind, dep, out = sys.argv[1:5]; S63 = 'n63' in sys.argv; ps = __import__('n63') if S63 else ps; o = (assemble.build63 if S63 else assemble.build85 if 'lite' in sys.argv else assemble.build)(d); ps.pose(o, dep == '1'); sc = bpy.context.scene
 for x in list(bpy.data.objects):                                            # служебные заготовки в файл не идут
     if x.name not in o: bpy.data.objects.remove(x)
 for x in o.values(): x.data.name = x.name

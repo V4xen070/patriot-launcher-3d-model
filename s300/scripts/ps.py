@@ -1,13 +1,13 @@
 """С-300ПС, пусковая 5П85С: сборка и две позы."""
 from lib import *
-import launcher, wheels, maz, cab, f3s
+import lib, launcher, wheels, maz, cab, f3s
 
 PV = maz.PV
 
 
 def build():
     maz.frame(); maz.jacks(); maz.deck(); maz.deck_gear(); cab.cab(); cab.hood(); cab.bumper(); cab.mast(); f3s.f3s()
-    launcher.build(maz.LB); wheels.wheel_maz('Wheel_00')
+    launcher.build(maz.LB); (wheels.wheel_lite if lib.LITE else wheels.wheel_maz)('Wheel_00')
 
 
 def assemble(o, hi=False):
