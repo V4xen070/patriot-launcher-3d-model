@@ -192,6 +192,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `models/M985_GMT_PAC2_iPad.usdz`, `models/M985_GMT_PAC3_iPad.usdz` | просмотр на iPad / iPhone | 35 и 36 МБ |
 | `textures/m985_*`, `textures/decals_m985_Color.png` | карты грузовика 4K. Карты кабины, колёс и контейнеров общие с пусковыми | 54 МБ |
 | `textures/roblox/m985_*` | цвет, в который уже внесено затенение щелей | 17 МБ |
+| `renders/m985_01_hero.jpg` … `m985_09_rear.jpg` | девять рендеров полной версии | 3,4 МБ |
 
 Прямые ссылки / Direct downloads:
 
@@ -231,6 +232,63 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 - Верхний ряд контейнеров PAC-2 стоит примерно на 20 см выше, чем на фото.
 - Номер PAT1147 взят с крана настоящей машины, бортовой номер спереди условно такой же.
 - Сколько грязи и ржавчины, решено на глаз по фото. Мелкий текст табличек, который не читается, нарисован неразборчивыми строками.
+
+### Облегчённая версия для Roblox / Roblox version
+
+![Облегчённая и полная версии рядом](renders/m985_lite_compare.jpg)
+
+На картинке сверху облегчённая версия, снизу полная. Разница видна только вблизи: болты, заклёпки и мелкие тросики нарисованы на текстуре, а форма, цвет, грязь и надписи те же.
+
+| | Полная | Облегчённая |
+|---|---|---|
+| Треугольники с PAC-2 | 441 тыс. | 57 тыс. |
+| Треугольники с PAC-3 | 468 тыс. | 70 тыс. |
+| Частей в машине | 104 | 17 |
+| Разных мешей | 70 | 8 |
+| Самый большой меш | 19 455 | 17 475 |
+| Наборы текстур | 8 по 4K и один 2K | 2 по 2K и один 1K |
+| GLB | 38–79 МБ | 15–16 МБ |
+
+| Файл в папке `lite/` | Что это | Размер |
+|---|---|---|
+| `M985_GMT_PAC2_lite.glb` | машина с контейнерами PAC-2 для езды по карте. **Начинайте с него** | 15 МБ |
+| `M985_GMT_PAC3_lite.glb` | то же с блоками PAC-3 | 16 МБ |
+| `M985_GMT_PAC2_lite_crane.glb`, `M985_GMT_PAC3_lite_crane.glb` | кран, борта и опоры отдельными частями с точками вращения, походное положение | по 15 МБ |
+| `M985_GMT_lite_work.glb` | рабочее положение без груза: борта откинуты, опоры на земле, кран поднят, балка с цепями на крюке | 14 МБ |
+| `M985_GMT_lite.blend` | все варианты в одном файле Blender 5.3 | 17 МБ |
+| `M985_GMT_PAC2_lite_iPad.usdz`, `M985_GMT_PAC3_lite_iPad.usdz` | просмотр на iPad / iPhone | по 15 МБ |
+| `textures/` | карты Color, Normal, Roughness, Metalness отдельными файлами | 14 МБ |
+| `textures_1K/` | те же карты вдвое меньше | 3,9 МБ |
+
+Если машин на карте будет много или игра рассчитана на телефоны, возьмите `textures_1K/`: те же карты вдвое меньше, памяти нужно вчетверо меньше. Имена файлов те же, UV одинаковые.
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/M985_GMT_PAC2_lite.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/M985_GMT_PAC3_lite.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/M985_GMT_PAC2_lite_crane.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/M985_GMT_PAC3_lite_crane.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/M985_GMT_lite_work.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/M985_GMT_lite.blend
+
+| Набор карт | Что им покрашено |
+|---|---|
+| `M985_lite_*`, 2048 | рама, платформа, борта, опоры, кран |
+| `HEMTT_lite_*`, 2048 | кабина и все колёса |
+| `PAC2_container_lite_*`, 1024 | контейнер PAC-2, один на все четыре |
+| `PAC3_container_lite_*`, 1024 | блок PAC-3, один на все четыре |
+
+Как поставить в Roblox, чтобы не тормозило:
+
+1. **Import 3D**, единицы: метры. Merge Meshes выключить, иначе меши превысят 20 000 треугольников.
+2. Каждую картинку и каждый меш загружать **один раз**, у копий указывать тот же id. Одинаковые меши с одинаковым `SurfaceAppearance` Roblox рисует за один вызов ([документация](https://create.roblox.com/docs/performance-optimization/improve)). Здесь это четыре колеса спереди, четыре сзади, четыре контейнера и все остальные такие же машины. После импорта сравните `MeshId` у четырёх контейнеров: если они разные, оставьте один контейнер и размножьте его через Duplicate, с колёсами так же.
+3. `RenderFidelity = Automatic`: издалека Roblox сам покажет упрощённый меш. Если включена потоковая загрузка (`StreamingEnabled`), модели можно ещё поставить `LevelOfDetail = SLIM`.
+4. `CollisionFidelity = Box`, `CanCollide`, `CanTouch` и `CanQuery` выключить у всех частей, кроме одной невидимой коробки вокруг машины.
+5. `GMT_Glass`: `Transparency` около 0,6, материал `Glass`, без `SurfaceAppearance`.
+6. `GMT_StopLamps` лежит отдельно: на время торможения ему можно поставить `Neon`.
+7. `Anchored = true`, двигать через `Model:PivotTo()` или `Motor6D`, а не менять форму частей.
+
+Что упрощено: убраны детали, которых камера сверху не видит, поэтому переворачивать машину кверху дном нельзя; борта, мостки и их упоры не складываются по отдельности, они входят в общую часть борта; протектор посередине шины нарисован, а грунтозацепы по краям настоящие. Файлы в самой Roblox Studio **не проверялись**.
 
 ## Тягач отдельно
 
@@ -278,6 +336,8 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 В самой Roblox Studio модель **ещё не проверялась**.
 
+Для M985 есть готовая облегчённая версия: папка `lite/`, порядок действий описан в разделе про M985. Если полная модель нагружает игру, берите её.
+
 1. Импортировать `models/Patriot_deployed_2K.glb`, `models/Patriot_PAC3_CRI_deployed_2K.glb`, `models/Radar_MPQ53_deployed_2K.glb` или `models/M985_GMT_PAC2_travel_2K.glb` через **Import 3D**. Не объединять меши (Merge Meshes выключен): иначе будет превышен лимит 20 000 треугольников на меш.
 2. Масштаб: при импорте выбрать метры (Scale Unit). При 1 stud ≈ 0,28 м длина машины около 63 studs.
 3. Если текстуры не подхватились, добавить `SurfaceAppearance` и назначить карты из `textures/` по таблице выше.
@@ -292,4 +352,5 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 - 8 вырожденных треугольников на всю модель, на вид не влияют.
 - Рисунок ячеек в фарах упрощён, передние колёса стоят прямо.
 - USDZ не проверялся на настоящем iPad.
+- У полной M985 номер «PAT 11 47» на конце стрелы (`GMT_Boom_Text`) наполовину повёрнут внутрь: в Roblox включите этой детали `DoubleSided`. В облегчённой версии исправлено.
 - У радара и M985 в 4K-файлах карты Roughness, Metalness и AO уменьшены до 2K, чтобы файл прошёл по лимиту GitHub 100 МБ. Полные карты лежат в `textures/`.
