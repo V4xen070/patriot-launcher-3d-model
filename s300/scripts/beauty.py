@@ -8,10 +8,10 @@ sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = int(spp
 def studio():
     """Белая студия с мягкими светильниками: видно форму и материал, как на витринных рендерах."""
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes['Background']; tc = nt.nodes.new('ShaderNodeTexCoord'); se = nt.nodes.new('ShaderNodeSeparateXYZ'); mr = nt.nodes.new('ShaderNodeMapRange'); lp = nt.nodes.new('ShaderNodeLightPath'); mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'FLOAT'
-    nt.links.new(tc.outputs['Generated'], se.inputs[0]); nt.links.new(se.outputs[2], mr.inputs[0]); mr.inputs[1].default_value = -.1; mr.inputs[2].default_value = .9; mr.inputs[3].default_value = .16; mr.inputs[4].default_value = .62; nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); nt.links.new(mr.outputs[0], mx.inputs[2]); mx.inputs[3].default_value = 1.; nt.links.new(mx.outputs[0], bg.inputs[1]); bg.inputs[0].default_value = (1, 1, 1, 1)
+    nt.links.new(tc.outputs['Generated'], se.inputs[0]); nt.links.new(se.outputs[2], mr.inputs[0]); mr.inputs[1].default_value = -.1; mr.inputs[2].default_value = .9; mr.inputs[3].default_value = .16; mr.inputs[4].default_value = .62; nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); nt.links.new(mr.outputs[0], mx.inputs[2]); mx.inputs[3].default_value = 1.9; nt.links.new(mx.outputs[0], bg.inputs[1]); bg.inputs[0].default_value = (1, 1, 1, 1)
     for loc, size, en, col in (((15, -11, 15), 9, 5200, (1, .97, .92)), ((10, 15, 9), 9, 1900, (.92, .96, 1)), ((-17, -5, 13), 10, 3600, (1, 1, 1)), ((-1, 0, 19), 12, 2300, (1, 1, 1))):
         a = bpy.data.lights.new('a', 'AREA'); a.size = size; a.energy = en; a.color = col; ob = bpy.data.objects.new('a', a); sc.collection.objects.link(ob); ob.location = loc; ob.rotation_euler = (V((0, 0, 1.5)) - V(loc)).to_track_quat('-Z', 'Y').to_euler()
-    me = bpy.data.meshes.new('g'); me.from_pydata([(-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0)], [], [(0, 1, 2, 3)]); g = bpy.data.objects.new('g', me); sc.collection.objects.link(g); g.is_shadow_catcher = True; sc.render.film_transparent = True; sc.view_settings.look = 'AgX - High Contrast'; sc.view_settings.exposure = -.15
+    me = bpy.data.meshes.new('g'); me.from_pydata([(-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0)], [], [(0, 1, 2, 3)]); g = bpy.data.objects.new('g', me); sc.collection.objects.link(g); g.is_shadow_catcher = True; sc.view_settings.look = 'AgX - High Contrast'; sc.view_settings.exposure = -.15
 
 
 def day():

@@ -1,7 +1,7 @@
 #!/bin/bash
 # maps.sh <папка запекания 4K> <куда>: готовит карты JPEG в 4K и 2K (<куда>/4K, <куда>/2K) и отдельные карты PBR (<куда>/pbr)
 set -e; I=$1; O=$2; mkdir -p "$O/4K" "$O/2K" "$O/pbr"
-one() { f=$1; O=$2; n=$(basename "$f" .png); q=93; case $n in *_normal) q=95;; esac
+one() { f=$1; O=$2; n=$(basename "$f" .png); q=93; case $n in *_normal) q=95;; *_orm) q=85;; esac
   convert "$f" -depth 8 -sampling-factor 1x1 -quality $q "$O/4K/$n.jpg"; convert "$f" -depth 8 -filter Box -resize 50% -sampling-factor 1x1 -quality $q "$O/2K/$n.jpg"
   a=${n%%_*}; case $n in
     *_orm) convert "$f" -depth 8 -channel G -separate -quality 90 "$O/pbr/s300ps_${a}_Roughness.jpg"; convert "$f" -depth 8 -channel B -separate -quality 90 "$O/pbr/s300ps_${a}_Metalness.jpg";;
