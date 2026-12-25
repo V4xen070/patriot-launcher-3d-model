@@ -189,3 +189,10 @@
 | Высота верхнего ряда PAC-2 | примерно на 20 см выше, чем на фото | контейнер взят от нашей пусковой без изменений, поставлен лапами на крышу нижнего | расхождение названо |
 | Бортовой номер PAT1147 | на стреле и спереди | на стреле виден на F1, спереди поставлен такой же | стрела 1, спереди **допущение** |
 | Грязь, сколы, ржавчина | на глаз по F1, F2, F6 | | на глаз |
+
+### Перезарядка краном M985
+
+- Расчёт из пяти человек: [новость 295852](https://www.dvidshub.net/news/295852/teamwork-and-leadership-essential-success-patriot-missile-reload-team), [видео 975884](https://www.dvidshub.net/video/975884/patriot-reload-operations).
+- Норматив один час: [army.mil](https://www.army.mil/article-amp/165246/safety_security_requires_readiness_first), [AFCENT](https://www.afcent.af.mil/Units/379th-Air-Expeditionary-Wing/News/Display/Article/350564/two-patriot-crews-take-top-honors-in-reload-competition/). Один расчёт уложился в 53 минуты: [AFCENT](https://www.afcent.af.mil/News/Article/218380/deployed-patriot-reload-crew-certifiably-ready).
+- Ночная перезарядка с M985: [новость 577880](https://www.dvidshub.net/news/577880/delta-battery-sharpens-patriot-reloads-during-nighttime-training).
+- Расстановка машин и снятые кабели: фото [252326](https://www.dvidshub.net/image/252326), [252332](https://www.dvidshub.net/image/252332). Контейнер на траверсе и на земле: [252322](https://www.dvidshub.net/image/252322), [252325](https://www.dvidshub.net/image/252325).

@@ -290,6 +290,30 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 Что упрощено: убраны детали, которых камера сверху не видит, поэтому переворачивать машину кверху дном нельзя; борта, мостки и их упоры не складываются по отдельности, они входят в общую часть борта; протектор посередине шины нарисован, а грунтозацепы по краям настоящие. Файлы в самой Roblox Studio **не проверялись**.
 
+## Перезарядка PAC-2 и PAC-3 / Reload animations
+
+![Перезарядка PAC-3](anim/reload/stills/reload_pac3_1080.jpg)
+
+Кран M985 снимает с пусковой четыре пустых контейнера и ставит четыре полных. Всё лежит в папке `anim/reload/`, для PAC-2 и PAC-3 отдельно.
+
+| Файл | Что это |
+|---|---|
+| `anim/reload/glb/pac2_full.glb`, `pac3_full.glb` | вся перезарядка одним клипом, обе машины целиком: 109,5 и 108,8 с |
+| `anim/reload/glb/pac2_*.glb`, `pac3_*.glb` | то же десятью частями: раскладка крана, четыре снятия, четыре установки, складывание. Внутри только то, что движется |
+| `anim/reload/roblox/` | детали, которых нет в готовых моделях: два набора кабелей пусковой, траверса, лестницы |
+| `anim/reload/Reload_PAC2_Anim.blend`, `Reload_PAC3_Anim.blend` | Blender 5.3, движение на узлах крана, текстуры внутри |
+| `anim/reload/TIMELINE.md`, `timeline.json` | время событий, расстановка машин, когда какую деталь показывать |
+| `anim/reload/REPORT.md` | как поставить в игре, что подтверждено фото, что упрощено |
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/reload/glb/pac2_full.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/reload/glb/pac3_full.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/reload/Reload_PAC2_Anim.blend
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/reload/Reload_PAC3_Anim.blend
+
+Клипы сделаны под облегчённый грузовик из `lite/`. Файлы `glb/` без текстур, материалы те же, что у моделей. В Roblox Studio **ещё не проверялись**.
+
 ## Тягач отдельно
 
 ![Tractor](renders/09_tractor.jpg)
