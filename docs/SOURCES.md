@@ -196,3 +196,31 @@
 - Норматив один час: [army.mil](https://www.army.mil/article-amp/165246/safety_security_requires_readiness_first), [AFCENT](https://www.afcent.af.mil/Units/379th-Air-Expeditionary-Wing/News/Display/Article/350564/two-patriot-crews-take-top-honors-in-reload-competition/). Один расчёт уложился в 53 минуты: [AFCENT](https://www.afcent.af.mil/News/Article/218380/deployed-patriot-reload-crew-certifiably-ready).
 - Ночная перезарядка с M985: [новость 577880](https://www.dvidshub.net/news/577880/delta-battery-sharpens-patriot-reloads-during-nighttime-training).
 - Расстановка машин и снятые кабели: фото [252326](https://www.dvidshub.net/image/252326), [252332](https://www.dvidshub.net/image/252332). Контейнер на траверсе и на земле: [252322](https://www.dvidshub.net/image/252322), [252325](https://www.dvidshub.net/image/252325).
+
+## Бук-М1
+
+Чертежей в открытом доступе нет. Размеры взяты с выставочной таблички и из открытых описаний, форма и цвета сняты с фотографий. Фотографии служили только для измерений и сравнения, в текстурах их нет.
+
+| Код | Ссылка | Что в нём | Для чего взят |
+|---|---|---|---|
+| B1 | https://missilery.info/gallery/raketnaya-tehnika-na-vystavke-mvsv-2010-g-zhukovskiy-moskovskaya-oblast | табличка у машины на выставке 2010 года | длина, ширина, высота |
+| B2 | http://pvo.guns.ru/buk/buk_13.htm | описание 9А310 | размеры, база и просвет шасси |
+| B3 | https://www.zr.ru/content/articles/976351-kompleks-buk/ | статья о комплексе | размеры шасси |
+| B4 | https://commons.wikimedia.org/wiki/File:Engineering_Technologies_2010_Part3_0032_copy.jpg, [0029](https://commons.wikimedia.org/wiki/File:Engineering_Technologies_2010_Part3_0029_copy.jpg), [0030](https://commons.wikimedia.org/wiki/File:Engineering_Technologies_2010_Part3_0030_copy.jpg), [Part6 0008](https://commons.wikimedia.org/wiki/File:Engineering_Technologies_2010_Part6_0008_copy.jpg), [Part1 0045](https://commons.wikimedia.org/wiki/File:Engineering_Technologies_2010_Part1_0045_copy.jpg) и [общий вид](https://commons.wikimedia.org/wiki/File:9A310_self-propelled_launch_vehicle_for_Buk-M1-2_Air_defence_system.jpg) | Жуковский, 2010, автор Vitaly V. Kuzmin, CC BY-SA 4.0 | вид со всех сторон, форма корпуса, башни и ходовой |
+| B5 | https://commons.wikimedia.org/wiki/File:ZRK_BUK_M1_2005_G1.jpg, [G2](https://commons.wikimedia.org/wiki/File:ZRK_BUK_M1_2005_G2.jpg), [2007 G1](https://commons.wikimedia.org/wiki/File:ZRK_BUK_M1_2007_G1.jpg), [2016](https://commons.wikimedia.org/wiki/File:ZRK_BUK_M1_in_Vinnytsia_2016.jpg) | музей в Виннице, авторы George Chernilevsky и Vitaliy Trubnykov, CC BY-SA | серый цвет обтекателя, сетка над двигателем, корма |
+| B6 | https://commons.wikimedia.org/wiki/File:Buk-M1-2_9A310M1-2.jpg | МАКС-2005, автор .:Ajvol:., общественное достояние | оливковая краска, чёрные юбки и щитки, нос корпуса |
+| B7 | https://commons.wikimedia.org/wiki/File:9K37_Buk_M1_SA-11_Gadfly.JPG и https://commons.wikimedia.org/wiki/File:071_-_BUK-M1_SA-17_%27Grizzly%27_(45866805091).jpg | Финляндия, общественное достояние и CC BY 2.0 (Richard Allen) | башня вблизи, мелкие детали |
+| B8 | https://www.scalemates.com/colors/mrpaint--713/mrp-a029-soviet-protective-green-khv-518-acrylic-satin--22347 | каталог красок, ХВ-518 | проверка оттенка, там он назван приблизительным |
+
+| Параметр | Значение в модели | Источник | Уверенность |
+|---|---|---|---|
+| Длина в походе | 9,36 м | B1: 9,24 м, B2: 9,3 м | 2+, разница 6–12 см |
+| Ширина | 3,34 м | B1: 3,30 м, B2: 3,25 м | 2+, разница 4–9 см |
+| Высота в походе, без гибкой антенны | 3,81 м | B1 и B2: 3,8 м | 2+ |
+| База, между крайними катками | 4,605 м | B2: 4605 мм | 1 |
+| Форма корпуса, башни, ходовой | снята с фото через восстановленные камеры | B4, B5, B7 | 2+ |
+| Оливковый корпуса | #535733, со светом и пылью как на фото | B6, B8 | 2+ |
+| Серый обтекателя | #9198A1, измерен относительно белых цифр на борту | B5 | 2+ |
+| Сетка над двигателем | ромбы около 48 мм | B5, один снимок | 1 |
+| Желоб между ящиками на башне, низ подъёмника, часть крыши | по смыслу | не видно на фото | **допущение** |
+| Грязь, сколы, потёртости | на глаз | B4, B5 | на глаз |
