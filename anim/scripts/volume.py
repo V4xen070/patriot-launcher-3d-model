@@ -137,7 +137,7 @@ def tri4(f, x, y, z):
 @nb.njit(parallel=True, **fm)
 def march(o3, b0, b1, b2, W, H, dist, M4, H10, w0, w1, occ, lo, dx, bs, nv, par, sunc, tosun, skyc, gndc, fl, seed, out, mask):
     """Проход луча сквозь дым. mask = 0: пиксель не считать, оставить как есть."""
-    nx, ny, nz, _ = M4.shape; mx, my, mz, _ = H10.shape; hx, hy, hz = lo[0] + nx * dx, lo[1] + ny * dx, lo[2] + nz * dx; ks, kd, kf, amp, f1, f2, glowk = par[0], par[1], par[2], par[3], par[4], par[5], par[6]
+    nx, ny, nz, _ = M4.shape; mx, my, mz, _ = H10.shape; two = par.shape[0] > 15; hx, hy, hz = lo[0] + nx * dx, lo[1] + ny * dx, lo[2] + nz * dx; ks, kd, kf, amp, f1, f2, glowk = par[0], par[1], par[2], par[3], par[4], par[5], par[6]
     for py in nb.prange(H):
         c10 = np.empty(10, np.float32)
         for px in range(W):
@@ -181,7 +181,8 @@ def march(o3, b0, b1, b2, W, H, dist, M4, H10, w0, w1, occ, lo, dx, bs, nv, par,
                     l = 3.3 * (p1 * math.exp(-st) + .50 * p2 * math.exp(-.30 * st) + .22 * p3 * math.exp(-.075 * st))
                     pw = 1 - .42 * math.exp(-1.2 * sg); l *= pw * rl
                     sk = c10[8]; gl = c10[9] * glowk; fa = a * ks / (sg + 1e-6); fb = 1 - fa
-                    r_, g_, b_ = .74 * fa + par[12] * fb, .695 * fa + par[13] * fb, .625 * fa + par[14] * fb
+                    w2 = min(1., max(0., (Z - par[18]) / par[19])) if two else 0.      # второй цвет выше заданной высоты: чёрный выброс из трубы у С-300
+                    r_, g_, b_ = .74 * fa + (par[12] * (1 - w2) + (par[15] * w2 if two else 0.)) * fb, .695 * fa + (par[13] * (1 - w2) + (par[16] * w2 if two else 0.)) * fb, .625 * fa + (par[14] * (1 - w2) + (par[17] * w2 if two else 0.)) * fb
                     gb = max(0., 1 - Z / 9.) * .5
                     cut = 1 / (1 + par[9] * gl); LR = r_ * ((sunc[0] * l + skyc[0] * sk + gndc[0] * gb * sk) * cut + gl); LG = g_ * ((sunc[1] * l + skyc[1] * sk + gndc[1] * gb * sk) * cut + gl * par[7]); LB = b_ * ((sunc[2] * l + skyc[2] * sk + gndc[2] * gb * sk) * cut + gl * par[8])
                     hh = min(hq, tf - t + 1e-4); k = math.exp(-sg * hh); f = Tr * (1 - k)

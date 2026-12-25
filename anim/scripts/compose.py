@@ -75,6 +75,14 @@ class Vol:
 
     def fields(v, f, t): return load_frame(v.dir, v.meta, f)
 
+    def plume(v, t):
+        """Факел за соплом: точка, ось, длина, сила, толщина."""
+        if t <= T_TAIL - .01 or getattr(v, 'burnt', lambda t: False)(t): return []
+        n, ax = v.noz(t); return [(n, -ax, max(1.2, float(min(13., np.dot(n - can_point(v.can, COVER_X), AX) + 1.0))), 14., *PLUME)]
+
+    SOOT = 0.      # насколько факел перекрывает фон: без этого красная кромка на синем небе розовеет
+    CAPS, OLD = 'Cover_P', .8      # детали крышки, которых не видно до пуска; с какой секунды дым считается старым
+
     def fire_points(v): c = v.can; return [('f0', can_point(c, REAR_X + 1.6, REAR_Z)), ('f1', can_point(c, COVER_X - 1.)), ('f2', can_point(c, COVER_X - 7.)), ('f3', can_point(c, COVER_X - 18.))]
 
     def fire_levels(v, T, t):
@@ -105,7 +113,7 @@ class Shot:
     """Камера: неподвижные проходы, глубина, подвижные детали."""
     def __init__(s, vol, cam, W, objs=None):
         s.prev = False
-        s.v, s.W, s.H, s.cam = vol, W, W * 9 // 16, cam; s.sub = 16; d = os.path.join(CACHE, 'plates', f'{cam}_{W}_c{vol.can}' ); s.sky, s.sun = rd(d, 'sky'), rd(d, 'sun'); s.fire = [rd(d, f'f{i}') if os.path.exists(os.path.join(d, f'f{i}.exr')) else None for i in range(4)]
+        s.v, s.W, s.H, s.cam = vol, W, W * 9 // 16, cam; s.sub = 16; d = os.path.join(CACHE, 'plates', f'{cam}_{W}_c{getattr(vol, "tag", vol.can)}'); s.sky, s.sun = rd(d, 'sky'), rd(d, 'sun'); s.fire = [rd(d, f'f{i}') if os.path.exists(os.path.join(d, f'f{i}.exr')) else None for i in range(5)]
         q = exr(os.path.join(d, 'sky.exr')); s.pos = np.stack([q[f'ViewLayer.Position.{a}'] for a in 'XYZ'], -1).astype(np.float32)
         s.no_decal()
         s.o, s.b0, s.b1, s.b2 = cam_rays(cam, W, s.H); s.dist = np.linalg.norm(s.pos - s.o, axis=2).astype(np.float32); s.dist[np.abs(s.pos).sum(2) < 1e-6] = 1e6
@@ -169,20 +177,20 @@ class Shot:
         base = sky * (.62 + .38 * Sk)[..., None] + sun * Ts[..., None]
         for a, p in zip(v.fi, s.fire):
             if p is not None and a > .002: base = base + p * np.array((1., .70, .40), F) * a
-        old = max(min(1., max(0., t - .8) / 1.8), 1 - t / .3 if s.prev else 0.)      # старый дым мягче свежего
+        old = max(min(1., max(0., t - v.OLD) / 1.8), 1 - t / .3 if s.prev else 0.)      # старый дым мягче свежего
         out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP * (1 - .30 * old), .115, .39, GLOW, *GCOL, RELIEF * (1 - .62 * old), float(os.environ.get('STEP') or 0) or .55 + (.10 if s.cam == 'close' else .40) * min(1., max(0., (t - 3.75) / .35)), *dust_rgb(t, getattr(v, 'second', False))), F)
         L = [s.o, s.b0, s.b1, s.b2, s.W, s.H]; tail = [v.M4, v.H10, *v.w, v.occ, v.lo, dx, v.bs, v.nv, par, v.sunc, np.array(TO_SUN, F), v.smky, v.gndc, np.zeros(1, F), int(t * 3000)]
         s.smoke(tail, out); out[s.edge] = cv2.GaussianBlur(out, (3, 3), .8)[s.edge]      # сглаживание силуэтов машины в дыму
-        fl = np.zeros_like(out); has = t > T_TAIL - .01 and not getattr(v, 'burnt', lambda t: False)(t); FL = []       # факелы: сопло, конус, ось, длина, сила, толщина
-        if has: n, ax = v.noz(t); FL.append((n, -ax, max(1.2, float(min(13., np.dot(n - can_point(v.can, COVER_X), AX) + 1.0))), 14., *PLUME))
+        fl = np.zeros_like(out); FL = v.plume(t); has = bool(FL)
         FL += v.side_flames(t)
         def C(d, o_, ff):
             for p_, d_, l_, i_, w_, g_ in FL: cone(*L, d, p_, d_, l_, i_, w_, g_, v.nv, t, np.clip(.45 + .55 * o_[..., 3], 0, 1), ff)
         if FL: C(dist, out, fl)
+        if v.SOOT and FL: base = base * np.exp(-v.SOOT * fl[..., :1] * np.array((.6, 1.1, 1.9), F)); out[..., :3] *= np.exp(-.35 * v.SOOT * fl[..., :1] * np.array((.6, 1.1, 1.9), F))
         rgb = base * out[..., 3:] + out[..., :3] + fl[..., :3]
         # подвижные детали: отдельный проход до их глубины, затем смешивание по покрытию
         fp = np.array([p for _, p in v.fire_points()] + [v.noz(t)[0] - v.noz(t)[1] * 1.2]); fc = np.array([np.array((1., .62, .28)) * a * 16 for a in v.fi] + [np.array((1., .66, .34)) * (8. if has else 0.)]) * (.4 if PAC3 else 1.)
-        s.R.near = .5 * dt; hide = {'missile'} | {a['mesh'] for a in s.R.I if a['mesh'].startswith('Cover_P')} if closed else (); mc, cov, md = s.R.render(t, s.zl, np.array(TO_SUN), v.sunc, v.skyc * .9, v.skyc * 1.1 + v.gndc * .2, v.gndc * .9, fp, fc, v.ts, v.sk, v.lo, dx, s.sub, hide)
+        s.R.near = .5 * dt; hide = {'missile'} | {a['mesh'] for a in s.R.I if a['mesh'].startswith(v.CAPS)} if closed else (); mc, cov, md = s.R.render(t, s.zl, np.array(TO_SUN), v.sunc, v.skyc * .9, v.skyc * 1.1 + v.gndc * .2, v.gndc * .9, fp, fc, v.ts, v.sk, v.lo, dx, s.sub, hide)
         if cov.max() > 0:
             d2 = np.where(cov > 0, md, 0).astype(F); o2 = np.zeros_like(out); f2 = np.zeros_like(out); march(*L, d2, *tail, o2, (cov > 0).astype(np.uint8))
             if FL: C(d2, o2, f2)
