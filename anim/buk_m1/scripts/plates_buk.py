@@ -11,7 +11,7 @@ def clear(sc, name):
     for y in np.linspace(y0, y1, 90):      # полоса от камеры до машины
         d = np.array((0., y)) - c; L = np.linalg.norm(d); d /= L; r = P - c; t = r @ d; ins |= (t > 0) & (t < L + 3.5) & (np.abs(r @ (-d[1], d[0])) < .9)
     ins |= (np.abs(P[:, 0]) < 3.2) & (P[:, 1] > -40) & (P[:, 1] < 32) | (np.hypot(*(P - c).T) < 1.2)
-    if name == 'rtsturn': ins |= np.abs(np.hypot(P[:, 0] - 11, P[:, 1] + 4.14) - 11) < 3.2
+    if name.endswith('turn'): ins |= np.abs(np.hypot(P[:, 0] - 11, P[:, 1] + 4.14) - 11) < 3.2
     for q, i in zip(G, ins):
         if i: q.hide_render = True; n += 1
     print('травы убрано', n, 'из', len(G), flush=True)

@@ -77,18 +77,18 @@ THREE=$PWD/node_modules/three WORK=/папка/для/промежуточных
 
 **Походное положение.** Фото М3 на марше не нашлось. В файле башня повёрнута антенной назад, как у М2 на [параде](https://www.zr.ru/content/articles/985458-buk-viking-za-rulem/). Основание: на носу настоящей М3 лежит та же складная опора, и поднятая она приходится точно под корму развёрнутой башни. На картинке War Thunder опущенные контейнеры показаны при башне антенной вперёд.
 
-**Готовые файлы.** `lite/Buk_M3_lite.glb`, `.blend`, `_iPad.usdz`, карты в `lite/textures/BukM3_*` и `lite/textures_1K/BukM3_*`. Проверено: 80 394 треугольника, самый большой меш 17 317, грани смотрят наружу, при повороте башни ничего не задевает. Раму выше 55° не поднимать, поддон заденет корму.
+**Готовые файлы.** `lite/Buk_M3_lite.glb`, `.blend`, `_iPad.usdz`, карты в `lite/textures/BukM3_*` и `lite/textures_1K/BukM3_*`. Проверено: 80 311 треугольников, самый большой меш 17 315, грани смотрят наружу, при повороте башни ничего не задевает. Раму выше 55° не поднимать, поддон заденет корму.
 
-**Анимации.** Папка `anim/buk_m3/`: `Buk_M3_anim.glb` (14 клипов), `Buk_M3_track_phases.glb` (гусеницы без костей), `vehicle.json` (оси, путь гусениц, подъёмные детали, огни), `shots.json` (список роликов), `clips_own.py` (клипы как у М2, но без пуска: контейнеры закрыты и с рамы не сходят). Остались ролики и тексты, общие скрипты лежат в `anim/buk_m1/scripts/`:
+**Анимации.** Папка `anim/buk_m3/`: `Buk_M3_anim.glb` (14 клипов), `Buk_M3_track_phases.glb` (гусеницы без костей), `vehicle.json` (оси, путь гусениц, подъёмные детали, огни), `shots.json` (список роликов), `clips_own.py` (клипы как у М2, но без пуска: контейнеры закрыты и с рамы не сходят). Отчёт и тайминги написаны, свои камеры лежат в `cams_own.json`. Остались ролики, общие скрипты лежат в `anim/buk_m1/scripts/`:
 
 ```
 export VEH=$PWD/anim/buk_m3 MODEL=$PWD/anim/buk_m3/Buk_M3_anim.glb THREE=/путь/node_modules/three
-python anim/buk_m1/scripts/export_timeline_buk.py
+# фон для камер m3*: python anim/buk_m1/scripts/plates_buk.py <field.blend> m3deploy 1920 24   (и так m3rear, m3rts, m3turn, m3stop)
 python anim/buk_m1/scripts/shots_buk.py <папка кадров> all 1920 30
 python anim/buk_m1/scripts/reel_buk.py <папка кадров> boards      # потом clips и reel
 ```
 
-Отчёт и тайминги писать по образцу `anim/buk_m2/REPORT.md` и `anim/buk_m2/text/`.
+Сценарии сами пропускают готовые кадры, после обрыва их просто запускают ещё раз.
 
 ## 3. Радар 9С18М3
 
