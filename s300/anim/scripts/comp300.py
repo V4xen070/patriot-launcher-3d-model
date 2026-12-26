@@ -19,6 +19,7 @@ K.dust_rgb = colours
 
 class Vol300(Vol):
     CAPS, OLD, SOOT = ('Cap_Piece', 'Chip'), 1.7, .55
+    LIVE = True      # ждать кадры, которые симуляция ещё пишет
 
     def __init__(v, sim, can=1, night=False): super().__init__(sim, can, night); v.gndc = np.array((.42, .38, .20), F) * (1. if not night else NIGHT_SUN) * 1.1
 
@@ -42,11 +43,19 @@ class Vol300(Vol):
         k = 1 + .10 * math.sin(t * 173) + .07 * math.sin(t * 311 + 1); return [min(a, 60.) * k * .30 for a in L]
 
 
+_BUILT = {}
+def built(c, dur):
+    """Осколки трубы c. Считаются один раз, каждому плану своя копия списка."""
+    k = c, round(6.5 if dur > 6.3 else dur, 3)
+    if k not in _BUILT: _BUILT[k] = build(*k)
+    return [dict(o) for o in _BUILT[k]]
+
+
 class Shot300(Shot):
     def __init__(s, vol, cam, W, objs=None, prev=()):
         """prev: [(труба, сколько секунд назад)] уже выпущенные ракеты, их осколки ещё летят или лежат."""
-        dur = vol.meta['frames'] / FPS - getattr(vol, 't0', 0.) + .1; super().__init__(vol, cam, W, objs or build(vol.can, min(dur, 6.5)))
-        for c, ago in prev: s.R.I += [dict(o, ago=ago) for o in build(c, 6.5) if o['kind'] != 'missile']
+        dur = vol.meta['frames'] / FPS - getattr(vol, 't0', 0.) + .1; super().__init__(vol, cam, W, objs or built(vol.can, min(dur, 6.5)))
+        for c, ago in prev: s.R.I += [dict(o, ago=ago) for o in built(c, 6.5) if o['kind'] != 'missile']
         s.R.G.update({n: [s.R.geo[f'{n}:{k}'] for k in 'PCTNUm'] for n in {a['mesh'] for a in s.R.I}}); s.R.room()
 
     def no_decal(s): pass
@@ -67,7 +76,7 @@ def run(V, G, name, W, fr, slow=False, night=False, post=None):
     EX = float(os.environ.get('EXPO', -.7 if night else .4))
     for f in range(*fr):
         t0 = time.time(); nm, t, dt = (f'f_{f // 5:04d}' if f % 5 == 0 else f'g_{f:04d}', f / 300., 1 / 300.) if slow else (f'f_{f:04d}', f / FPS, 1 / FPS); T = []; a, c, _, S = [g for g in G if g[0] <= t + 1e-6][-1]; V.can = c; q = os.path.join(V.dir, nm + '.zst')
-        while not os.path.exists(q) and nm[0] == 'f' and f < V.meta['frames']: time.sleep(2)      # симуляция ещё идёт
+        while V.LIVE and not os.path.exists(q) and nm[0] == 'f' and f < V.meta['frames']: time.sleep(2)      # симуляция ещё идёт
         for s in S:
             out = os.path.join(CACHE, 'out', f'{name}_{s.cam}_{W}' + ('_slow' if slow else '') + ('_n' if night else '')); os.makedirs(out, exist_ok=True); p = os.path.join(out, f'{f:04d}.png')
             if os.path.exists(p) and not os.environ.get('FORCE'): continue

@@ -12,7 +12,7 @@ def launch(frames, text, sub='', kind='near', pre=30, a=0, b=None, shots=None):
 
 def move(name, wav, text, sub='', a=0, b=None, t0=0):
     """t0: кадр клипа (60 к/с), с которого начинается план."""
-    s = dict(frames=os.path.join(FR, name + '_1920'), fps=60, still='', pre=0, wav=os.path.join(SFX, wav + '.wav'), skip=(t0 + a) / 60, text=text, sub=sub); s['from'] = a; s['to'] = b; return s
+    s = dict(frames=os.path.join(FR, name), fps=60, still='', pre=0, wav=os.path.join(SFX, wav + '.wav'), skip=(t0 + a) / 60, text=text, sub=sub); s['from'] = a; s['to'] = b; return s
 
 
 if WHAT == 's300':
