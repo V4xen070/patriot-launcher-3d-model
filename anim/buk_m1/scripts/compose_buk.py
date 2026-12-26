@@ -20,7 +20,7 @@ def warp(P, cam, W, Rs):
 
 
 if __name__ == '__main__':
-    name, src, out, want = ARG[1], ARG[2], ARG[3], int(ARG[4]); J = json.load(open(os.path.join(CACHE, 'web', name + '.json'))); W, H = J['W'], J['H']; cam = json.load(open(os.path.join(HERE, 'shots.json')))[name]['cam']; os.makedirs(out, exist_ok=True); p = os.path.join(PL, f'{cam}_{W}.exr'); P = exr_rgb(p) if os.path.exists(p) else np.full((H, W, 3), .45, np.float32); idle = time.time(); done = 0
+    name, src, out, want = ARG[1], ARG[2], ARG[3], int(ARG[4]); J = json.load(open(os.path.join(CACHE, 'web', name + '.json'))); W, H = J['W'], J['H']; cam = json.load(open(own('shots.json')))[name]['cam']; os.makedirs(out, exist_ok=True); p = os.path.join(PL, f'{cam}_{W}.exr'); P = exr_rgb(p) if os.path.exists(p) else np.full((H, W, 3), .45, np.float32); idle = time.time(); done = 0
     while True:
         F = [f for f in sorted(glob.glob(os.path.join(src, '*.raw'))) if os.path.getsize(f) == W * H * 8]
         if not F:

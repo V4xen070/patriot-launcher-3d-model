@@ -2,7 +2,7 @@
 Для каждого плана: матрицы (dump_buk.py), машина (web/render.mjs, нужны THREE и MODEL), сборка на фоне (compose_buk.py). Готовые кадры не пересчитываются."""
 import subprocess, time, shutil
 from cams_buk import *
-SH = json.load(open(os.path.join(HERE, 'shots.json'))); OUTF = os.path.abspath(sys.argv[1]); L = (sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[2] != 'all' else list(SH)); W = int(sys.argv[3]) if len(sys.argv) > 3 else 1920; FR = int(sys.argv[4]) if len(sys.argv) > 4 else 30
+SH = json.load(open(own('shots.json'))); OUTF = os.path.abspath(sys.argv[1]); L = (sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[2] != 'all' else list(SH)); W = int(sys.argv[3]) if len(sys.argv) > 3 else 1920; FR = int(sys.argv[4]) if len(sys.argv) > 4 else 30
 WEB = os.path.join(CACHE, 'web'); E = {**os.environ, 'WEB': WEB, 'BUK_CACHE': CACHE}; PL = os.path.join(os.path.dirname(CACHE), 'plates')
 for n in L:
     s = SH[n]; plate = os.path.join(PL, f"{s['cam']}_{W}.exr"); t0 = time.time()

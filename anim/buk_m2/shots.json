@@ -1,0 +1,10 @@
+{
+ "pass": {"clip": "pass", "cam": "pass", "from": -1.8, "to": 5.4, "y": 0.0, "sub": 4, "file": "drive_side", "text": "Езда", "note": "18 км/ч, цикл без шва"},
+ "turn": {"clip": "drive_turn_left", "cam": "rtsturn", "from": 0.0, "to": 7.1, "y": 3.0, "sub": 4, "file": "drive_turn_left_rts", "text": "Поворот налево", "note": "вид сверху, как в игре"},
+ "place": {"clip": "turn_in_place_right", "cam": "rts", "from": 0.0, "to": 4.4, "sub": 4, "file": "turn_in_place_rts", "text": "Поворот на месте", "note": "гусеницы идут в разные стороны"},
+ "stop": {"clip": "brake_stop", "cam": "stop", "from": 0.0, "to": 4.2, "y": 0.0, "sub": 6, "file": "brake_stop_rear", "text": "Торможение", "note": "загораются стоп-сигналы"},
+ "deploy": {"clip": "deploy_game", "cam": "deploy", "from": 0.0, "to": 6.667, "sub": 4, "file": "deploy_game", "text": "Развёртывание", "note": "20 секунд, ускорено в 3 раза"},
+ "track": {"clip": "track_target", "cam": "rts", "from": 0.0, "to": 9.0, "sub": 4, "file": "track_target_rts", "text": "Слежение за целью", "note": "башня и ракеты доворачиваются за ней"},
+ "fire": {"clip": "salvo", "cam": "wide", "from": 0.0, "to": 6.6, "sub": 4, "file": "salvo", "text": "Пуск ракет", "note": "одна за другой через 4 секунды"},
+ "stow": {"clip": "stow_game", "cam": "rear", "from": 0.0, "to": 6.667, "sub": 4, "file": "stow_game_rear", "text": "Сворачивание", "note": "обратно в походное положение"}
+}

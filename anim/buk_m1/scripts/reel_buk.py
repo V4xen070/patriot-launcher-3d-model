@@ -4,7 +4,7 @@ from common_buk import *
 sys.path.insert(1, os.path.join(ROOT, 'anim', 'scripts')); A = sys.argv; sys.argv = ['x']
 from make_reel import label, put, font
 from PIL import Image, ImageDraw, ImageFilter
-W, H = 1920, 1080; SH = json.load(open(os.path.join(HERE, 'shots.json'))); FR, NAME = os.path.abspath(A[1]), os.path.basename(CFG['glb']).split('_lite')[0]; ONE = A[3].split(',') if len(A) > 3 else list(SH)
+W, H = 1920, 1080; SH = json.load(open(own('shots.json'))); FR, NAME = os.path.abspath(A[1]), os.path.basename(CFG['glb']).split('_lite')[0]; ONE = A[3].split(',') if len(A) > 3 else list(SH)
 ease = lambda x: (lambda q: q * q * (3 - 2 * q))(min(1., max(0., x))); files = lambda n: sorted(glob.glob(os.path.join(FR, n, '*.png')))[:round((SH[n]['to'] - SH[n]['from']) * FPS) + 1]; pic = lambda p: np.asarray(Image.open(p).convert('RGB'))
 
 
@@ -32,7 +32,7 @@ def reel():
     for i in range(T): p.stdin.write(put((b * ease(i / 6) * ease((T - i) / 5)).astype(np.uint8), lb, ease(i / 9) * ease((T - i) / 7)).tobytes())
     n += T
     for s in ONE:
-        F = files(s); N = len(F); lb = label([SH[s]['text'], SH[s]['sub']], 84, 66, 58); hold = min(N, int(3.4 * FPS))
+        F = files(s); N = len(F); lb = label([SH[s]['text'], SH[s]['note']], 84, 66, 58); hold = min(N, int(3.4 * FPS))
         for i, f in enumerate(F): q = put(pic(f), lb, ease((i - 3) / 8) * ease((hold - i) / 10)); k = ease((i + 1) / 4) * ease((N - i) / 4); p.stdin.write((q if k >= 1 else (q * k).astype(np.uint8)).tobytes())
         n += N
     done(p, o, n)

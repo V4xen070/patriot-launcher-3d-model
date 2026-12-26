@@ -4,6 +4,7 @@ import os, sys, json, math, struct
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); VEH = os.environ.get('VEH') or os.path.join(HERE, '..'); ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 CFG = json.load(open(os.path.join(VEH, 'vehicle.json'))); PRE = CFG['prefix']; FPS = 30
+def own(*p): f = os.path.join(VEH, *p); return f if os.path.exists(f) else os.path.join(HERE, *p)      # свой файл машины, а если его нет, то общий
 CACHE = os.environ.get('BUK_CACHE') or os.path.join(ROOT, 'anim', '_cache', os.path.basename(os.path.abspath(VEH))); os.makedirs(CACHE, exist_ok=True)
 
 

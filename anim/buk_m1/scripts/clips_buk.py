@@ -67,10 +67,11 @@ def c_track_target(sub=1, wm=45., am=70.):
 
 A0 = 115.      # разгон ракеты в кадре, м/с2: подобран на глаз под игру
 def fly(k, i, t0): t = np.maximum(0, k['t'] - t0); k['m'][:, i - 1] = A0 / 2 * t * t; return k
-LAUNCH = dict(fire=[(1, .2)], salvo=[(i, .2 + 1.8 * q) for q, i in enumerate((1, 4, 2, 3))])      # какая ракета и когда сходит
+GAP, ORDER = CFG.get('gap', 1.8), CFG.get('order', (1, 4, 2, 3))      # секунд между пусками и порядок схода
+LAUNCH = dict(fire=[(1, .2)], salvo=[(i, round(.2 + GAP * q, 3)) for q, i in enumerate(ORDER)])      # какая ракета и когда сходит
 def c_fire(sub=1): return fly(ready(clip(2.2, sub)), *LAUNCH['fire'][0])
 def c_salvo(sub=1):
-    k = ready(clip(7.6, sub))
+    k = ready(clip(round(LAUNCH['salvo'][-1][1] + 2., 3), sub))
     for i, t0 in LAUNCH['salvo']: fly(k, i, t0)
     return k
 

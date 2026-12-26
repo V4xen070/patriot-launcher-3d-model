@@ -3,7 +3,7 @@
 from cams_buk import *
 import clips_buk as C
 # план: клип, камера, откуда едет машина (м вперёд от начала), с какой по какую секунду, скорость показа
-SHOTS = json.load(open(os.path.join(HERE, 'shots.json')))
+SHOTS = json.load(open(own('shots.json')))
 WEB = os.path.join(CACHE, 'web')
 
 
