@@ -15,16 +15,30 @@ CAMS = {  # положение, цель, фокусное, сдвиг по ве
     'hero': dict(loc=(14.5, 13.5, 1.3), tgt=(-2.6, 0, 4.6), lens=28, shift=0),
     'arc': dict(loc=(-126, 122, 2.2), tgt=(-70, -30, 74), lens=20, shift=0),        # полёт сбоку, дуга уходит вправо, как в ролике
     'rtswide': dict(loc=(62, 128, 150), tgt=(-74, -34, 62), lens=26, shift=0),     # полёт сверху
+    # движение: дорога и площадка, машина рисуется поверх
+    'drive': dict(loc=(29., 9.5, 1.7), tgt=(9.5, .6, 2.5), lens=37, shift=0),
+    'turn': dict(loc=(33., 40., 2.0), tgt=(14., 8.5, 3.0), lens=40, shift=0),
+    'turnrts': dict(loc=(56, 58, 52), tgt=(10., 8., 0.), lens=46, shift=0),
+    'deploy': dict(loc=(-20, 15.5, 2.1), tgt=(-2.4, 0, 3.9), lens=35, shift=0),
+    'rear': dict(loc=(15, 16.5, 2.4), tgt=(-1.8, 0, 3.8), lens=32, shift=0),
 }
 SCN.CAMS.clear(); SCN.CAMS.update(CAMS)
 SPAN = 90.      # полуразмер участка с травой, м
 
 
-def soil_mask(n=2048):
+def road():
+    """Точки, по которым едет машина в клипах движения."""
+    import clips300 as C; k = C.get('drive_turn_left')[0]; q = np.radians(k['yaw']); return np.concatenate([np.column_stack((k['x'] + d * np.cos(q), k['y'] + d * np.sin(q))) for d in (-4, 0, 4)] + [np.column_stack((np.linspace(-60, 40, 200), np.zeros(200))), np.column_stack((np.full(90, k['x'][-1]), np.linspace(k['y'][-1], 70, 90)))])
+
+
+def soil_mask(n=2048, motion=False):
     """Где голая земля: пятна, колеи, площадка под машиной. 1 = земля."""
     x = np.linspace(-SPAN, SPAN, n); X, Y = np.meshgrid(x, x, indexing='ij'); a = fbm2((n, n), 5, 8, 71); b = fbm2((n, n), 40, 5, 72); m = np.clip((a - .56) * 7, 0, 1) * .9
     d = np.hypot(np.maximum(np.abs(X + .6) - 6.8, 0), np.maximum(np.abs(Y) - 1.9, 0)); m = np.maximum(m, np.clip(1.15 - d / 1.5 + (b - .5) * 1.6, 0, 1))
     for s in (-1.19, 1.19): bend = .0042 * np.maximum(-X - 8, 0) ** 2; m = np.maximum(m, np.where(X < 5, np.clip(1.5 - np.abs(Y - s + bend) / .28 + (b - .5) * 2.2, 0, 1) * .92, 0))
+    if motion:
+        from scipy.spatial import cKDTree
+        s = X.ravel(), Y.ravel(); d = cKDTree(road()).query(np.column_stack(s), distance_upper_bound=6.)[0].reshape(n, n); m = np.maximum(m, np.clip((2.75 - np.minimum(d, 9.)) / .8 + (b - .5) * 2.4 + (a - .5) * 1.5, 0, 1) * .97)
     return np.clip(m, 0, 1).astype(np.float32)
 
 
@@ -77,11 +91,11 @@ def world(sc, night):
     sd = bpy.data.lights.new('SunLight', 'SUN'); sd.energy = SUN_E; sd.color = SUN_C; sd.angle = math.radians(.6); s = bpy.data.objects.new('SunLight', sd); s.rotation_euler = TO_SUN.to_track_quat('Z', 'Y').to_euler(); sc.collection.objects.link(s); return s
 
 
-def environment(sc, col, near=None):
+def environment(sc, col, near=None, motion=False):
     """near: положение камеры, у которой траву не ставим вплотную к объективу."""
     for o in list(sc.objects):
         if o.name.startswith(('Ground', 'Sun', 'Cam_', 'Light', 'Key', 'Fill', 'Rim')) or o.type in ('LIGHT', 'CAMERA'): o.hide_render = True
-    g = np.random.default_rng(12); nz = fbm_grid(); mask = soil_mask()
+    g = np.random.default_rng(12); nz = fbm_grid(); mask = soil_mask(motion=motion); RD = road() if motion else np.array([(1e3, 1e3)])
     def zf(x, y): r = np.hypot(x, y); return (fbm(nz, x / 190 + .3, y / 190 + .7, 4) - .5) * 2.6 * np.clip((r - 40) / 160, 0, 1) ** 1.3 + (fbm(nz, x / 5200 + .1, y / 5200 + .4, 5) - .36) * 95 * np.clip((r - 700) / 3500, 0, 1)
     gr = SCN.grid_mesh('Steppe', 5200, 900, zf, ground_mat(mask)); sc.collection.objects.link(gr); M = grass_mat(); n = mask.shape[0]; at = lambda P: mask[np.clip(((P[:, 0] + SPAN) / (2 * SPAN) * n).astype(int), 0, n - 1), np.clip(((P[:, 1] + SPAN) / (2 * SPAN) * n).astype(int), 0, n - 1)]
     # рядом с машиной трава по маске, дальше повторяющимися кусками
@@ -97,7 +111,7 @@ def environment(sc, col, near=None):
     rocks = [o for o in col.objects if o.name.startswith('Rock_')]
     for _ in range(900):
         x, y = g.uniform(-32, 30), g.uniform(-28, 32); s = .03 + .10 * g.random() ** 5
-        if abs(y) < 1.9 and -7.8 < x < 7: continue
+        if (abs(y) < 1.9 and -7.8 < x < 7) or np.hypot(*(RD - (x, y)).T).min() < 2.1: continue
         o = bpy.data.objects.new('scatter', rocks[g.integers(6)].data); o.location = (x, y, s * .12); o.scale = (s, s, s); o.rotation_euler = g.uniform(0, 6.28, 3); sc.collection.objects.link(o)
     return world(sc, False)
 
