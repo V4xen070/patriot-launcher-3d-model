@@ -1,5 +1,5 @@
 """bparts.py : shared pieces of the light Buk pipeline: names of the parts, poses, loading"""
-import sys,math,os; sys.path[:0]=['TOOLS','WORK/src/lite','WORK/src','WORK/src/buk']
+import sys,math,os; sys.path[:0]=['/home/user/patriot/src/blite','/home/user/patriot/src/lite','/home/user/patriot/src','/home/user/patriot/src/buk']
 from var import W,PFX,NAME,OUTD,VAR; CX=1.637; ZG=-.0418
 SETS=dict(hull=('Hull','Post','Wheel','Idler','Sprocket','Track_L','Track_R','Launcher','Missile','Lift_0','Lift_1','Lift_2'),turret=('Turret','Mast'))      # texture set -> meshes
 #        turret deg, beams deg, mast up, post folded, missiles
@@ -26,11 +26,15 @@ def scene(pre=''):
 def pose(az,el,mast,post,mis):
     import bpy,lau; D=bpy.data.objects; D['Piv'].location=(CX,0,0); D['Piv'].rotation_euler=(0,0,math.radians(az)); b=[o for o in D if o.name.startswith('Buk_BeamPivot')][0]; b.rotation_euler=(0,math.radians(el),0); D['Buk_Mast'].rotation_euler=(0,math.radians(90 if mast else 0),0); D['Buk_TravelPost'].rotation_euler=(math.radians(90 if post else 0),0,0)
     for k,M in enumerate(lau.lift_at(el)[0]): D['Buk_Lift_%d'%k].matrix_basis=M
-    for i in range(1,5): D['Buk_Missile_%d'%i].hide_render=not mis
+    for i in range(1,NMI+1): D['Buk_Missile_%d'%i].hide_render=not mis
     bpy.context.view_layer.update()
 PIV={'Wheel':'Buk_Wheel_L1','Idler':'Buk_Idler_L','Sprocket':'Buk_Sprocket_L','Missile':'Buk_Missile_1','Post':'Buk_TravelPost','Turret':'Piv','Mast':'Buk_Mast','Launcher':'Buk_BeamPivot','Lift_0':'Buk_Lift_0','Lift_1':'Buk_Lift_1','Lift_2':'Buk_Lift_2'}      # part -> object that carries its axes
 CNT=dict(Wheel=12,Idler=2,Sprocket=2,Missile=4); MOV=('Hull','Post','Turret','Mast','Launcher','Lift_0','Lift_1','Lift_2'); LIFT=('Hull','Post','Turret','Mast','Launcher'); VISP=((180,0,0,0),(0,45,90,90)); STATIC=('Hull',)
-KUP=VAR.startswith('kup')
+NMI=4; NLI=3; M3=VAR=='m3'
+if M3:      # six closed containers, two lift tubes, seven wheels a side
+    NMI=6; NLI=2; SETS=dict(hull=('Hull','Post','Wheel','Idler','Sprocket','Track_L','Track_R','Launcher','Missile','Lift_0','Lift_1'),turret=('Turret','Mast')); CNT=dict(Wheel=14,Idler=2,Sprocket=2,Missile=6); MOV=('Hull','Post','Turret','Mast','Launcher','Lift_0','Lift_1'); PIV.pop('Lift_2')
+    POSES=[(180,0,0,0,1),(0,45,1,1,1),(90,62,1,1,1),(238,24,1,1,1),(0,0,0,1,1),(300,45,0,1,1),(35,10,1,1,1)]
+KUP=VAR.startswith('kup'); KUP3=VAR=='kup3'
 if KUP:
     import kpose; CX=kpose.CX
     SETS=dict(hull=('Hull','Roof','Wheel','Idler','Sprocket','Track_L','Track_R','Lid_1','Lid_2','Lid_3','Mast_0','Mast_1','Mast_2','Mast_3','Stay_A','Stay_B'),antenna=('Post','Array','Top','LegU','LegL','CylB','CylR'))
@@ -39,8 +43,11 @@ if KUP:
     POSES=[(180,0,1,0,0,0),(0,kpose.OPEN,0,0,0,1),(90,kpose.OPEN,0,0,0,1),(230,kpose.OPEN,0,1,1,1),(0,45,1,0,0,0),(310,80,.5,.5,0,.5),(180,0,1,1,.4,0)]
     LIDS={'Lid_1':49.,'Lid_2':31.,'Lid_3':71.}      # opening angle of the flaps on the right side (photos of the working machine)
     PIV={**{b:a for a,b in _K.items() if b!='Roof'},'Wheel':'Buk_Wheel_L1','Idler':'Buk_Idler_L','Sprocket':'Buk_Sprocket_L'}; CNT=dict(Wheel=12,Idler=2,Sprocket=2); MOV=('Hull',)+tuple(_K.values()); LIFT=MOV; VISP=(POSES[0],POSES[1],POSES[3]); STATIC=('Hull','Roof')
+    if KUP3:      # later vehicle: seven wheels, no flaps, four thin rods at the head of the mast
+        SETS=dict(hull=tuple(k for k in SETS['hull'] if not k.startswith('Lid'))+('Rod_0','Wire'),antenna=SETS['antenna']); _K={a:b for a,b in _K.items() if not b.startswith('Lid')}; _K.update({f'Kup_Rod_{k}':f'Rod_{k}' for k in range(6)}); _K['Kup_Wire']='Wire'; LIDS={}
+        PIV={**{b:a for a,b in _K.items() if b!='Roof'},'Wheel':'Buk_Wheel_L1','Idler':'Buk_Idler_L','Sprocket':'Buk_Sprocket_L'}; CNT['Wheel']=14; CNT['Rod_0']=6; MOV=('Hull',)+tuple(_K.values()); LIFT=MOV
     _g=group
-    def group(n): n=n.split('.')[0]; return _K.get(n) or _g(n)
+    def group(n): n=n.split('.')[0]; return 'Rod_0' if n.startswith('Kup_Rod_') else _K.get(n) or _g(n)
     def scene(pre=''):
         import bpy; sc=bpy.context.scene.collection; G={}
         for p in('hull','run','ant','mast'):

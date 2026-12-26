@@ -1,6 +1,6 @@
 """bbeauty.py name[,name] w h spp [outdir suffix] : presentation renders from the delivered Buk_M1_lite.blend. Views in the axes of the file: nose -Y, left side +X, z up"""
-import sys,os,math; sys.path.insert(0,'WORK/src'); import bpy
-import sys as _s; _s.path.insert(0,'WORK/src/buk'); from var import W,PFX,NAME,OUTD,VAR,SH as VSH
+import sys,os,math; sys.path.insert(0,'/home/user/patriot/src'); import bpy
+import sys as _s; _s.path.insert(0,'/home/user/patriot/src/buk'); from var import W,PFX,NAME,OUTD,VAR,SH as VSH
 bpy.ops.wm.open_mainfile(filepath=os.environ.get('BLEND') or OUTD+NAME+'_lite.blend')
 import quick as q, look; from mathutils import Vector as V
 names=sys.argv[1].split(','); w,h,spp=[int(x) for x in sys.argv[2:5]]; od=sys.argv[5] if len(sys.argv)>5 else OUTD+'renders/'; suf=sys.argv[6] if len(sys.argv)>6 else ''; os.makedirs(od,exist_ok=True)
@@ -13,6 +13,8 @@ VW={'buk_01_hero':('Travel',(10.3,10.9,3.7),(.35,.10,2.02),41,(-.62,-.38,-.62),'
  'buk_06_top':('Travel',(8.6,-10.6,14.8),(.15,-.35,1.75),36,(-.62,.30,-.72),'studio'),
  'buk_07_track':('Travel',(5.6,-4.9,1.25),(1.4,-1.35,.80),42,(-.72,.40,-.60),'studio'),
  'buk_08_road':('Travel',(-11.4,-8.4,1.70),(-.35,.10,2.12),46,(.55,.72,-.62),'road')}
+if VAR=='m3': VW.update(y1=('Travel',(3.2,7.0,3.4),(.75,3.4,2.75),17,(-.62,-.38,-.62),'studio'),z1=('Travel',(3.4,-7.4,3.6),(.2,-3.0,2.2),44,(-.50,.66,-.62),'studio'),z2=('Travel',(-3.6,-7.6,3.2),(-.2,-3.0,2.0),44,(.50,.66,-.62),'studio'),z3=('Travel',(-6.4,2.4,2.4),(-.8,2.6,1.4),44,(.6,-.42,-.62),'studio'),z4=('Travel',(-5.6,-2.2,2.6),(-.8,-.6,1.6),46,(.6,.35,-.62),'studio'),z5=('Travel',(4.4,7.8,5.6),(.2,2.6,2.9),40,(-.5,-.5,-.62),'studio'),z6=('Travel',(-2.6,6.0,8.0),(-.2,1.8,2.6),40,(.4,-.4,-.72),'studio'))
+if VAR=='m3': VW['buk_01_hero']=('Travel',(10.6,11.2,3.8),(-.45,.25,1.98),42,(-.62,-.38,-.62),'studio'); VW['buk_05_rear']=('Travel',(-7.7,10.6,3.4),(.05,2.35,2.15),42,(.52,-.62,-.60),'studio')
 if VAR.startswith('kup'):      # radar vehicle: on the road and working
     VW={'buk_01_hero':('Work',(17.0,-17.2,2.9),(.15,-.10,3.72),41,(-.62,.42,-.62),'studio'),
      'buk_02_road':('Travel',(-11.6,-8.6,1.75),(-.30,.05,1.70),46,(.55,.72,-.62),'road'),

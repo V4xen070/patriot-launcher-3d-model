@@ -1,7 +1,7 @@
 """bvis.py : share of the sky directions from which every face of the light Buk can be seen (travel and combat pose, the larger one) -> face attribute 'vis' in buk_geo.blend"""
 from bscene import *; import time,numpy as np,multiprocessing as mp; from mathutils.bvhtree import BVHTree; t0=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); O=assemble(W+'buk_geo.blend',final=False)
 with bpy.data.libraries.load(W+'buk_geo.blend') as(s_,d_): d_.meshes=[n for n in s_.meshes if n.startswith('P_')]
-K=[k for k,o in O.items() if o.type=='MESH' and not k.startswith(('Wheel_L2','Wheel_L3','Wheel_L4','Wheel_L5','Wheel_L6','Wheel_R','Idler_R','Sprocket_R','Missile_2','Missile_3','Missile_4','Track'))]
+K=[k for k,o in O.items() if o.type=='MESH' and not k.startswith(('Wheel_L2','Wheel_L3','Wheel_L4','Wheel_L5','Wheel_L6','Wheel_R','Idler_R','Sprocket_R','Missile_2','Missile_3','Missile_4','Missile_5','Missile_6','Wheel_L7','Rod_1','Rod_2','Rod_3','Rod_4','Rod_5','Track'))]
 DIR=np.array([(math.sqrt(1-z*z)*math.cos(a),math.sqrt(1-z*z)*math.sin(a),z) for z,a in((.05+.95*(i+.5)/44,i*2.399963) for i in range(44))])
 def job(k):
     me=O[k].data; v=GV[k]; rng=np.random.default_rng(3); R=np.zeros(len(me.polygons),'f4')

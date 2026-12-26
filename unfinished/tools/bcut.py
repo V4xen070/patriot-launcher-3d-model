@@ -5,7 +5,7 @@ scene('l_'); pose(*POSES[0]); D=bpy.data.objects; obs=[o for o in D if o.type=='
 for i in range(len(POSES)):
     z=np.load(W+f'see_{i}.npz')
     for n in z.files: see[n]=see.get(n,np.zeros(len(z[n]),bool))|z[n]
-    if KUP and os.path.exists(W+f'see_miss_{i}.npz'):      # faces the ray test (bmiss.py) still found missing
+    if (KUP or M3) and os.path.exists(W+f'see_miss_{i}.npz'):      # faces the ray test (bmiss.py) still found missing
         z=np.load(W+f'see_miss_{i}.npz')
         for n in z.files: see[n]=see.get(n,np.zeros(len(z[n]),bool))|z[n]
 # shared meshes: one answer for all copies
