@@ -3,7 +3,7 @@
 Статичные декоративные 3D-модели: тягач с прицепом-пусковой установкой, тот же тягач с радаром, грузовик снабжения на том же шасси и гусеничный Бук-М1. PBR-текстуры до 4K.
 Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell only: no weapon internals, no functional simulation, not prepared for 3D printing.
 
-Две пусковые на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К обеим готовы анимации, см. ниже. Третья машина: **радар AN/MPQ-53** с тем же тягачом. Четвёртая: **M985 GMT**, грузовик с краном, который возит и перегружает контейнеры. Пятая: **Бук-М1** на гусеницах, сразу в облегчённом виде для Roblox.
+Две пусковые на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К обеим готовы анимации, см. ниже. Третья машина: **радар AN/MPQ-53** с тем же тягачом. Четвёртая: **M985 GMT**, грузовик с краном, который возит и перегружает контейнеры. Пятая: **Бук-М1** на гусеницах, сразу в облегчённом виде для Roblox, с анимациями.
 
 | PAC-2 | PAC-3 CRI | Радар AN/MPQ-53 |
 |---|---|---|
@@ -349,6 +349,33 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 - Если поднять балки высоко, хвост одной ракеты слегка заходит в мелкую деталь башни. Сверху этого не видно.
 - Переворачивать машину кверху дном нельзя: детали, которых камера сверху не видит, убраны.
 - В самой Roblox Studio файлы **не проверялись**.
+
+### Анимации Бук-М1 / Buk-M1 animations
+
+![Бук-М1, пуск](anim/buk_m1/stills/buk_m1_salvo.jpg)
+
+Всё лежит в папке `anim/buk_m1/`. Сначала посмотрите общий ролик.
+
+| Файл | Что это |
+|---|---|
+| `anim/buk_m1/video/presentation_Buk_M1.mp4` | все анимации подряд, 1920×1080, без звука |
+| `anim/buk_m1/Buk_M1_anim.glb` | машина с текстурами и 16 клипами, гусеницы на костях. 20,2 МБ |
+| `anim/buk_m1/Buk_M1_track_phases.glb` | гусеницы без костей, четыре положения на борт. Для игры, где машин много |
+| `anim/buk_m1/roblox/BukTracks.lua` | скрипт, который переключает эти положения |
+| `anim/buk_m1/TIMELINE.md`, `timeline.json` | время событий и значения по кадрам |
+| `anim/buk_m1/REPORT.md` | как поставить в игре, что подтверждено источниками, что сделано на глаз |
+| `anim/buk_m1/video/`, `storyboards/`, `stills/` | отдельные ролики, раскадровки, кадры |
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/buk_m1/video/presentation_Buk_M1.mp4
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/buk_m1/Buk_M1_anim.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/buk_m1/Buk_M1_track_phases.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/buk_m1/roblox/BukTracks.lua
+
+Клипы: езда (цикл без шва), трогание, торможение со стоп-сигналами, повороты на ходу и на месте в обе стороны, развёртывание и сворачивание (6,7 с для игры и 20 с в реальном времени), поворот башни, слежение за целью, пуск одной ракеты и всех четырёх.
+
+Скорость башни и подъёма балок, порядок развёртывания и разгон ракеты в источниках не найдены и подобраны на глаз, полный список в `REPORT.md`. В Roblox Studio **ещё не проверялись**.
 
 ## Перезарядка PAC-2 и PAC-3 / Reload animations
 

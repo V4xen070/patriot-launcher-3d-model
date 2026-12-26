@@ -1,0 +1,38 @@
+"""Матрицы деталей для web/render.mjs: python dump_buk.py <план> <ширина> <кадров в секунду> <подкадров>  ->  cache/web/<план>.{json,bin}
+Положение считается точно на каждый подкадр: звено гусеницы за кадр проходит больше шага, между кадрами его интерполировать нельзя."""
+from cams_buk import *
+import clips_buk as C
+# план: клип, камера, откуда едет машина (м вперёд от начала), с какой по какую секунду, скорость показа
+SHOTS = json.load(open(os.path.join(HERE, 'shots.json')))
+WEB = os.path.join(CACHE, 'web')
+
+
+def chan(clip, t0, t1, hz):
+    """Каналы клипа с шагом 1/hz. Цикл езды сам себя продолжает и двигает машину"""
+    if clip == 'pass': t = np.arange(int(round((t1 - t0) * hz)) + 1) / hz + t0; k = C.clip(0); n = len(t); k = {a: np.zeros(n) for a in k if a != 'm'}; k.update(t=t, az=np.zeros(n) + C.TRAVEL, m=np.zeros((n, 8)), dl=t * C.V0, dr=t * C.V0, y=-t * C.V0, red=np.zeros(n) + .35); return k
+    k = C.CLIPS[clip][0](hz // FPS); a, b = int(round(t0 * hz)), int(round(t1 * hz)); b = min(b, len(k['t']) - 1); return {q: (v[a:b + 1] if isinstance(v, np.ndarray) else v) for q, v in k.items()}
+
+
+def launches(clip, t0):
+    """Время схода, точка сопла, направление и разгон каждой ракеты: от них считаются дым и пламя"""
+    o = []
+    for i, t in getattr(C, 'LAUNCH', {}).get(clip, []):
+        c = C.at(C.CLIPS[clip][0](1), 0); w = world(c); n = f'{PRE}Missile_{i}'; lo, hi = BOX[n]; k = int(np.argmax(hi - lo)); a = (lo + hi) / 2; b = a.copy(); a[k], b[k] = lo[k], hi[k]; m = np.array(c['m'], float); m = m.copy(); m[i - 1] = 1.; d = world({**c, 'm': m})[n][:3, 3] - w[n][:3, 3]; d /= np.linalg.norm(d); e = [w[n][:3, :3] @ q + w[n][:3, 3] for q in (a, b)]; o.append([t - t0, min(e, key=lambda q: q @ d).tolist(), d.tolist(), C.A0])
+    return o
+
+
+def dump(name, W, fps, sub):
+    s = SHOTS[name]; hz = fps * sub * 2; k = chan(s['clip'], s['from'], s['to'], hz); H = W * 9 // 16; n = (len(k['t']) - 1) // (2 * sub) + 1; I = np.array([[min(f * 2 * sub + q, len(k['t']) - 1) for q in range(sub)] for f in range(n)]); k['y'] = k['y'] + s.get('y', 0.); k['x'] = k['x'] + s.get('x', 0.); names = [m for m in NAMES if '_Track_' not in m and m != PRE + 'Root']; A = np.empty((n, sub, len(names) + 2 * NL, 16), np.float32)
+    for f in range(n):
+        for q in range(sub):
+            c = C.at(k, I[f, q]); w = world(c); R = w[PRE + 'Root']; A[f, q, :len(names)] = [w[m].T.ravel() for m in names]
+            for j, (d, sd) in enumerate((('dl', 'L'), ('dr', 'R'))): A[f, q, len(names) + j * NL:len(names) + (j + 1) * NL] = (R @ link_m(sd, c[d])).transpose(0, 2, 1).reshape(NL, 16)
+    os.makedirs(WEB, exist_ok=True); A.tofile(os.path.join(WEB, name + '.bin')); J = I[:, 0]
+    if s['cam'] in PAN:
+        c = PAN[s['cam']]; y = np.interp(np.arange(int((s['to'] - s['from']) * 240) + 1) / 240, k['t'] - k['t'][0], k['y']); x = np.interp(np.arange(len(y)) / 240, k['t'] - k['t'][0], k['x']); R = pan_rot(s['cam'], np.c_[x, y + s.get('lead', 0.)]); tt = (k['t'] - k['t'][0])[I] * 240; R = R[np.clip(np.round(tt).astype(int), 0, len(R) - 1)]; loc, lens = c['loc'], c['lens']
+    else: c = CAMS[s['cam']]; R = np.broadcast_to(look(c['loc'], c['tgt']), (n, sub, 3, 3)); loc, lens = c['loc'], c['lens']
+    M = np.tile(np.eye(4), (n, sub, 1, 1)); M[:, :, :3, :3] = R; M[:, :, :3, 3] = loc
+    json.dump(dict(names=names, links=NL, frames=n, sub=sub, fps=fps, W=W, H=H, P=proj(lens, W, H).T.ravel().tolist(), cam=M.transpose(0, 1, 3, 2).reshape(n, sub, 16).round(7).tolist(), t=(k['t'][J] - s['from']).tolist(), x=k['x'][J].tolist(), y=k['y'][J].tolist(), yaw=k['yaw'][J].tolist(), red=k['red'][J].tolist(), head=k['head'][J].tolist(), sun=list(TO_SUN), sunE=SUN_E, lamps=CFG['lamps'], pre=PRE, launch=launches(s['clip'], s['from'])), open(os.path.join(WEB, name + '.json'), 'w')); print(name, 'кадров', n, round(A.nbytes / 1e6), 'МБ', flush=True)
+
+
+if __name__ == '__main__': dump(sys.argv[1], *[int(a) for a in sys.argv[2:5]])
