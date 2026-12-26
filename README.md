@@ -1,15 +1,19 @@
-# Patriot and Buk 3D models: PAC-2 and PAC-3 CRI launchers, AN/MPQ-53 radar, M985 GMT supply truck (MIM-104 / HEMTT), Buk-M1 (9A310M1, SA-11), Buk-M2 (9A317, SA-17)
+# Patriot and Buk 3D models: PAC-2 and PAC-3 CRI launchers, AN/MPQ-53 radar, M985 GMT supply truck (MIM-104 / HEMTT), Buk-M1 (9A310M1, SA-11), Buk-M2 (9A317, SA-17), Kupol-M1 radar (9S18M1)
 
-Статичные декоративные 3D-модели: тягач с прицепом-пусковой установкой, тот же тягач с радаром, грузовик снабжения на том же шасси и гусеничные Бук-М1 и Бук-М2. PBR-текстуры до 4K.
+Статичные декоративные 3D-модели: тягач с прицепом-пусковой установкой, тот же тягач с радаром, грузовик снабжения на том же шасси, гусеничные Бук-М1 и Бук-М2 и их радар «Купол-М1». PBR-текстуры до 4K.
 Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell only: no weapon internals, no functional simulation, not prepared for 3D printing.
 
-Две пусковые на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К обеим готовы анимации, см. ниже. Третья машина: **радар AN/MPQ-53** с тем же тягачом. Четвёртая: **M985 GMT**, грузовик с краном, который возит и перегружает контейнеры. Пятая: **Бук-М1** на гусеницах, сразу в облегчённом виде для Roblox, с анимациями. Шестая: **Бук-М2**, тоже облегчённый и с анимациями.
+Две пусковые на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К обеим готовы анимации, см. ниже. Третья машина: **радар AN/MPQ-53** с тем же тягачом. Четвёртая: **M985 GMT**, грузовик с краном, который возит и перегружает контейнеры. Пятая: **Бук-М1** на гусеницах, сразу в облегчённом виде для Roblox, с анимациями. Шестая: **Бук-М2**, тоже облегчённый и с анимациями. Седьмая: **радар «Купол-М1»** к обоим Букам, облегчённый, с анимациями.
+
+**Что ещё не доделано и как продолжить / Unfinished work, handoff notes:** [unfinished/README.md](unfinished/README.md)
 
 | PAC-2 | PAC-3 CRI | Радар AN/MPQ-53 |
 |---|---|---|
 | ![PAC-2](renders/01_hero_deployed.jpg) | ![PAC-3 CRI](renders/pac3_01_hero.jpg) | ![AN/MPQ-53](renders/radar_01_hero.jpg) |
 | **Машина снабжения M985 GMT** | **Бук-М1** | **Бук-М2** |
 | ![M985 GMT](renders/m985_01_hero.jpg) | ![Бук-М1](renders/buk_01_hero.jpg) | ![Бук-М2](renders/buk_m2_01_hero.jpg) |
+| **Радар «Купол-М1»** | | |
+| ![Купол-М1](renders/kupol_m1_01_hero.jpg) | | |
 
 ## Файлы PAC-2 / Files
 
@@ -441,6 +445,93 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/buk_m2/video/presentation_Buk_M2.mp4
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/buk_m2/Buk_M2_anim.glb
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/buk_m2/Buk_M2_track_phases.glb
+
+## Радар «Купол-М1» / Kupol-M1 radar (9S18M1)
+
+![Купол-М1](renders/kupol_m1_01_hero.jpg)
+
+Радар обнаружения целей комплекса «Бук» на гусеничном шасси, подходит и к Бук-М1, и к Бук-М2. В походе антенна лежит на корме, для работы встаёт вертикально и вращается. Сделан сразу облегчённым, окраска та же оливковая. Вооружения на этой машине нет. Положение в файлах походное.
+
+Это внешняя оболочка всей машины для игры. Антенна и мачта упрощены, внутри пусто.
+
+| Файл | Что это | Размер |
+|---|---|---|
+| `lite/Kupol_M1_lite.glb` | вся машина, подвижные узлы отдельными частями. **Начинайте с него** | 14 МБ |
+| `lite/Kupol_M1_lite.blend` | Blender 5.3, текстуры внутри файла. Сцена `Travel` походная, `Work` с поднятой антенной | 12 МБ |
+| `lite/Kupol_M1_lite_iPad.usdz` | просмотр на iPad / iPhone | 14 МБ |
+| `lite/textures/Kupol_*` | карты Color, Normal, Roughness, Metalness, 2048 | 9,7 МБ |
+| `lite/textures_1K/Kupol_*` | те же карты вдвое меньше, имена и UV одинаковые | 3,0 МБ |
+| `renders/kupol_m1_01_hero.jpg` … `kupol_m1_08_side.jpg` | восемь рендеров | |
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/Kupol_M1_lite.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/Kupol_M1_lite.blend
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/Kupol_M1_lite_iPad.usdz
+
+| | Купол-М1 |
+|---|---|
+| Треугольники | 68,8 тыс. |
+| Частей в машине | 36 |
+| Разных мешей | 23 |
+| Самый большой меш | 14 608 |
+| Наборы текстур | 2 по 2K: `Kupol_hull_*` на корпус, ходовую и мачту, `Kupol_antenna_*` на антенну с платформой |
+
+**Что двигается.** Точки вращения уже стоят на осях:
+
+| Узел | Что двигает |
+|---|---|
+| `Kupol_Root` | вся машина, точка на земле посередине между гусеницами |
+| `Kupol_Post` | поворотная платформа вместе с антенной, вращение вокруг вертикали |
+| `Kupol_Array` | антенна: 0° лежит, 111,1° рабочее положение |
+| `Kupol_Top` | верхняя панель антенны, в походе сложена |
+| `Kupol_LegU`, `_LegL`, `_CylB`, `_CylR` | подкосы и цилиндры, идут вместе с антенной |
+| `Kupol_Lid_1` … `_3` | крышки на правом борту |
+| `Kupol_Mast_0` … `_3`, `Kupol_Stay_A`, `_B` | складная мачта с подкосом. Поднимать её не обязательно |
+| `Kupol_Wheel_L1` … `L6`, `R1` … `R6`, `Kupol_Idler_*`, `Kupol_Sprocket_*` | катки, передние направляющие колёса, задние ведущие |
+| `Kupol_Track_L`, `Kupol_Track_R` | гусеницы, каждая одним куском |
+
+Подкосы, цилиндры и мачта связаны между собой, поворачивать их по одному неудобно. Готовое движение всех деталей лежит в файле анимаций ниже.
+
+В Roblox ставить так же, как Бук-М1. Одинаковые здесь 12 катков, 2 направляющих и 2 ведущих колеса.
+
+Что известно не до конца:
+
+- Чертежей в открытом доступе нет, форма снята с фотографий. В модели длина 9,59 м, ширина 3,25 м, высота в походе 3,21 м без гибких антенн, с поднятой антенной 8,16 м. В [описании](http://pvo.guns.ru/buk/buk_2.htm) 9,59 × 3,25 × 3,25 м и 8,02 м.
+- Обратная сторона антенны сделана по [машине с выставки 2013 года](https://missilery.info/gallery/raketnaya-tehnika-na-mezhdunarodnom-aviacionno-kosmicheskom-salone-maks-2013-rossiya-1), у неё другое шасси, колёсное. Снимков гусеничной машины с этой стороны не нашлось.
+- Не видны ни на одном фото и сделаны по смыслу: крыша и моторный отсек сверху, дно лотка на корме, лист под ним, низ опоры мачты.
+- Толщина и длина верхних секций мачты сняты с одного снимка.
+- Снимки сделаны с разных машин, мелочи у них отличаются. Номера на борту нет.
+- Чёрные шланги у антенны неподвижны, при подъёме они не гнутся.
+- Сколько грязи и потёртостей, решено на глаз.
+- Переворачивать машину кверху дном нельзя: детали, которых камера сверху не видит, убраны.
+- В самой Roblox Studio файлы **не проверялись**.
+
+### Анимации «Купола» / Kupol-M1 animations
+
+**Ролики ещё не готовы**, файлы с клипами уже лежат. Как их доделать: [unfinished/README.md](unfinished/README.md).
+
+![Купол-М1, работа](anim/kupol_m1/stills/kupol_m1_spin_rts.jpg)
+
+| Файл | Что это |
+|---|---|
+| `anim/kupol_m1/video/presentation_Kupol_M1.mp4` | все анимации подряд, 1920×1080, без звука |
+| `anim/kupol_m1/Kupol_M1_anim.glb` | машина с текстурами и 16 клипами, гусеницы на костях. 19,8 МБ |
+| `anim/kupol_m1/Kupol_M1_track_phases.glb` | гусеницы без костей, четыре положения на борт. Для игры, где машин много |
+| `anim/buk_m1/roblox/BukTracks.lua` | скрипт, который переключает эти положения. Для радара третьим аргументом передать `"Kupol_"` |
+| `anim/kupol_m1/TIMELINE.md`, `timeline.json` | время событий и значения по кадрам |
+| `anim/kupol_m1/REPORT.md` | что подтверждено источниками, что сделано на глаз |
+| `anim/kupol_m1/video/`, `storyboards/`, `stills/` | отдельные ролики, раскадровки, кадры |
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/kupol_m1/video/presentation_Kupol_M1.mp4
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/kupol_m1/Kupol_M1_anim.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/kupol_m1/Kupol_M1_track_phases.glb
+
+Клипы: езда (цикл без шва), трогание, торможение со стоп-сигналами, повороты на ходу и на месте в обе стороны, раскладывание и складывание антенны (13 с для игры и 52 с в реальном времени), разгон вращения, вращение без конца и остановка, подъём и опускание мачты.
+
+Скорость подъёма антенны снята со времени съёмки серии фотографий, оборот за 6 секунд взят из описаний. Направление вращения и скорость мачты не найдены, полный список в `REPORT.md`.
 
 ## Перезарядка PAC-2 и PAC-3 / Reload animations
 
