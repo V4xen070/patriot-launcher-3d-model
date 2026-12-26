@@ -8,6 +8,7 @@ W, H = 1920, 1080; SH = json.load(open(own('shots.json'))); FR, NAME = os.path.a
 ease = lambda x: (lambda q: q * q * (3 - 2 * q))(min(1., max(0., x))); files = lambda n: sorted(glob.glob(os.path.join(FR, n, '*.png')))[:round((SH[n]['to'] - SH[n]['from']) * FPS) + 1]; pic = lambda p: np.asarray(Image.open(p).convert('RGB'))
 
 
+for _d in ('video', 'storyboards', 'stills'): os.makedirs(os.path.join(VEH, _d), exist_ok=True)
 def enc(out, crf): return subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', crf, '-maxrate', '20M', '-bufsize', '40M', '-profile:v', 'high', '-level', '4.1', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
 def done(p, out, n): p.stdin.close(); assert p.wait() == 0; print(os.path.basename(out), round(os.path.getsize(out) / 1e6, 1), 'МБ', round(n / FPS, 2), 'с', flush=True)
 

@@ -509,8 +509,6 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ### Анимации «Купола» / Kupol-M1 animations
 
-**Ролики ещё не готовы**, файлы с клипами уже лежат. Как их доделать: [unfinished/README.md](unfinished/README.md).
-
 ![Купол-М1, работа](anim/kupol_m1/stills/kupol_m1_spin_rts.jpg)
 
 | Файл | Что это |
