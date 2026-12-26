@@ -9,7 +9,7 @@ WEB = os.path.join(CACHE, 'web')
 
 def chan(clip, t0, t1, hz):
     """Каналы клипа с шагом 1/hz. Цикл езды сам себя продолжает и двигает машину"""
-    if clip == 'pass': t = np.arange(int(round((t1 - t0) * hz)) + 1) / hz + t0; k = C.clip(0); n = len(t); k = {a: np.zeros(n) for a in k if a != 'm'}; k.update(t=t, az=np.zeros(n) + C.TRAVEL, m=np.zeros((n, 8)), dl=t * C.V0, dr=t * C.V0, y=-t * C.V0, red=np.zeros(n) + .35); return k
+    if clip == 'pass': t = np.arange(int(round((t1 - t0) * hz)) + 1) / hz + t0; k = C.clip(0); n = len(t); k = {a: np.zeros(n) + v[0] for a, v in k.items() if a != 'm'}; k.update(t=t, az=np.zeros(n) + C.TRAVEL, m=np.zeros((n, 8)), dl=t * C.V0, dr=t * C.V0, y=-t * C.V0, red=np.zeros(n) + .35); return k
     k = C.CLIPS[clip][0](hz // FPS); a, b = int(round(t0 * hz)), int(round(t1 * hz)); b = min(b, len(k['t']) - 1); return {q: (v[a:b + 1] if isinstance(v, np.ndarray) else v) for q, v in k.items()}
 
 
@@ -32,7 +32,7 @@ def dump(name, W, fps, sub):
         c = PAN[s['cam']]; y = np.interp(np.arange(int((s['to'] - s['from']) * 240) + 1) / 240, k['t'] - k['t'][0], k['y']); x = np.interp(np.arange(len(y)) / 240, k['t'] - k['t'][0], k['x']); R = pan_rot(s['cam'], np.c_[x, y + s.get('lead', 0.)]); tt = (k['t'] - k['t'][0])[I] * 240; R = R[np.clip(np.round(tt).astype(int), 0, len(R) - 1)]; loc, lens = c['loc'], c['lens']
     else: c = CAMS[s['cam']]; R = np.broadcast_to(look(c['loc'], c['tgt']), (n, sub, 3, 3)); loc, lens = c['loc'], c['lens']
     M = np.tile(np.eye(4), (n, sub, 1, 1)); M[:, :, :3, :3] = R; M[:, :, :3, 3] = loc
-    json.dump(dict(names=names, links=NL, frames=n, sub=sub, fps=fps, W=W, H=H, P=proj(lens, W, H).T.ravel().tolist(), cam=M.transpose(0, 1, 3, 2).reshape(n, sub, 16).round(7).tolist(), t=(k['t'][J] - s['from']).tolist(), x=k['x'][J].tolist(), y=k['y'][J].tolist(), yaw=k['yaw'][J].tolist(), red=k['red'][J].tolist(), head=k['head'][J].tolist(), sun=list(TO_SUN), sunE=SUN_E, lamps=CFG['lamps'], pre=PRE, launch=launches(s['clip'], s['from'])), open(os.path.join(WEB, name + '.json'), 'w')); print(name, 'кадров', n, round(A.nbytes / 1e6), 'МБ', flush=True)
+    json.dump(dict(names=names, links=NL, frames=n, sub=sub, fps=fps, W=W, H=H, P=proj(lens, W, H).T.ravel().tolist(), cam=M.transpose(0, 1, 3, 2).reshape(n, sub, 16).round(7).tolist(), t=(k['t'][J] - s['from']).tolist(), x=k['x'][J].tolist(), y=k['y'][J].tolist(), yaw=k['yaw'][J].tolist(), red=k['red'][J].tolist(), head=k['head'][J].tolist(), sun=list(TO_SUN), sunE=SUN_E, lamps=CFG['lamps'], pre=PRE, launch=launches(s['clip'], s['from']), **CFG.get('view', {})), open(os.path.join(WEB, name + '.json'), 'w')); print(name, 'кадров', n, round(A.nbytes / 1e6), 'МБ', flush=True)
 
 
 if __name__ == '__main__': dump(sys.argv[1], *[int(a) for a in sys.argv[2:5]])

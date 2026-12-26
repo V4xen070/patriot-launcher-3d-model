@@ -13,6 +13,8 @@ CAMS = {      # положение, цель, фокусное при матри
 PAN = {'pass': dict(loc=(24., -9.0, 1.8), z=2.0, lens=46, y0=9., y1=-27.),     # машина проезжает мимо
        'stop': dict(loc=(7.4, 7.2, 2.2), z=2.0, lens=30, y0=0., y1=-10.)}          # торможение, задние огни
 
+if os.path.exists(os.path.join(VEH, 'cams_own.json')): _o = json.load(open(os.path.join(VEH, 'cams_own.json'))); CAMS.update(_o.get('cams', {})); PAN.update(_o.get('pan', {}))      # у машины свои камеры
+
 
 def look(o, t): z = np.asarray(o, float) - np.asarray(t, float); z /= np.linalg.norm(z); x = np.cross((0, 0, 1.), z); x /= np.linalg.norm(x); return np.column_stack((x, np.cross(z, x), z))
 

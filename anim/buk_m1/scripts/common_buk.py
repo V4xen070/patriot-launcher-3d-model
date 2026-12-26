@@ -41,6 +41,9 @@ def link_m(side, dist):
     p = links(side, dist); c, s = np.cos(p[:, 2]), np.sin(p[:, 2]); m = np.zeros((len(p), 4, 4)); m[:, 0, 0] = m[:, 3, 3] = 1; m[:, 1, 1] = c; m[:, 1, 2] = -s; m[:, 2, 1] = s; m[:, 2, 2] = c; m[:, 0, 3] = CFG['track'][side]['x']; m[:, 1, 3] = p[:, 0]; m[:, 2, 3] = p[:, 1]; return m
 
 
+TAB = {k: (v['chan'], v['lo'], v['step'], np.array(v['m'])) for k, v in CFG.get('tables', {}).items()}      # детали, которые ходят по таблице: канал, начало, шаг, матрицы
+def tab(k, c):
+    ch, lo, st, m = TAB[k]; x = min(max((c[ch] - lo) / st, 0.), len(m) - 1); i = min(int(x), len(m) - 2); o = np.eye(4); o[:3] = m[i] + (m[i + 1] - m[i]) * (x - i); q, r = np.linalg.qr(o[:3, :3]); o[:3, :3] = q * np.sign(np.diag(r)); return o
 LIFT = np.array(CFG['lift']['table']) if 'lift' in CFG else None
 def lift(k, el): i = min(int(el), len(LIFT) - 2); a, b = LIFT[i, k], LIFT[i + 1, k]; m = np.eye(4); m[:3] = a + (b - a) * (el - i); q, r = np.linalg.qr(m[:3, :3]); m[:3, :3] = q * np.sign(np.diag(r)); return m
 
@@ -52,7 +55,9 @@ def local(c):
         s = n[len(PRE):]; k = s.split('_')[0]
         if k in R: a = math.degrees((c['dl'] if s.split('_')[1][0] == 'L' else c['dr']) / R[k] * c.get('k_' + k, 1.)); M = REST[n].copy(); M[:3, :3] = rot('X', a)[:3, :3] @ M[:3, :3]; o[n] = M
     def turn(n, ax, a): o[PRE + n] = REST[PRE + n] @ rot(ax, a)
-    turn('Turret', 'Z', c['az'] - CFG['turret']['travel']); turn('Launcher', 'X', -c['el'])
+    turn(CFG['turret'].get('part', 'Turret'), 'Z', c['az'] - CFG['turret']['travel'])
+    if PRE + 'Launcher' in REST: turn('Launcher', 'X', -c['el'])
+    for k in TAB: o[PRE + k] = tab(k, c)
     if PRE + 'Mast' in REST: turn('Mast', CFG['mast']['axis'], CFG['mast']['sign'] * CFG['mast']['up'] * c['mast'])
     if PRE + 'TravelPost' in REST: turn('TravelPost', CFG['post']['axis'], CFG['post']['sign'] * CFG['post']['down'] * c['post'])
     if LIFT is not None:

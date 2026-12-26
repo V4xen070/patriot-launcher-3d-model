@@ -54,7 +54,11 @@ def base(B, tex=True):
     for m in g['meshes']:
         if '_Track_' in m['name']: continue
         for p in m['primitives']: p['attributes'] = {k: cp(v) for k, v in p['attributes'].items()}; p['indices'] = cp(p['indices'])
-    for im in g['images']: v = G['bufferViews'][im['bufferView']]; o = v.get('byteOffset', 0); im['bufferView'] = B.view(bytes(BIN[o:o + v['byteLength']]))
+    for im in g['images']:
+        v = G['bufferViews'][im['bufferView']]; o = v.get('byteOffset', 0); x = bytes(BIN[o:o + v['byteLength']])
+        if CFG.get('orm_q') and im['name'].endswith('ORM'):      # карта шероховатости и металла чуть плотнее, чтобы файл с клипами был меньше 20 МБ
+            import io; from PIL import Image; b = io.BytesIO(); Image.open(io.BytesIO(x)).save(b, 'JPEG', quality=CFG['orm_q'], subsampling=2); x = b.getvalue()
+        im['bufferView'] = B.view(x)
     g['asset']['generator'] = 'export_glb.py'; return g
 
 

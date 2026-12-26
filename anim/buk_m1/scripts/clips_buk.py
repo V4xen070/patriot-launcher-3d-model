@@ -20,7 +20,7 @@ def move(t, a, b, soft=.18):
 
 
 def clip(Tm, sub=1):
-    n = int(round(Tm * FPS * sub)) + 1; t = np.arange(n) / FPS / sub; z = np.zeros(n); k = {a: z.copy() for a in ('x', 'y', 'yaw', 'dl', 'dr', 'el', 'mast', 'post', 'red', 'head')}; k.update(t=t, az=z + TRAVEL, m=np.zeros((n, 8))); return k
+    n = int(round(Tm * FPS * sub)) + 1; t = np.arange(n) / FPS / sub; z = np.zeros(n); k = {a: z.copy() for a in ('x', 'y', 'yaw', 'dl', 'dr', 'el', 'mast', 'post', 'red', 'head')}; k.update({a: z + v['rest'] for a, v in CFG.get('channels', {}).items()}); k.update(t=t, az=z + TRAVEL, m=np.zeros((n, 8))); return k
 
 
 def drive(k, v, w, sub=1):
@@ -77,6 +77,7 @@ def c_salvo(sub=1):
 
 
 CLIPS = dict(drive_loop=(c_drive_loop, True), start_move=(c_start_move, False), brake_stop=(c_brake_stop, False), drive_turn_left=(c_drive_turn_left, False), drive_turn_right=(c_drive_turn_right, False), turn_in_place_left=(c_turn_in_place_left, False), turn_in_place_right=(c_turn_in_place_right, False), deploy_game=(c_deploy_game, False), deploy_real=(c_deploy_real, False), stow_game=(c_stow_game, False), stow_real=(c_stow_real, False), turret_left=(c_turret_left, False), turret_right=(c_turret_right, False), track_target=(c_track_target, False), fire=(c_fire, False), salvo=(c_salvo, False))
+if os.path.exists(os.path.join(VEH, 'clips_own.py')): exec(compile(open(os.path.join(VEH, 'clips_own.py')).read(), 'clips_own.py', 'exec'))      # у машины свои клипы
 def at(k, i): return {a: (v[i] if isinstance(v, np.ndarray) else v) for a, v in k.items()}
 
 
