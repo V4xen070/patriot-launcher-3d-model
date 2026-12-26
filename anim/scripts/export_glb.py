@@ -47,7 +47,7 @@ def write(name, J0, B0, A, hoses, fps=30.):
         J['accessors'].append(d); return len(J['accessors']) - 1
     for o, M in A.items():
         i = N[o]; nd = J['nodes'][i]; [nd.pop(k, None) for k in ('matrix', 'translation', 'rotation', 'scale')]; sc = np.linalg.norm(M[:, :3, :3], axis=1); P, Q = M[:, :3, 3], quats(M[:, :3, :3] / sc[:, None]); nd.update(translation=P[0].tolist(), rotation=Q[0].tolist(), scale=sc[0].tolist())
-        for v, path, ty, tol in ((P, 'translation', 'VEC3', 2e-4), (Q, 'rotation', 'VEC4', 5e-5)):
+        for v, path, ty, tol in ((P, 'translation', 'VEC3', 2e-4), (Q, 'rotation', 'VEC4', 5e-5), (sc, 'scale', 'VEC3', 1e-3)):
             k = thin(t, v, tol)
             if len(k) > 1: S.append(dict(input=acc(t[k], 'SCALAR'), output=acc(v[k], ty), interpolation='LINEAR')); C.append(dict(sampler=len(S) - 1, target=dict(node=i, path=path)))
     if 'Hoses' in N and np.ptp(hoses) > 1e-4: S.append(dict(input=acc(t, 'SCALAR'), output=acc(hoses, 'SCALAR'), interpolation='LINEAR')); C.append(dict(sampler=len(S) - 1, target=dict(node=N['Hoses'], path='weights')))

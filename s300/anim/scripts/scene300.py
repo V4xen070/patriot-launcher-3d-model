@@ -20,6 +20,9 @@ CAMS = {  # положение, цель, фокусное, сдвиг по ве
     'turn': dict(loc=(33., 40., 2.0), tgt=(14., 8.5, 3.0), lens=40, shift=0),
     'turnrts': dict(loc=(56, 58, 52), tgt=(10., 8., 0.), lens=46, shift=0),
     'deploy': dict(loc=(-20, 15.5, 2.1), tgt=(-2.4, 0, 3.9), lens=35, shift=0),
+    'r_deploy': dict(loc=(15.5, 15., 2.3), tgt=(.6, 0, 4.3), lens=34, shift=0),      # станция 5Н63С
+    'r_turn': dict(loc=(-13.5, 13., 4.2), tgt=(.2, 0, 4.0), lens=34, shift=0),
+    'r_top': dict(loc=(24, 21, 27), tgt=(.2, 0, 2.2), lens=52, shift=0),
     'rear': dict(loc=(15, 16.5, 2.4), tgt=(-1.8, 0, 3.8), lens=32, shift=0),
 }
 SCN.CAMS.clear(); SCN.CAMS.update(CAMS)
