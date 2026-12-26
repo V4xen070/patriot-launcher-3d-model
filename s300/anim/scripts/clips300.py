@@ -19,7 +19,7 @@ def ramp(t, a, b, soft=.12):
     return np.where(u < s, .5 * v * u * u / s, np.where(u < b - a - s, v * (u - s / 2), 1 - .5 * v * np.maximum(b - a - u, 0) ** 2 / s))
 
 
-def blank(T): n = int(round(T * FPSC)) + 1; return dict(t=np.arange(n) / FPSC, x=np.zeros(n), y=np.zeros(n), yaw=np.zeros(n), steer=np.zeros(n), roll=np.zeros((n, 8)), out=np.zeros((n, 4)), boom=np.zeros(n), pitch=np.zeros(n), lean=np.zeros(n), z=np.zeros(n))
+def blank(T): n = int(round(T * FPSC)) + 1; return dict(t=np.arange(n) / FPSC, x=np.zeros(n), y=np.zeros(n), yaw=np.zeros(n), steer=np.zeros(n), roll=np.zeros((n, 8)), out=np.zeros((n, 4)), boom=np.zeros(n), pitch=np.zeros(n), lean=np.zeros(n), z=np.zeros(n), slide=np.zeros(n))
 
 
 def spring(f, dt, hz=1.25, damp=.32):
@@ -66,31 +66,37 @@ def clip_brake_stop():
     a, t0 = 2.8, 1.; T = V0 / a; f = lambda t: V0 - a * T * (lambda u: u + (math.sin(2 * math.pi * u) / (2 * math.pi)) * -.0)(min(1., max(0., (t - t0) / T))); return drive(t0 + T + 2.2, f, lambda t: 0.), dict(loop=False, speed=V0, decel=a)
 
 
+SLIDE = .25                           # м, ход труб по стреле: у вертикали дно висит над землёй, потом трубы съезжают вниз до упора
+R1 = RAISE * 1.05                     # с, подъём вместе с разгоном и остановкой
+
+
+def carry(boom):
+    """Пока стрела идёт от 35 до 75 градусов, трубы плавно уходят вверх по ней. В какой момент это происходит на самом деле, на видео не видно."""
+    return SLIDE * smooth((boom - 35) / 40)
+
+
 def deploy_real():
-    k = blank(64); t = k['t']
+    k = blank(66.5); t = k['t']
     for i, (a, b) in enumerate(((1, 11), (1, 11), (5, 15), (5, 15))): k['out'][:, i] = ramp(t, a, b)
-    k['boom'] = 90 * ramp(t, 17, 17 + RAISE * 1.05, .05); return k
+    k['boom'] = 90 * ramp(t, 17, 17 + R1, .05); k['slide'] = carry(k['boom']) * (1 - ramp(t, 61, 64.4, .15)); return k
 
 
 def stow_real():
-    k = blank(64); t = k['t']; k['boom'] = 90 * (1 - ramp(t, 2, 2 + RAISE * 1.05, .05))
-    for i, (a, b) in enumerate(((51, 61), (51, 61), (47, 57), (47, 57))): k['out'][:, i] = 1 - ramp(t, a, b)
+    k = blank(68); t = k['t']; k['boom'] = 90 * (1 - ramp(t, 6, 6 + R1, .05)); k['slide'] = carry(k['boom']) * ramp(t, 1.5, 4.9, .15)
+    for i, (a, b) in enumerate(((55, 65), (55, 65), (51, 61), (51, 61))): k['out'][:, i] = 1 - ramp(t, a, b)
     return k
 
 
-def squeeze(k, f):
-    """То же движение, равномерно ускоренное в f раз. Подвеска остаётся в покое."""
-    n = int(round(k['t'][-1] / f * FPSC)) + 1; t = np.arange(n) / FPSC; o = dict(t=t)
-    for a, v in k.items():
-        if a != 't': o[a] = np.stack([np.interp(t * f, k['t'], q) for q in np.atleast_2d(v.T)], -1).squeeze() if v.ndim > 1 else np.interp(t * f, k['t'], v)
-    return o
-
-
 FAST = 7.
+def warp(k, real, game):
+    """То же движение на другой шкале времени: real и game, соответствующие моменты в секундах. Стыки стоят на паузах, поэтому рывков нет."""
+    n = int(round(game[-1] * FPSC)) + 1; t = np.arange(n) / FPSC; T = np.interp(t, game, real); return dict(t=t, **{a: np.stack([np.interp(T, k['t'], q) for q in v.T], -1) if v.ndim > 1 else np.interp(T, k['t'], v) for a, v in k.items() if a != 't'})
+
+
 def clip_deploy_real(): return deploy_real(), dict(loop=False)
 def clip_stow_real(): return stow_real(), dict(loop=False)
-def clip_deploy_game(): return squeeze(deploy_real(), FAST), dict(loop=False, note='deploy_real, ускоренный в 7 раз')
-def clip_stow_game(): return squeeze(stow_real(), FAST), dict(loop=False, note='stow_real, ускоренный в 7 раз')
+def clip_deploy_game(): return warp(deploy_real(), (0, 61, 64.4, 66.5), (0, 61 / FAST, 61 / FAST + 1.2, 61 / FAST + 1.7)), dict(loop=False, note='deploy_real: опоры и подъём ускорены в 7 раз, доводка труб до земли почти в 3 раза')
+def clip_stow_game(): return warp(stow_real(), (0, 1.5, 4.9, 68), (0, .25, 4 / 3 + .9 / FAST, 4 / 3 + 64 / FAST)), dict(loop=False, note='stow_real: отрыв труб от земли ускорен почти в 3 раза, остальное в 7 раз')
 
 
 def clip_idle():
@@ -126,7 +132,9 @@ def matrices(k, P):
         L = np.repeat(M[None], n, 0)
         if o in WHEELS: j = WHEELS.index(o); c = M[:3, 3]; L = about(rot('z', G[:, j]) @ rot('y', k['roll'][:, j]), c) @ L; A[o] = root @ L; continue
         if o in JACKS: L[:, 2, 3] -= JACK * k['out'][:, JACKS.index(o)]; L = L if k['out'].max() == 0 else L
-        elif o in BOOM: L = about(rot('y', -th), HINGE) @ L
+        elif o in BOOM:
+            if o.startswith('Tube'): L[:, 0, 3] += k.get('slide', 0.)
+            L = about(rot('y', -th), HINGE) @ L
         elif o == 'Lift_Cyl': L = about(q, b) @ L
         elif o == 'Lift_Rod': L[:, :3, :3] = q @ L[:, :3, :3]; L[:, :3, 3] = T + (M[:3, 3] - T0[0])
         A[o] = root @ body @ L

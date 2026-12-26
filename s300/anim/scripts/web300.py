@@ -8,7 +8,7 @@ CAR63 = os.environ.get('CAR') == '63'
 if CAR63: from clips63 import *
 WEB = os.path.join(CACHE, 'web63' if CAR63 else 'web'); FR = os.path.join(CACHE, 'frames'); os.makedirs(WEB, exist_ok=True); FPSO = int(os.environ.get('OUTFPS', 60)); SUB = os.environ.get('SUB', '4')
 # план: клип, камера, первый и последний кадр при 30 к/с
-SHOTS = dict(brake=('brake_stop', 'drive', 0, 150), turn=('drive_turn_left', 'turn', 20, 290), turn_top=('drive_turn_left', 'turnrts', 10, 298), deploy=('deploy_game', 'deploy', 0, 274), deploy_top=('deploy_game', 'rts', 0, 274), stow=('stow_game', 'rear', 0, 274))
+SHOTS = dict(brake=('brake_stop', 'drive', 0, 150), turn=('drive_turn_left', 'turn', 20, 290), turn_top=('drive_turn_left', 'turnrts', 10, 298), deploy=('deploy_game', 'deploy', 0, 312), deploy_top=('deploy_game', 'rts', 0, 312), stow=('stow_game', 'rear', 0, 315))
 if CAR63: SHOTS = dict(r_deploy=('deploy_game', 'r_deploy', 0, 301), r_turn=('turn_left', 'r_turn', 0, 268), r_search=('search', 'r_top', 0, 420), r_drive=('brake_stop', 'drive', 0, 150))
 
 

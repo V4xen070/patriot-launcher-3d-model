@@ -9,7 +9,7 @@ else: import clips300 as C
 
 
 def get_(n):
-    k, m = C.get(n); z = np.zeros(len(k['t'])); k = dict(k, elev=k['ant'] * C.UP, mast=k['mast'] * 90, az=k['az']) if CAR63 else dict(k, elev=k['boom'], mast=z, az=z); [k.pop(a, None) for a in ('curv',)]; return k, m
+    k, m = C.get(n); z = np.zeros(len(k['t'])); k = dict(k, elev=k['ant'] * C.UP, mast=k['mast'] * 90, az=k['az']) if CAR63 else dict(k, elev=k['boom'], mast=k['slide'], az=z); [k.pop(a, None) for a in ('curv',)]; return k, m
 
 
 M.clips = types.SimpleNamespace(get=get_); os.makedirs(os.path.join(ANIM, 'sounds'), exist_ok=True)

@@ -30,8 +30,8 @@ if WHAT == 's300':
         move('brake_1920', 'brake_stop_near', 'Езда и торможение'),
         move('turn_1920', 'drive_turn_left_near', 'Поворот', 'рулят две передние оси', b=500, t0=40),
         move('turn_top_1920', 'drive_turn_left_rts', 'Поворот, камера сверху', b=460, t0=20),
-        move('deploy_1920', 'deploy_game_near', 'Развёртывание', 'опоры и подъём контейнеров, ускорено в 7 раз'),
-        move('deploy_top_1920', 'deploy_game_rts', 'Развёртывание, камера сверху', a=120, b=530),
+        move('deploy_1920', 'deploy_game_near', 'Развёртывание', 'опоры, подъём контейнеров, доводка до земли'),
+        move('deploy_top_1920', 'deploy_game_rts', 'Развёртывание, камера сверху', a=120, b=615),
         move('stow_1920', 'stow_game_near', 'Сворачивание', 'ускорено в 7 раз')])
 else:
     D = dict(title=['Станция 5Н63С', 'Все анимации'], back=os.path.join(FR, 'r_deploy_1920', '0598.png'), shots=[
