@@ -13,8 +13,8 @@ CAMS = {  # положение, цель, фокусное, сдвиг по ве
     'cap': dict(loc=(-11.6, 6.4, 10.6), tgt=(-6.25, .55, 8.35), lens=36, shift=0),  # крышка крупно, для замедления
     'rts': dict(loc=(23, 33, 46), tgt=(-4.4, -1.2, 12.), lens=37, shift=0),           # как видит игрок
     'hero': dict(loc=(14.5, 13.5, 1.3), tgt=(-2.6, 0, 4.6), lens=28, shift=0),
-    'back': dict(loc=(74, 66, 2.2), tgt=(-26, -14, 48), lens=22, shift=0),        # полёт снизу
-    'rtswide': dict(loc=(74, 60, 104), tgt=(-46, -26, 26), lens=27, shift=0),    # полёт сверху
+    'arc': dict(loc=(-126, 122, 2.2), tgt=(-70, -30, 74), lens=20, shift=0),        # полёт сбоку, дуга уходит вправо, как в ролике
+    'rtswide': dict(loc=(62, 128, 150), tgt=(-74, -34, 62), lens=26, shift=0),     # полёт сверху
 }
 SCN.CAMS.clear(); SCN.CAMS.update(CAMS)
 SPAN = 90.      # полуразмер участка с травой, м
@@ -86,9 +86,9 @@ def environment(sc, col, near=None):
     gr = SCN.grid_mesh('Steppe', 5200, 900, zf, ground_mat(mask)); sc.collection.objects.link(gr); M = grass_mat(); n = mask.shape[0]; at = lambda P: mask[np.clip(((P[:, 0] + SPAN) / (2 * SPAN) * n).astype(int), 0, n - 1), np.clip(((P[:, 1] + SPAN) / (2 * SPAN) * n).astype(int), 0, n - 1)]
     # рядом с машиной трава по маске, дальше повторяющимися кусками
     ST = 9.6
-    N = 31500; P = g.uniform((-2 - 3.5 * ST, 2 - 3.5 * ST), (-2 + 3.5 * ST, 2 + 3.5 * ST), (N, 2)); k = at(P); P = P[g.random(N) > k ** .6 * 1.02]; P = P[np.linalg.norm(P - np.array(near[:2]), axis=1) > 1.6] if near and near[2] < 6 else P; sc.collection.objects.link(bpy.data.objects.new('grass_near', grass('grass_near', P, g.uniform(.55, 1.25, len(P)), M, g)))
+    N = 31500; P = g.uniform((-2 - 3.5 * ST, 2 - 3.5 * ST), (-2 + 3.5 * ST, 2 + 3.5 * ST), (N, 2)); k = at(P); P = P[g.random(N) > k ** .6 * 1.02]; high = near is not None and near[2] > 80; P = P[g.random(len(P)) > np.clip((np.hypot(P[:, 0] + 2, P[:, 1] - 2) - 12) / 20, 0, 1)] if high else P; P = P[np.linalg.norm(P - np.array(near[:2]), axis=1) > 1.6] if near and near[2] < 6 else P; sc.collection.objects.link(bpy.data.objects.new('grass_near', grass('grass_near', P, g.uniform(.55, 1.25, len(P)), M, g)))
     T = [grass(f'grass_{i}', g.uniform(-5, 5, (1300, 2)), g.uniform(.6, 1.35, 1300), M, g) for i in range(5)]; F = [grass(f'grassf_{i}', g.uniform(-10, 10, (1500, 2)), g.uniform(1.1, 2.0, 1500), M, g, 7) for i in range(4)]
-    for K_, st, B in ((10, ST, T), (17, 19., F)):
+    for K_, st, B in ((10, ST, T), (17, 19., F)) if not high else ():      # с большой высоты отдельной травы не видно
         for i in range(-K_, K_ + 1):
             for j in range(-K_, K_ + 1):
                 x, y = -2 + i * st, 2 + j * st

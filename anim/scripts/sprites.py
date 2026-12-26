@@ -41,7 +41,7 @@ def sheet(name):
     q = SET[name]; v = Puff('spr_' + name); W = (C - 2 * PAD) * SSA; cz = q['z']; A = np.zeros((8 * C, 8 * C, 4), np.uint8); far = np.full((W, W), 1e6, F)
     y, x = np.mgrid[-1:1:W * 1j, -1:1:W * 1j]; rr = np.hypot(x, y); win = np.clip((1 - rr) / .30, 0, 1) if name != 'dust' else np.clip((1 - np.hypot(x, y * .8)) / .34, 0, 1); win = win * win * (3 - 2 * win)      # круглая мягкая граница: край частицы нигде не режется прямой линией
     for f in range(N):
-        t = (f + 1) / N * q['T']; v.load(f, t); cx, cy, cz = centre(v, q, name); scene.CAMS['spr'] = dict(loc=(cx + 38, cy - 48, cz + 9.), tgt=(cx, cy, cz), lens=math.dist((38, -48, 9.), (0, 0, 0)) * 36 / q['w'], shift=0.); L = cam_rays('spr', W, W); old = min(1., t / 2.); par = np.array((KS, KD, EMI, AMP * (1 - .3 * old), .115, .39, GLOW, *GCOL, RELIEF * (1 - .5 * old), .5), F); o = np.zeros((W, W, 4), F); o[..., 3] = 1
+        t = (f + 1) / N * q['T']; v.load(f, t); cx, cy, cz = centre(v, q, name); scene.CAMS['spr'] = dict(loc=(cx + 38, cy - 48, cz + 9.), tgt=(cx, cy, cz), lens=math.dist((38, -48, 9.), (0, 0, 0)) * 36 / q['w'], shift=0.); L = cam_rays('spr', W, W); old = min(1., t / 2.); par = np.array((KS, KD, EMI, AMP * (1 - .3 * old), .115, .39, GLOW, *GCOL, RELIEF * (1 - .5 * old), .5, *dust_rgb(9.)), F); o = np.zeros((W, W, 4), F); o[..., 3] = 1
         march(*L, W, W, far, v.M4, v.H10, *v.w, v.occ, v.lo, v.dx, v.bs, v.nv, par, v.sunc, np.array(TO_SUN, F), v.smky, v.gndc, np.zeros(1, F), 5, o, np.ones((W, W), np.uint8))
         a = 1 - o[..., 3]; c = o[..., :3]; e = 1 / 2.4
         if name == 'fire': a = np.maximum(a, np.clip(c.max(2) * .9, 0, 1))

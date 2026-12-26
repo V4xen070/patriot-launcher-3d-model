@@ -175,8 +175,11 @@ class Shot:
         if closed: sky, sun = s.closed
         Ts = samp(v.ts, s.P); Ts = .78 * np.exp(-.9 * Ts) + .22 * np.exp(-.12 * Ts); Sk = samp(v.sk, (s.P - .5) / 2); Ts = np.where(s.ins, Ts, 1); Sk = np.where(s.ins, Sk, 1)
         base = sky * (.62 + .38 * Sk)[..., None] + sun * Ts[..., None]
+        lit = 0.
         for a, p in zip(v.fi, s.fire):
-            if p is not None and a > .002: base = base + p * np.array((1., .70, .40), F) * a
+            if p is not None and a > .002:
+                if v.SOOT: lit = lit + p * np.array((1., .70, .40), F) * a      # гасится дымом ниже
+                else: base = base + p * np.array((1., .70, .40), F) * a
         old = max(min(1., max(0., t - v.OLD) / 1.8), 1 - t / .3 if s.prev else 0.)      # старый дым мягче свежего
         out = np.zeros((s.H, s.W, 4), F); par = np.array((KS, KD, EMI, AMP * (1 - .30 * old), .115, .39, GLOW, *GCOL, RELIEF * (1 - .62 * old), float(os.environ.get('STEP') or 0) or .55 + (.10 if s.cam == 'close' else .40) * min(1., max(0., (t - 3.75) / .35)), *dust_rgb(t, getattr(v, 'second', False))), F)
         L = [s.o, s.b0, s.b1, s.b2, s.W, s.H]; tail = [v.M4, v.H10, *v.w, v.occ, v.lo, dx, v.bs, v.nv, par, v.sunc, np.array(TO_SUN, F), v.smky, v.gndc, np.zeros(1, F), int(t * 3000)]
@@ -186,6 +189,7 @@ class Shot:
         def C(d, o_, ff):
             for p_, d_, l_, i_, w_, g_ in FL: cone(*L, d, p_, d_, l_, i_, w_, g_, v.nv, t, np.clip(.45 + .55 * o_[..., 3], 0, 1), ff)
         if FL: C(dist, out, fl)
+        if v.SOOT: base = base + lit * np.minimum(1.5 * out[..., 3:], 1.) ** 1.5      # свет огня до машины идёт через тот же дым
         if v.SOOT and FL: base = base * np.exp(-v.SOOT * fl[..., :1] * np.array((.6, 1.1, 1.9), F)); out[..., :3] *= np.exp(-.35 * v.SOOT * fl[..., :1] * np.array((.6, 1.1, 1.9), F))
         rgb = base * out[..., 3:] + out[..., :3] + fl[..., :3]
         # подвижные детали: отдельный проход до их глубины, затем смешивание по покрытию

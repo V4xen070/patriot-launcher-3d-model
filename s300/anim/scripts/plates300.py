@@ -7,7 +7,7 @@ FIRE = lambda c: [('f0', mouth(c, 2.6)), ('f1', mouth(c, 9.)), ('f2', mouth(c, 1
 
 def border(sc, can):
     """Рамка вокруг верха трубы: закрытая и открытая труба отличаются только здесь."""
-    P = [world_to_camera_view(sc, sc.camera, Vector((TUBES[can][0] + .60 * math.cos(a), TUBES[can][1] + .60 * math.sin(a), z))) for a in np.linspace(0, 6.283, 24) for z in (Z_TOP - .75, Z_TOP + .25)]; r = sc.render; x, y = [p.x for p in P], [p.y for p in P]; k = .008
+    sc.view_layers[0].update(); P = [world_to_camera_view(sc, sc.camera, Vector((TUBES[can][0] + .60 * math.cos(a), TUBES[can][1] + .60 * math.sin(a), z))) for a in np.linspace(0, 6.283, 24) for z in (Z_TOP - .75, Z_TOP + .25)]; r = sc.render; x, y = [p.x for p in P], [p.y for p in P]; k = .008
     r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = [min(1., max(0., v)) for v in (min(x) - k, max(x) + k, min(y) - k, max(y) + k)]
 
 
