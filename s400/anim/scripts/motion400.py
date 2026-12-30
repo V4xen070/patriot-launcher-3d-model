@@ -4,7 +4,7 @@ check: открывает файлы заново и сверяет с расч�
 import sys, json, struct
 MODE = sys.argv.pop(1) if len(sys.argv) > 1 else 'export'
 import clips400 as C; from k400 import *
-WHO = dict(t2='5P85T2', p51='51P6', r92='92N6')[CAR]; OUT = os.path.join(ANIM, 'glb', WHO); P0 = C.rest()
+WHO = dict(t2='5P85T2', p51='51P6', r92='92N6', m='9P78', k='9P701')[CAR]; OUT = os.path.join(ANIM, 'glb', WHO); P0 = C.rest()
 
 
 def load():
@@ -48,7 +48,9 @@ elif MODE == 'collide':
                     if c: o[a, b] = c
         return o
     N = lambda *p: [n for n in P0 if n.startswith(p)]; W = N('Wheel'); JK = N('Jack', 'Pad', 'Leg'); MOVE = N('Turret', 'Feed', 'Antenna', 'Strut', 'Rail', 'Post') if CAR == 'r92' else [n for n in N('Boom', 'Tube') if 'Cap' not in n]; MS = N('Mast'); ST = [n for n in P0 if n not in W + JK + MOVE + MS + N('Lift', 'Tube')]; F = 2 * 2 * C.STEER
-    if CAR == 'r92': JOBS = [('deploy_game', N('Antenna', 'Strut', 'Feed'), ST + MS, 24), ('deploy_game', JK, ST + W, 20), ('full', MOVE, ST + MS, 24)]
+    if CAR in 'mk':      # Искандер: створки, двери, стрелы и груз против корпуса и друг друга; колёса на полном вывороте
+        RF_ = N('Roof_L', 'Roof_R', 'Grate', 'Link'); DR = N('Door', 'Flap'); AR = N('Arm', 'Cyl', 'Rod', 'Missile', 'Band', 'Can', 'Cap'); FX = N('Hull', 'Frame', 'Cab', 'Roof_Kit', 'Net'); JOBS = [(n, RF_ + DR, FX + AR, 12) for n in ('deploy_both', 'stow_after')] + [('deploy_both', DR, RF_, 12), ('deploy_both', AR, FX, 12), ('stow_after', AR, FX + RF_, 20), ('deploy_both', N('Leg'), FX + W, 12), ('drive_turn_left', W[:4], FX, 40), ('drive_turn_right', W[:4], FX, 40)]
+    elif CAR == 'r92': JOBS = [('deploy_game', N('Antenna', 'Strut', 'Feed'), ST + MS, 24), ('deploy_game', JK, ST + W, 20), ('full', MOVE, ST + MS, 24)]
     else: JOBS = [('deploy_game', MOVE, ST + W + N('Lift_Cyl', 'Lift_Frame'), 24), ('deploy_game', JK, ST + W, 20), ('drive_turn_left', W[:F // 2], ST, 40), ('drive_turn_right', W[:F // 2], ST, 40)] + ([('drive_turn_left', N('Trailer', 'Tube', 'Boom'), N('T_', 'Spare') + W[:6], 30)] if CAR == 't2' else [])
     for n, G, H, step in JOBS:
         if n == 'full':      # полный круг станции в боевом положении

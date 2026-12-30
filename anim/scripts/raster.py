@@ -77,6 +77,8 @@ def shade(tp, tn, tu, tm, o3, Y0, Y1, X0, X1, tex0, tex1, tex2, zb, idb, bc, sun
 
 
 class Raster:
+    RIM = None      # (высота среза, нос вышел, хвост вышел): всё, что ниже среза, ещё внутри контейнера и не рисуется
+
     def __init__(s, can, W, H, cam_o, basis, f, shy, dur=6., objs=None):
         """basis: оси камеры (вправо, вверх, назад); f: фокусное/ширина кадра."""
         s.geo = dict(np.load(os.path.join(CACHE, 'geo.npz'))); s.I = objs or LA.build(can, dur, s.geo); s.W, s.H, s.o, s.b, s.f, s.shy = W, H, cam_o.astype(F), [np.ascontiguousarray(a, F) for a in basis], f, shy; s.tex = [_tex(n) for n in ('missile', 'cover', 'rock')]
@@ -91,7 +93,10 @@ class Raster:
             if ta < a['born'] or ((a['mesh'] in hide or a['kind'] in hide) and 'ago' not in a): continue
             P, C, T, N, U, m = s.G[a['mesh']]; p, R, c = LA.at(a, ta)
             if a['kind'] == 'missile' and np.linalg.norm(p - s.o) > 400: continue
-            q = P + (C - P) * c if c > 0 else P; q = (q * a['scale']) @ R.T.astype(F) + p; n = len(T); s.tp[k:k + n] = q[T]
+            if s.RIM and a['kind'] == 'missile' and ta < s.RIM[1]: continue
+            q = P + (C - P) * c if c > 0 else P; q = (q * a['scale']) @ R.T.astype(F) + p;
+            if s.RIM and a['kind'] == 'missile' and ta < s.RIM[2]: q[:, 2] = np.maximum(q[:, 2], s.RIM[0])
+            n = len(T); s.tp[k:k + n] = q[T]
             if c > .02: e = s.tp[k:k + n]; nn = np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]); nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-12; s.tn[k:k + n] = nn[:, None]
             else: s.tn[k:k + n] = N @ R.T.astype(F)
             s.tu[k:k + n] = U; s.tm[k:k + n] = m; k += n

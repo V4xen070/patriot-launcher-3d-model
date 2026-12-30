@@ -186,8 +186,9 @@ class Shot:
         s.smoke(tail, out); out[s.edge] = cv2.GaussianBlur(out, (3, 3), .8)[s.edge]      # сглаживание силуэтов машины в дыму
         fl = np.zeros_like(out); FL = v.plume(t); has = bool(FL)
         FL += v.side_flames(t)
+        SEE = getattr(v, 'SEE', .45)      # какая доля факела видна сквозь плотный дым
         def C(d, o_, ff):
-            for p_, d_, l_, i_, w_, g_ in FL: cone(*L, d, p_, d_, l_, i_, w_, g_, v.nv, t, np.clip(.45 + .55 * o_[..., 3], 0, 1), ff)
+            for p_, d_, l_, i_, w_, g_ in FL: cone(*L, d, p_, d_, l_, i_, w_, g_, v.nv, t, np.clip(SEE + (1 - SEE) * o_[..., 3], 0, 1), ff)
         if FL: C(dist, out, fl)
         if v.SOOT: base = base + lit * np.minimum(1.5 * out[..., 3:], 1.) ** 1.5      # свет огня до машины идёт через тот же дым
         if v.SOOT and FL: base = base * np.exp(-v.SOOT * fl[..., :1] * np.array((.6, 1.1, 1.9), F)); out[..., :3] *= np.exp(-.35 * v.SOOT * fl[..., :1] * np.array((.6, 1.1, 1.9), F))
