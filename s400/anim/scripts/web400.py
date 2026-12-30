@@ -12,7 +12,7 @@ C.get = get; import web300 as W
 W.AX, W.WYY, W.V0 = tuple(C.AXF) + tuple(C.AXT if C.T2 else ()), C.YWF, C.V0D; W.SELF = os.path.abspath(__file__); W.WEB = os.path.join(CACHE, 'web_' + CAR); os.makedirs(W.WEB, exist_ok=True)
 W.MODEL = os.path.join(os.path.dirname(MODEL_BLEND), os.path.basename(MODEL_BLEND)[:-6] + '_travel_2K.glb'); MID = -4.9 if C.T2 else -3.4
 W.SHOTS = dict(
-    t2=dict(t_brake=('brake_stop', 'drive', 0, 150), t_turn=('drive_turn_left', 'turn', 20, 306), t_turn_top=('drive_turn_left', 'turnrts', 10, 320), t_deploy=('deploy_game', 'deploy', 0, 304), t_deploy_front=('deploy_game', 'front', 0, 304), t_stow=('stow_game', 'front', 0, 306)),
+    t2=dict(t_brake=('brake_stop', 'drive', 0, 150), t_turn=('drive_turn_left', 'turn', 20, 288), t_turn_top=('drive_turn_left', 'turnrts', 10, 298), t_deploy=('deploy_game', 'deploy', 0, 304), t_deploy_front=('deploy_game', 'front', 0, 304), t_stow=('stow_game', 'front', 0, 306)),
     p51=dict(p_brake=('brake_stop', 'drive', 0, 156), p_turn=('drive_turn_left', 'turn', 20, 290), p_deploy=('deploy_game', 'deploy', 0, 304), p_deploy_top=('deploy_game', 'rtsd', 0, 304)),
     r92=dict(r_brake=('brake_stop', 'drive', 0, 156), r_deploy=('deploy_game', 'r_deploy', 0, 330), r_turn=('turn_left', 'r_turn', 0, 268), r_close=('turn_right', 'r_close', 0, 268), r_search=('search', 'r_top', 0, 510)))[CAR]
 P = C.rest() if os.path.exists(os.path.join(C.OUT, CAR + '_rest.npz')) else {}

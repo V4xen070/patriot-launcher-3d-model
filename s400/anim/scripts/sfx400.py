@@ -101,7 +101,7 @@ if __name__ == '__main__':
         if OUTW: os.makedirs(OUTW, exist_ok=True); sf.write(os.path.join(OUTW, (wav or name) + '.wav'), y, SR, subtype='PCM_16')
         print(f'{name:22s} {len(y) / SR:5.2f} с  пик {np.abs(y).max():.2f}  громкость {20 * math.log10(rms(y)):.1f} дБ')
     if CAR == 't2':
-        e = near(); g = .30 / rms(e[int(1.3 * SR):int(2.3 * SR)]); cut = int((T_IGN - T_OPEN + CAP - SEG - .02) * SR); W('launch_eject', np.tanh(edge(e[:cut], .01, .10) * g * 1.6)); W('launch_engine', np.tanh(edge(e[cut:], .004, .5) * g * 1.05) / 1.05); W('launch_near', launch(8.)); W('launch_rts', launch(8., view='rts')); W('launch_slow', slowmo(6.)); W('launch_salvo_rts', launch(16., [(i * 3., 1.) for i in range(4)], 'rts'))
+        e = near(); g = .30 / rms(e[int(1.3 * SR):int(2.3 * SR)]); cut = int((T_IGN - T_OPEN + CAP - SEG - .02) * SR); W('launch_eject', np.tanh(edge(e[:cut], .01, .10) * g * 1.6) * .88); W('launch_engine', np.tanh(edge(e[cut:], .004, .5) * g * 1.05) / 1.05); W('launch_near', launch(8.)); W('launch_rts', launch(8., view='rts')); W('launch_slow', slowmo(6.)); W('launch_salvo_rts', launch(16., [(i * 3., 1.) for i in range(4)], 'rts'))
         W('engine_idle', seamless(master(idle())))
     import clips400 as C
     for n in C.NAMES:
