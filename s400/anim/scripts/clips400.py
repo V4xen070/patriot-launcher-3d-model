@@ -13,7 +13,7 @@ REAR = (AXF[-1] + AXF[-2]) / 2; CG = np.array((-2.6, 0., 1.0)) if T2 else np.arr
 KP = np.array((-5.25, 0., 1.70)); AXT, YWT, RT_ = (-10.56, -12.04), 1.07, .578; XTR = sum(AXT) / 2; LT = KP[0] - XTR      # шкворень и прицеп
 AX = np.array([a for a in AXF for _ in (0, 1)] + ([a for a in AXT for _ in (0, 1)] if T2 else [])); SY = np.array([1, -1] * (len(AX) // 2)); NW = len(AX); NF = 2 * len(AXF); WR = np.array([RF] * NF + [RT_] * (NW - NF)); WY = SY * np.array([YWF] * NF + [YWT] * (NW - NF))
 WHEELS = [f'Wheel_{i:02d}' for i in range(1, NW + 1)]; LAP = .8; V0D = 2 * math.pi * RF / LAP      # оборот переднего колеса за 0,8 с: 18-20 км/ч
-R_TURN = 15.; RAISE = 41.; SLIDE = .17; DROP = dict(t2=.057, p51=.025, r92=0.)[CAR]; TRUCK = ('T_', 'Spare', 'Lamp_Glass')
+R_TURN = 15.; RAISE = 41.; SLIDE = .17; DROP = dict(t2=.057, p51=.025).get(CAR, 0.); TRUCK = ('T_', 'Spare', 'Lamp_Glass')
 OUT = os.path.join(CACHE, 'clips'); os.makedirs(OUT, exist_ok=True)
 
 

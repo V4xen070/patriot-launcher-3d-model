@@ -3,7 +3,7 @@
 Чего нет: струя новой ракеты не расталкивает дым прошлой."""
 from comp300 import *
 from volume import load_frame
-ORDER, GAP = (1, 2, 3, 4), 3.
+ORDER, GAP = tuple(sorted(TUBES)), 3.
 
 
 def shift(a, d):

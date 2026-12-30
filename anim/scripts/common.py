@@ -3,10 +3,10 @@ import os, sys, math
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-# VARIANT=pac3 переключает весь конвейер на модель PAC-3 CRI, всё готовое ложится в anim/pac3; s300 на С-300ПС, s400 на С-400: свои скрипты и результат в s300/anim и s400/anim
-VARIANT = os.environ.get('VARIANT', 'pac2'); PAC3 = VARIANT == 'pac3'; S300 = VARIANT == 's300'; S400 = VARIANT == 's400'; CAR = os.environ.get('CAR', 't2')      # С-400: t2 = 5П85Т2, p51 = 51П6, r92 = 92Н6
-SRC_BLEND = os.path.join(ROOT, 'models', {'t2': 'S400_5P85T2_Roblox.blend', 'p51': 'S400_51P6_Roblox.blend', 'r92': 'S400_92N6_Roblox.blend'}.get(CAR, '') if S400 else 'S300PS_Roblox.blend' if S300 else 'Patriot_PAC3_CRI.blend' if PAC3 else 'Patriot_AAA.blend')
-ANIM = os.path.join(ROOT, 's400', 'anim') if S400 else os.path.join(ROOT, 's300', 'anim') if S300 else os.path.join(ROOT, 'anim', 'pac3') if PAC3 else os.path.join(ROOT, 'anim')
+# VARIANT=pac3 переключает весь конвейер на модель PAC-3 CRI, всё готовое ложится в anim/pac3; s300 на С-300ПС, s400 на С-400, isk на Искандер: свои скрипты и результат в s300/anim, s400/anim, iskander/anim
+VARIANT = os.environ.get('VARIANT', 'pac2'); PAC3 = VARIANT == 'pac3'; S300 = VARIANT == 's300'; S400 = VARIANT == 's400'; ISK = VARIANT == 'isk'; CAR = os.environ.get('CAR', 't2')      # С-400: t2 = 5П85Т2, p51 = 51П6, r92 = 92Н6
+SRC_BLEND = os.path.join(ROOT, 'models', {'t2': 'S400_5P85T2_Roblox.blend', 'p51': 'S400_51P6_Roblox.blend', 'r92': 'S400_92N6_Roblox.blend'}.get(CAR, '') if S400 else f'Iskander_{CAR.upper()}_Roblox.blend' if ISK else 'S300PS_Roblox.blend' if S300 else 'Patriot_PAC3_CRI.blend' if PAC3 else 'Patriot_AAA.blend')
+ANIM = os.path.join(ROOT, 's400', 'anim') if S400 else os.path.join(ROOT, 'iskander', 'anim') if ISK else os.path.join(ROOT, 's300', 'anim') if S300 else os.path.join(ROOT, 'anim', 'pac3') if PAC3 else os.path.join(ROOT, 'anim')
 TEX = os.path.join(ANIM, 'textures')
 # тяжёлые промежуточные файлы (симуляция, проходы рендера) живут вне репозитория
 CACHE = os.environ.get('PATRIOT_CACHE', os.path.join(ROOT, 'anim', '_cache'))

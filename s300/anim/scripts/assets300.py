@@ -160,7 +160,7 @@ def geo():
     """Сетки в geo.npz для растеризатора и физики осколков."""
     out, names = {}, []; TEXI = {'M_missile': 0, 'M_cover': 1, 'M_rock': 2}
     for o in ASSETS.objects:
-        if not o.name.startswith(('Missile', 'Cap_Piece', 'Chip_', 'Rock_')): continue
+        if not o.name.startswith(('Missile', 'Cap_Piece', 'Chip_', 'Rock_', 'Band_')): continue
         me = o.data; me.calc_loop_triangles(); g = lambda c, k, m, t: (lambda q: (c.foreach_get(k, q), q.reshape(-1, m))[1])(np.empty(len(c) * m, t)); lt, vt = g(me.loop_triangles, 'loops', 3, np.int32), g(me.loop_triangles, 'vertices', 3, np.int32); P, uv, nr = g(me.vertices, 'co', 3, np.float32), g(me.uv_layers[0].data, 'uv', 2, np.float32), g(me.corner_normals, 'vector', 3, np.float32)
         k = o.name; names.append(k); out.update({k + ':P': P, k + ':C': P, k + ':T': vt, k + ':N': nr[lt], k + ':U': uv[lt], k + ':m': np.array(TEXI[me.materials[0].name])})
         for q in ('home', 'area'):
@@ -168,6 +168,11 @@ def geo():
     out['names'] = np.array(names); np.savez(os.path.join(CACHE, 'geo.npz'), **out)
 
 
-os.makedirs(CACHE, exist_ok=True); build_missile(); build_cap(); build_open(); AC.build_rocks(ASSETS, rng); geo()
-for o in ASSETS.objects: o.data.calc_loop_triangles(); print(f'{o.name:16s}{len(o.data.loop_triangles)}', end='  ')
-out = os.path.join(CACHE, 'Launch_Assets.blend'); bpy.data.libraries.write(out, {ASSETS}, fake_user=True, compress=True); print('\nсохранено', out, os.path.getsize(out) // 1024, 'КБ')
+def save():
+    geo()
+    for o in ASSETS.objects: o.data.calc_loop_triangles(); print(f'{o.name:16s}{len(o.data.loop_triangles)}', end='  ')
+    out = os.path.join(CACHE, 'Launch_Assets.blend'); bpy.data.libraries.write(out, {ASSETS}, fake_user=True, compress=True); print('\nсохранено', out, os.path.getsize(out) // 1024, 'КБ')
+
+
+os.makedirs(CACHE, exist_ok=True)
+if not globals().get('PARTIAL'): build_missile(); build_cap(); build_open(); AC.build_rocks(ASSETS, rng); save()      # PARTIAL: своя машина собирает детали сама (assetsisk.py)

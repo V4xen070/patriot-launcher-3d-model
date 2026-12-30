@@ -22,8 +22,9 @@ def fins(I, can, T, R):
     for n in range(4): a = math.radians(45 + 90 * n); h = np.array((X_HINGE - MISSILE_LEN / 2, R_HINGE * math.cos(a), R_HINGE * math.sin(a))); I.insert(1 + n, dict(mesh=f'Missile_Fin_{n + 1}', scale=1., P=(P0 + R @ h).astype(np.float32), Q=Q.astype(np.float32), curl_t=np.zeros(len(T), np.float32), born=0., tr=0., kind='missile', r=.4))
 
 
-def build(can=1, dur=6.2, geo=None, seed=4):
-    g = np.load(os.path.join(CACHE, 'geo.npz')) if geo is None else geo; r = np.random.default_rng(seed + can); names = [str(n) for n in g['names']]; nt = int(dur * HZ) + 1; T = np.arange(nt) / HZ; o = np.array((*TUBES[can], .01)); W = lambda p: o + RT @ np.asarray(p, float); qc = mat_q(RT); I = []; add = lambda **k: I.append(k); rq = lambda: (lambda q: q / np.linalg.norm(q))(r.normal(size=4))
+def pieces(can, g, names, r):
+    """Осколки, крошка и комья: откуда, куда и когда. Своя машина может подставить свою функцию."""
+    o = np.array((*TUBES[can], .01)); W = lambda p: o + RT @ np.asarray(p, float); qc = mat_q(RT); I = []; add = lambda **k: I.append(k); rq = lambda: (lambda q: q / np.linalg.norm(q))(r.normal(size=4))
     for n in names:                               # крышка: середина летит вверх до 36 м/с, края больше вбок
         if ':' in n or not n.startswith('Cap_Piece'): continue
         h = g[n + ':home']; p = W(h); d = np.append(p[:2] - o[:2], 0); rr = np.linalg.norm(d); d = d / max(rr, 1e-3); k = min(rr / .42, 1.); late = r.random() < .15
@@ -33,6 +34,11 @@ def build(can=1, dur=6.2, geo=None, seed=4):
         a = r.uniform(0, 6.283); q = r.uniform(0, .42); e = np.array((math.cos(a), math.sin(a), 0)); t = T_OPEN + r.uniform(0, .02); add(mesh=f'Chip_{r.integers(1, 9)}', scale=r.uniform(.5, 1.5), tr=t, p=top + e * q, q=rq(), v=e * r.uniform(2, 17) + np.array((0, 0, r.uniform(6, 38))), w=r.normal(0, 1, 3) * r.uniform(8, 30), drag=r.uniform(.04, .10), kind='free', born=t)
     for i in range(190):                          # комья и камни из-под струи
         s = .022 + .11 * r.random() ** 3.4; a = r.uniform(0, 6.283); e = abs(r.normal(0, .40)) + .08; t = T_IGN + .10 + .34 * r.random() ** 1.5; sp = r.uniform(7, 30) * (1 - .45 * s / .13); q = r.uniform(.9, 3.2); add(mesh=f'Rock_{r.integers(1, 7)}', scale=s, tr=t, p=np.array((o[0] - .3 + q * math.cos(a) * 1.1, q * math.sin(a), .03)), q=rq(), v=np.array((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))) * sp, w=r.normal(0, 1, 3) * r.uniform(5, 25), drag=.012 / max(s * 10, .3), kind='free', born=t)
+    return I
+
+
+def build(can=1, dur=6.2, geo=None, seed=4):
+    g = np.load(os.path.join(CACHE, 'geo.npz')) if geo is None else geo; r = np.random.default_rng(seed + can); names = [str(n) for n in g['names']]; nt = int(dur * HZ) + 1; T = np.arange(nt) / HZ; I = pieces(can, g, names, r)
     n = len(I); A = lambda k: np.array([a[k] for a in I], float); P, Q, V, w, tr, dr = (A(k) for k in ('p', 'q', 'v', 'w', 'tr', 'drag')); H = np.zeros((n, 26, 3)); D = np.array([(x, y, z) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if (x, y, z) != (0, 0, 0)], float)
     for i, a in enumerate(I): q = g[a['mesh'] + ':P'] * a['scale']; H[i] = q[np.argmax(D @ q.T, 1)]; a['r'] = float(np.linalg.norm(q, axis=1).max())
     PP, QQ = np.zeros((n, nt, 3), np.float32), np.zeros((n, nt, 4), np.float32); wind = np.array(WIND); rest = np.zeros(n, bool); e_ = r.uniform(.12, .32, n); dt = 1 / HZ; rad = np.array([a['r'] for a in I])
@@ -50,7 +56,7 @@ def build(can=1, dur=6.2, geo=None, seed=4):
             R = q_mat(Q[i:i + 1])[0]; lev = R @ H[i, np.argmin((R @ H[i].T)[2])]; w[i] += np.cross(lev, (0, 0, 1.)) / (rad[i] ** 2 + 1e-4) * G * dt * .8
             if np.linalg.norm(V[i]) < .12 and np.linalg.norm(w[i]) < .5: rest[i] = True
     for i, a in enumerate(I): a.update(P=PP[i], Q=QQ[i], curl_t=np.zeros(nt, np.float32), n=i)
-    R = missile_rot(T); I.insert(0, dict(mesh=MISSILE, scale=1., P=center(can, T).astype(np.float32), Q=np.array([mat_q(m) for m in R], np.float32), curl_t=np.zeros(nt, np.float32), born=0., tr=0., kind='missile', r=4.)); fins(I, can, T, R); return I
+    R = missile_rot(T); I.insert(0, dict(mesh=MISSILE, scale=1., P=center(can, T).astype(np.float32), Q=np.array([mat_q(m) for m in R], np.float32), curl_t=np.zeros(nt, np.float32), born=0., tr=0., kind='missile', r=4.)); fins(I, can, T, R) if 'X_HINGE' in globals() else None; return I
 
 
 if __name__ == '__main__':

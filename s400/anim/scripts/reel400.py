@@ -9,8 +9,11 @@ OUT_, FR, SFX, TMP = os.path.join(CACHE, 'out'), os.path.join(CACHE, 'frames'), 
 def launch(frames, text, sub='', kind='near', pre=30, a=0, b=None):
     d = os.path.join(OUT_, frames)
     if not os.path.isdir(d): return dict(frames=d)
-    n = len([f for f in os.listdir(d) if f.endswith('.png') and f[0] != '.']); b = min(b or n, n); T = b / FPS; y = dict(near=lambda: A.launch(T), rts=lambda: A.launch(T, view='rts'), slow=lambda: A.slowmo(T), salvo=lambda: A.launch(T, [(i * 3., 1.) for i in range(4)], 'rts'), none=lambda: np.zeros((int(T * A.SR), 2), np.float32))[kind](); w = os.path.join(TMP, f'{frames}_{a}.wav')
-    sf.write(w, np.concatenate((np.zeros((int(pre / FPS * A.SR), 2), np.float32), y[int(a / FPS * A.SR):])), A.SR, subtype='PCM_16'); s = dict(frames=d, fps=60, still=os.path.join(d, f'{a:04d}.png'), pre=pre, wav=w, text=text, sub=sub, to=b); s['from'] = a; return s
+    L = sorted(f for f in os.listdir(d) if f.endswith('.png') and f[0] != '.'); n = len(L)
+    if not n: return dict(frames=d + ' (пусто)')
+    st = int(L[1][:4]) - int(L[0][:4]) if n > 1 else 1; b = min(b or n, n); T = b * st / FPS      # залп посчитан через кадр: 30 к/с
+    y = dict(near=lambda: A.launch(T), rts=lambda: A.launch(T, view='rts'), slow=lambda: A.slowmo(T), salvo=lambda: A.launch(T, [(i * 3., 1.) for i in range(4)], 'rts'), none=lambda: np.zeros((int(T * A.SR), 2), np.float32))[kind](); w = os.path.join(TMP, f'{frames}_{a}.wav')
+    sf.write(w, np.concatenate((np.zeros((int(pre / FPS * A.SR), 2), np.float32), y[int(a / FPS * A.SR):])), A.SR, subtype='PCM_16'); s = dict(frames=d, fps=60 // st, still=os.path.join(d, f'{a:04d}.png'), pre=pre, wav=w, text=text, sub=sub, to=b); s['from'] = a; return s
 
 
 def move(name, wav, text, sub='', a=0, b=None, t0=0):
@@ -37,5 +40,6 @@ D = dict(title=['С-400', 'Две пусковые и станция 92Н6'], ba
     move('r_deploy_1920', 'r92_deploy_game_near', '92Н6: развёртывание', 'опоры, антенна, мачта'),
     move('r_turn_1920', 'r92_turn_left_near', '92Н6: поворот антенны'),
     move('r_search_1920', 'r92_search_rts', '92Н6: поиск, камера сверху', 'сектор 90 градусов')])
-miss = [s['frames'] for s in D['shots'] if not os.path.isdir(s['frames'])]; D['shots'] = [s for s in D['shots'] if s['frames'] not in miss]; print('нет кадров:', miss)
+# ONLY=план,план: предварительный ролик из готового
+only = os.environ.get('ONLY', '').split(',') if os.environ.get('ONLY') else None; miss = [s['frames'] for s in D['shots'] if not os.path.isdir(s['frames']) or only and os.path.basename(s['frames']) not in only]; D['shots'] = [s for s in D['shots'] if s['frames'] not in miss]; print('нет кадров:', miss)
 j = os.path.join(TMP, 'reel.json'); json.dump(D, open(j, 'w'), ensure_ascii=False); out = ARGO or os.path.join(ANIM, 'video', 'presentation_S400.mp4'); os.makedirs(os.path.dirname(out), exist_ok=True); subprocess.run([sys.executable, os.path.join(HERE, '..', '..', '..', 'anim', 'scripts', 'make_reel.py'), j, out], check=True)

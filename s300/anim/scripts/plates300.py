@@ -11,8 +11,8 @@ def border(sc, can):
     r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = [min(1., max(0., v)) for v in (min(x) - k, max(x) + k, min(y) - k, max(y) + k)]
 
 
-if __name__ == '__main__':
-    name, W, spp, cans = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), [int(c) for c in sys.argv[4]]; H = W * 9 // 16; can = cans[-1] if cans[0] else 1; want = sys.argv[5].split(',') if len(sys.argv) > 5 else ['sky', 'sun', 'sky0', 'sun0', 'f0', 'f1', 'f2', 'f3', 'f4']
+def main(passes=('sky', 'sun', 'sky0', 'sun0', 'f0', 'f1', 'f2', 'f3', 'f4')):
+    name, W, spp, cans = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), [int(c) for c in sys.argv[4]]; H = W * 9 // 16; can = cans[-1] if cans[0] else 1; want = sys.argv[5].split(',') if len(sys.argv) > 5 else passes
     bpy.ops.wm.open_mainfile(filepath=SRC_BLEND); sc = bpy.data.scenes['Deployed']; vl = sc.view_layers[0]; vl.update(); sun = environment(sc, load_assets(), CAMS[name]['loc']); S = [open_tube(sc, c) for c in cans if c]
     for sh, op in S[:-1]:
         for o in sh: o.hide_render = True
@@ -27,3 +27,6 @@ if __name__ == '__main__':
         bg.inputs[1].default_value = b0 if p[:3] == 'sky' else 0.; sun.hide_render = p[:3] != 'sun'; ld.energy = 0
         if p[0] == 'f': ld.energy = 1000.; ld.color = (1, 1, 1); fl.location = dict(FIRE(can))[p]
         sc.cycles.samples = spp if p[0] == 's' else max(spp // 2, 12); sc.render.filepath = os.path.join(out, p); t = time.time(); bpy.ops.render.render(write_still=True, scene=sc.name); print('PLATE', name, p, f'{time.time() - t:.0f}s', flush=True)
+
+
+if __name__ == '__main__': main()

@@ -180,7 +180,7 @@ def shader():
     if GREY:                                                                                                                            # чёрные трафареты, местами стёртые
         import stencil; from launcher import U0, U1; q = (ART or stencil).mask()[::-1]; U0, U1 = (ART.U0, ART.U1) if ART else (U0, U1); im = bpy.data.images.new('stencil', q.shape[1], q.shape[0], alpha=True, float_buffer=False); im.alpha_mode = 'CHANNEL_PACKED'; im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set((q if ART else np.repeat(q[:, :, None], 4, axis=2)).astype('f4').ravel())
         uv = n.node('CombineXYZ', {0: n.m('DIVIDE', n.m('SUBTRACT', px, U0), U1 - U0), 1: n.m('SUBTRACT', 1., n.m('FRACT', n.m('MULTIPLY_ADD', n.m('ARCTAN2', n.m('SUBTRACT', z, 3.), py), 1 / math.tau, 1.25)))}); ink = n.node('TexImage', {'Vector': uv}); ink.node.image = im
-        icol = ink; ink = n.mul(ink.node.outputs[1] if ART else ink, pm, n.ramp(n3, .30, .42, .55, .92)); pat = n.mul(pm, n.ramp(n.noise(P, 1.1, 3, .45), .60, .64), n.ramp(n2, .30, .55, .35, 1.), .34) if ART else None
+        icol = ink; ink = n.mul(ink.node.outputs[1] if ART else ink, pm, n.ramp(n3, .30, .42, .55, .92)); pat = n.mul(pm, n.ramp(n.noise(P, 1.1, 3, .45), .60, .64), n.ramp(n2, .30, .55, .35, 1.), .34 * getattr(ART, 'PATCH', 1.)) if ART else None
         col = n.mix(pat, col, (.58, .575, .49)) if ART else col; col = n.mix(ink, col, icol if ART else (.012, .012, .013))                       # у С-400 ещё светлые пятна подкраски, как на съёмке пуска
     cav = n.mul(n.m('SUBTRACT', 1., n.ramp(aos, .35, .95)), n.mul(n.ramp(n2, .25, .55, .45, .85), .40 if GREY else .42 if G else .85)); col = n.mix(cav, col, (.045, .036, .024))
     # дорожная пыль: снизу, на горизонтальных поверхностях и в углах
@@ -265,6 +265,7 @@ def bake(names, lo, hi, oc, mw=np.zeros(0)):
     lm = bpy.data.materials.new('low'); lm.use_nodes = True; L.data.materials.append(lm); tn = lm.node_tree.nodes.new('ShaderNodeTexImage'); lm.node_tree.nodes.active = tn
     H.select_set(True); L.select_set(True); bpy.context.view_layer.objects.active = L
     for k, spp in ((('color', 6),) if VAR in ('camo', 'parade', 'green') else (('color', 6), ('orm', 6), ('normal', 6))):
+        if k not in os.environ.get('MAPS', 'color,orm,normal').split(','): continue      # MAPS=color: перепечь одну карту
         im = bpy.data.images.new(k, RES, RES, float_buffer=k == 'normal'); im.colorspace_settings.name = 'sRGB' if k == 'color' else 'Non-Color'; im.generated_color = (.5, .5, 1, 1) if k == 'normal' else (1, .55, 0, 1) if (N85 or CUTS) and k == 'orm' else (.62, .65, .67, 1) if GREY else (.06, .07, .04, 1); tn.image = im; use(k); sc.cycles.samples = spp
         bpy.ops.object.bake(type='NORMAL' if k == 'normal' else 'EMIT'); im.filepath_raw = f"{OUT}/{A}_{k}{'_' + VAR if VAR else ''}.png"; im.file_format = 'PNG'; im.save(); log(k)
 
