@@ -3,14 +3,14 @@ import os, sys, math
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-# VARIANT=pac3 переключает весь конвейер на модель PAC-3 CRI, всё готовое ложится в anim/pac3
-PAC3 = os.environ.get('VARIANT', 'pac2') == 'pac3'
-SRC_BLEND = os.path.join(ROOT, 'models', 'Patriot_PAC3_CRI.blend' if PAC3 else 'Patriot_AAA.blend')
-ANIM = os.path.join(ROOT, 'anim', 'pac3') if PAC3 else os.path.join(ROOT, 'anim')
+# VARIANT=pac3 переключает весь конвейер на модель PAC-3 CRI, всё готовое ложится в anim/pac3; s300 на С-300ПС, свои скрипты и результат в s300/anim
+VARIANT = os.environ.get('VARIANT', 'pac2'); PAC3 = VARIANT == 'pac3'; S300 = VARIANT == 's300'
+SRC_BLEND = os.path.join(ROOT, 'models', 'S300PS_Roblox.blend' if S300 else 'Patriot_PAC3_CRI.blend' if PAC3 else 'Patriot_AAA.blend')
+ANIM = os.path.join(ROOT, 's300', 'anim') if S300 else os.path.join(ROOT, 'anim', 'pac3') if PAC3 else os.path.join(ROOT, 'anim')
 TEX = os.path.join(ANIM, 'textures')
 # тяжёлые промежуточные файлы (симуляция, проходы рендера) живут вне репозитория
 CACHE = os.environ.get('PATRIOT_CACHE', os.path.join(ROOT, 'anim', '_cache'))
-if PAC3: CACHE = os.path.join(CACHE, 'pac3')
+if VARIANT != 'pac2': CACHE = os.path.join(CACHE, VARIANT)
 
 FPS = 60
 
