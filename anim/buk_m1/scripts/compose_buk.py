@@ -28,5 +28,6 @@ if __name__ == '__main__':
             time.sleep(.3); continue
         for f in F:
             n = int(os.path.basename(f)[:-4]); q = np.fromfile(f, np.uint16).reshape(H, W, 4)[::-1].astype(np.float32); B = warp(P, cam, W, [np.array(m).reshape(4, 4).T[:3, :3] for m in J['cam'][n]]) if cam in PAN and P.shape[1] != W else P
-            im = grade(q[..., :3] / 8191 + B * (1 - q[..., 3:] / 65535), exposure=EXPO); t = os.path.join(out, f'.{n:04d}.png'); cv2.imwrite(t, (im[..., ::-1] * 255 + np.random.default_rng(n).random(im.shape)).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 2]); os.replace(t, os.path.join(out, f'{n:04d}.png')); os.remove(f); done += 1; idle = time.time()
+            im = grade(q[..., :3] / 8191 + B * (1 - q[..., 3:] / 65535), exposure=EXPO); t = os.path.join(out, f'.{n:04d}.png'); img = (im[..., ::-1] * 255 + np.random.default_rng(n).random(im.shape)).clip(0, 255).astype(np.uint8); JQ = int(os.environ.get('FRAME_JPG', 0))      # FRAME_JPG=96: кадры сжаты и занимают втрое меньше места, имя остаётся .png
+            cv2.imencode('.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, JQ])[1].tofile(t) if JQ else cv2.imwrite(t, img, [cv2.IMWRITE_PNG_COMPRESSION, 2]); os.replace(t, os.path.join(out, f'{n:04d}.png')); os.remove(f); done += 1; idle = time.time()
     print('кадров', done, flush=True)

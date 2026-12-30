@@ -107,6 +107,8 @@ if LABEL:
     dk=C.copy(); s=oi('Turret')&dome; C=label(C) if DOME.mean()<.2 else C; CC=label(CC)
     if DOME.mean()>=.2:      # dark letters on the light grey dome
         a=np.zeros((n_,3),'f4'); a=label(a); v=np.clip(a.mean(1)/.72,0,1); C=mix(C,lin(38,40,44),v*.80)
+if TOR and SET=='turret':      # the shallow bulge of the panel radar is always seen on the photos: brighter from the sky above, darker below. Even game light loses that, so a little of it is painted
+    cap=oi('Radar')&dome&(N[:,0]<-.9)&(X<-2.1845)&(Y*Y+(ZZ-3.0)**2<.745**2); t_=(ZZ-3.0)/.745; C*=np.where(cap,1+np.where(t_>0,.12,.18)*t_,1)[:,None]; say(f'bulge texels {cap.sum()}')
 occ=np.clip(.30+.70*(aoL*.55+aoM*.45),.34,1)*np.clip(.62+.38*aoS,.5,1); C*=occ[:,None]; CC*=occ[:,None]; C=np.clip(C,.004,.92); CC=np.clip(CC,.004,.92); R=np.clip(R,.08,.98); M=np.clip(M,0,1); say('painted')
 # ---- pictures: mean over the texels of a pixel, neighbours fill the space between the islands
 cnt=np.bincount(cell,minlength=BASE*BASE).astype('f4'); msk=(cnt>0).reshape(BASE,BASE); idx=nd.distance_transform_edt(~msk,return_distances=False,return_indices=True).astype('i4')
