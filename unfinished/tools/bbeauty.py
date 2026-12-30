@@ -24,6 +24,15 @@ if VAR.startswith('kup'):      # radar vehicle: on the road and working
      'buk_06_top':('Work',(15.0,-17.5,22.5),(.15,.0,3.45),35,(-.62,.30,-.72),'studio'),
      'buk_07_mast':('Travel',(-5.4,-7.4,3.6),(-.45,-2.75,1.75),44,(.50,.62,-.62),'studio'),
      'buk_08_side':('Travel',(-25.5,.10,2.6),(0,.10,1.75),24.5,(.80,.34,-.62),'studio')}
+if VAR=='kup3':      # the mast of this one is 14 m high: two views show all of it
+    VW={'buk_01_hero':('Work',(17.0,-17.2,2.9),(.15,-.10,3.72),41,(-.62,.42,-.62),'studio'),
+     'buk_02_road':('Travel',(-11.9,-8.8,1.75),(-.30,.25,1.85),47,(.55,.72,-.62),'road'),
+     'buk_03_front':('Travel',(10.3,-11.3,3.9),(-.15,-.25,2.05),42,(-.60,.50,-.62),'studio'),
+     'buk_04_rear':('Work',(-20.6,26.8,4.6),(.10,.25,6.75),43,(.52,-.62,-.60),'studio'),
+     'buk_05_antenna':('Work',(5.4,-10.2,5.0),(.0,-.30,5.45),45,(-.50,.66,-.52),'studio'),
+     'buk_06_top':('Work',(18.4,-21.5,27.6),(.55,.0,5.45),38,(-.62,.30,-.72),'studio'),
+     'buk_07_mast':('Travel',(-5.4,-7.4,3.6),(-.45,-2.75,1.75),44,(.50,.62,-.62),'studio'),
+     'buk_08_side':('Travel',(-25.5,.25,2.6),(0,.25,1.95),24.8,(.80,.34,-.62),'studio')}
 for n in names:
     v=VW[n]; sc=bpy.data.scenes[v[0]]; bpy.context.window.scene=sc
     if len(names)==1: [bpy.data.scenes.remove(x) for x in list(bpy.data.scenes) if x is not sc]

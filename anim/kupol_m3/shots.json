@@ -1,0 +1,8 @@
+{
+ "drive": {"clip": "pass", "cam": "pass", "from": -1.8, "to": 5.4, "y": 0.0, "sub": 4, "file": "drive_side", "text": "Езда", "note": "18 км/ч, цикл без шва"},
+ "turn": {"clip": "drive_turn_left", "cam": "rtsturn", "from": 0.0, "to": 7.1, "y": 3.0, "sub": 4, "file": "drive_turn_left_rts", "text": "Поворот налево", "note": "вид сверху, как в игре"},
+ "stop": {"clip": "brake_stop", "cam": "kstop", "from": 0.0, "to": 4.2, "y": 0.0, "sub": 6, "file": "brake_stop_rear", "text": "Торможение", "note": "загораются стоп-сигналы"},
+ "deploy": {"clip": "deploy_game", "cam": "k3deploy", "from": 0.0, "to": 13.0, "sub": 4, "file": "deploy_game", "text": "Раскладывание", "note": "встаёт мачта, затем антенна, антенна ускорена в 4 раза"},
+ "spin": {"clip": "radar_start", "cam": "k3rts", "from": 0.0, "to": 6.5, "sub": 4, "file": "radar_start_rts", "text": "Антенна начинает вращаться", "note": "полный оборот за 4,5 секунды"},
+ "stow": {"clip": "stow_game", "cam": "k3rear", "from": 0.0, "to": 13.0, "sub": 4, "file": "stow_game_rear", "text": "Складывание", "note": "обратно в походное положение"}
+}

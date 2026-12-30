@@ -1,6 +1,6 @@
 """bfin.py MODE [camo] : deliverable files of the light Buk-M1 from buk_uv.blend + tex/. MODE: travel | combat (GLB, parts with their own pivots), usdz | usdzc (iPad preview, travel / combat), save (blend with both poses and both paints). Env OUTDIR"""
 from bscene import *; import time,numpy as np; from PIL import Image; t0=time.time(); mode=sys.argv[1]; camo=len(sys.argv)>2; OUT=os.environ.get('OUTDIR') or OUTD; TX=OUT+'textures/'; T2=W+'glb_tex/'; os.makedirs(TX,exist_ok=True); os.makedirs(T2,exist_ok=True)
-POSE=dict(travel=(180,0,0,0),combat=(28,45,90,82)) if not KUP else dict(travel=POSES[0],combat=(28,kpose.OPEN,0,0,0,1) if not KUP3 else (28,kpose.OPEN,0,1,.15,1)); bpy.ops.wm.read_factory_settings(use_empty=True)
+POSE=dict(travel=(180,0,0,0),combat=(28,45,90,82)) if not KUP else dict(travel=POSES[0],combat=(28,kpose.OPEN,0,0,0,1) if not KUP3 else (28,kpose.OPEN,0,1,.65,1)); bpy.ops.wm.read_factory_settings(use_empty=True)
 def maps():
     for s in SETS:
         for q in('Color','Normal','Roughness','Metalness'):
