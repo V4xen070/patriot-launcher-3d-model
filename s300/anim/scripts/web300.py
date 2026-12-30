@@ -6,7 +6,7 @@ ARG = sys.argv[1:]; sys.argv = ['x']
 from clips300 import *
 CAR63 = os.environ.get('CAR') == '63'
 if CAR63: from clips63 import *
-WEB = os.path.join(CACHE, 'web63' if CAR63 else 'web'); FR = os.path.join(CACHE, 'frames'); os.makedirs(WEB, exist_ok=True); FPSO = int(os.environ.get('OUTFPS', 60)); SUB = os.environ.get('SUB', '4')
+WEB = os.path.join(CACHE, 'web63' if CAR63 else 'web'); FR = os.path.join(CACHE, 'frames'); os.makedirs(WEB, exist_ok=True); DIR = os.path.dirname(os.path.abspath(__file__)); SELF = os.path.join(DIR, 'web300.py'); CAMX = {}; MODEL = os.path.join(ROOT, 'models', '5N63S_Roblox_travel_2K.glb' if CAR63 else 'S300PS_Roblox_travel_2K.glb'); FPSO = int(os.environ.get('OUTFPS', 60)); SUB = os.environ.get('SUB', '4')
 # план: клип, камера, первый и последний кадр при 30 к/с
 SHOTS = dict(brake=('brake_stop', 'drive', 0, 150), turn=('drive_turn_left', 'turn', 20, 290), turn_top=('drive_turn_left', 'turnrts', 10, 298), deploy=('deploy_game', 'deploy', 0, 312), deploy_top=('deploy_game', 'rts', 0, 312), stow=('stow_game', 'rear', 0, 315))
 if CAR63: SHOTS = dict(r_deploy=('deploy_game', 'r_deploy', 0, 301), r_turn=('turn_left', 'r_turn', 0, 268), r_search=('search', 'r_top', 0, 420), r_drive=('brake_stop', 'drive', 0, 150))
@@ -72,9 +72,9 @@ def compose(name, W, raw, out, want):
 
 def shot(name, W, rng=None, tag=''):
     from webcam import cam_json; from scene300 import CAMS, TO_SUN; import webcam; webcam.TO_SUN = TO_SUN
-    clip, cam, a, b = SHOTS[name]; m = FPSO // 30; n0 = len(get(clip)[0]['t']); A, B = rng or (a * m, min(b * m, (n0 - 1) * m + 1)); raw, png = os.path.join(FR, f'{name}_{W}{tag}_raw'), os.path.join(FR, f'{name}_{W}{tag}'); os.makedirs(raw, exist_ok=True); os.makedirs(png, exist_ok=True); cj = os.path.join(raw, 'cam.json'); json.dump(cam_json(CAMS[cam], W), open(cj, 'w')); t0 = time.time(); n = int(os.environ.get('PROC', 3)) if B - A > 8 else 1
-    env = dict(os.environ, WEB=WEB, DONE=png, OUTFPS=str(FPSO), MODEL=os.path.join(ROOT, 'models', '5N63S_Roblox_travel_2K.glb' if CAR63 else 'S300PS_Roblox_travel_2K.glb')); L = [i for i in range(A, B) if not os.path.exists(os.path.join(png, f'{i:04d}.png'))] or [A]; q = np.array([A] + [L[len(L) * j // n] for j in range(1, n)] + [B]); P = [subprocess.Popen(['node', 'web/render.mjs', clip, cj, raw, f'{x}:{y}:1', SUB], env=env, cwd=HERE, stdout=open(os.path.join(raw, f'log{x}.txt'), 'w')) for x, y in zip(q, q[1:])]
-    c = subprocess.Popen([sys.executable, 'web300.py', 'compose', name, str(W), raw, png, f'{A}:{B}'], env=env, cwd=HERE); bad = [p.wait() for p in P]; assert not any(bad), bad; assert c.wait() == 0; print(name, B - A, 'кадров', round(time.time() - t0), 'с', flush=True)
+    clip, cam, a, b = SHOTS[name]; m = FPSO // 30; n0 = len(get(clip)[0]['t']); A, B = rng or (a * m, min(b * m, (n0 - 1) * m + 1)); raw, png = os.path.join(FR, f'{name}_{W}{tag}_raw'), os.path.join(FR, f'{name}_{W}{tag}'); os.makedirs(raw, exist_ok=True); os.makedirs(png, exist_ok=True); cj = os.path.join(raw, 'cam.json'); json.dump(dict(cam_json(CAMS[cam], W), **CAMX), open(cj, 'w')); t0 = time.time(); n = int(os.environ.get('PROC', 3)) if B - A > 8 else 1
+    env = dict(os.environ, WEB=WEB, DONE=png, OUTFPS=str(FPSO), MODEL=MODEL); L = [i for i in range(A, B) if not os.path.exists(os.path.join(png, f'{i:04d}.png'))] or [A]; q = np.array([A] + [L[len(L) * j // n] for j in range(1, n)] + [B]); P = [subprocess.Popen(['node', os.path.join(DIR, 'web', 'render.mjs'), clip, cj, raw, f'{x}:{y}:1', SUB], env=env, cwd=HERE, stdout=open(os.path.join(raw, f'log{x}.txt'), 'w')) for x, y in zip(q, q[1:])]
+    c = subprocess.Popen([sys.executable, SELF, 'compose', name, str(W), raw, png, f'{A}:{B}'], env=env, cwd=HERE); bad = [p.wait() for p in P]; assert not any(bad), bad; assert c.wait() == 0; print(name, B - A, 'кадров', round(time.time() - t0), 'с', flush=True)
 
 
 if __name__ == '__main__':

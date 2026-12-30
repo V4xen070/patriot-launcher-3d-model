@@ -118,18 +118,19 @@ def mats(k):
     B = M.Translation(H) @ M.Rotation(-math.pi / 2 * k, 4, 'Y'); tip = B @ ROD; d = tip - CB; Q = M.Rotation(math.atan2(d.x, d.z), 4, 'Y'); return B, M.Translation(CB) @ Q, M.Translation(tip) @ Q
 
 
-def pose(o, k=0., j=0., steer=0.):
+DROP = .025                                                                     # на сколько контейнеры в конце съезжают по стреле, чтобы встать на землю
+def pose(o, k=0., j=0., steer=0., drop=0.):
     B, C, R = mats(k)
     for n, x in o.items():
         r = n.replace('_hi', '')
         if r == 'Lift_Cyl': x.matrix_world = C
         elif r == 'Lift_Rod': x.matrix_world = R
         elif r in ('Boom', 'Boom_Rig'): x.matrix_world = B
-        elif r.startswith('Tube'): x.matrix_world = B @ M.Translation(PARTS[r].pivot)
+        elif r.startswith('Tube'): x.matrix_world = B @ M.Translation(PARTS[r].pivot - V((drop, 0, 0)))
         elif r.startswith('Leg_'): x.matrix_world = M.Translation(PARTS[r].pivot + V((0, 0, -(PARTS[r].pivot.z - .022) * j)))
     bpy.context.view_layer.update()
 
 
 K, J = 0., 0.
-def place(o): mzkt.wheels(o); pose(o, K, J)
+def place(o): mzkt.wheels(o); pose(o, K, J, drop=DROP if K == 1 else 0.)
 SHOTS = {'fl': ((5.4, 8.6, 2.6), (-3.8, 0, 2.0), 36), 'left': ((-3.6, 24, 2.2), (-3.6, 0, 1.9), 50), 'rr': ((-17.0, -7.0, 3.4), (-7.0, 0, 1.9), 44), 'top': ((4.0, 9.5, 11.0), (-3.6, 0, 1.0), 42), 'mid': ((-.6, 5.2, 2.6), (-2.6, .6, 2.1), 40)}

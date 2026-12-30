@@ -1,4 +1,5 @@
 """Детали пуска С-300ПС: ракета 5В55Р снаружи, осколки крышки, вскрытая труба, комья земли. python assets300.py
+Для С-400 тот же код с числами из k400: s400/anim/scripts/assets400.py.
 Форма и окраска ракеты по фото missilery.info (музейный образец и разрез), размеры осколков по кадрам пуска."""
 import bpy, bmesh
 from k300 import *
@@ -12,13 +13,13 @@ from assets_common import fbm, save_img, pbr
 
 rng = np.random.default_rng(55); bpy.ops.wm.open_mainfile(filepath=SRC_BLEND); ASSETS = bpy.data.collections.new('Launch_Assets')
 def mesh_obj(*a, **k): return AC.mesh_obj(ASSETS, *a, **k)
-L, R = MISSILE_LEN, MISSILE_R; SEAM = .43 * L
+L, R = MISSILE_LEN, MISSILE_R; SEAM = .43 * L; DL = L - 7.25; DR = R - .254; opt = lambda n, d: globals().get(n, d)      # отличия С-400 приходят из k400
 
 
 # ================================ РАКЕТА ==========================================
 def missile_textures(N=2048):
     H = int(N * .78); X = np.broadcast_to((np.arange(N) + .5) / N * L, (H, N)); A = np.broadcast_to(((np.arange(H) + .5) / H)[:, None], (H, N))      # X метры от носа, A доля окружности
-    c = lambda *q: np.array(q, np.float32) / 255; grey, black = c(136, 146, 152), c(28, 30, 32)
+    c = lambda *q: np.array(q, np.float32) / 255; grey, black = c(*opt('BODY_RGB', (136, 146, 152))), c(28, 30, 32)
     n1, n2, n3 = fbm((H, N), 5, 7, 1), fbm((H, N), 60, 5, 2), fbm((H, N), 3, 5, 3); streak = zoom(fbm((H, 48), 48, 4, 4), (1, N / 48), order=1)[:, :N]
     col = np.empty((H, N, 3), np.float32); col[:] = grey; rough = np.full((H, N), .40, np.float32); metal = np.full((H, N), .10, np.float32); hgt = np.zeros((H, N), np.float32)
     nose = X < BLACK_L; col[nose] = black; rough[nose] = .46; metal[nose] = 0; edge = np.abs(X - BLACK_L) < .004; hgt[edge] -= .6
@@ -68,7 +69,7 @@ def build_missile():
     V.append((L - .26, 0, 0))
     for k in range(NS): F.append((prev + k, prev + (k + 1) % NS, len(V) - 1)); UV += [dark] * 3; SM.append(True)
     # четыре киля: корень на корпусе, наружная половина отдельной деталью, она складывается вдоль петли (видно на фото хвоста)
-    uvf = lambda x, r, sg: (.01 + .42 * (x - 6.4) / .85 + (.44 if sg < 0 else 0), .82 + .16 * (r - .24) / .32); lead, trail = lambda r: 6.40 + .53 * (r - .242) / .31, lambda r: 7.13 + .08 * (r - .242) / .31; th = lambda r: np.interp(r, (.242, .39, .53, .552), (.024, .016, .011, .003))
+    uvf = lambda x, r, sg: (.01 + .42 * (x - DL - 6.4) / .85 + (.44 if sg < 0 else 0), .82 + .16 * (r - .24) / .32); lead, trail = lambda r: DL + 6.40 + .53 * (r - DR - .242) / .31, lambda r: DL + 7.13 + .08 * (r - DR - .242) / .31; th = lambda r: np.interp(r - DR, (.242, .39, .53, .552), (.024, .016, .011, .003))
     def fin(rs, put, F, UV, SM, st):
         W, H6 = [], 6; hexa = lambda r: [(lead(r), 0), (lead(r) + .055, 1), (trail(r) - .035, 1), (trail(r), 0), (trail(r) - .035, -1), (lead(r) + .055, -1)]
         for r in rs: W += [put(x, r, k * th(r)) for x, k in hexa(r)]
@@ -78,25 +79,25 @@ def build_missile():
         return W
     for q in range(4):
         an = math.radians(45 + 90 * q); c, s = math.cos(an), math.sin(an); V += fin((R - .012, R_HINGE - .002), lambda x, r, t: (x, r * c - t * s, r * s + t * c), F, UV, SM, len(V))
-        f2, u2, s2 = [], [], []; v2 = fin((R_HINGE + .002, .535, .552), lambda x, r, t: (x - X_HINGE, (r - R_HINGE) * c - t * s, (r - R_HINGE) * s + t * c), f2, u2, s2, 0); o2 = mesh_obj(f'Missile_Fin_{q + 1}', v2, f2, u2, M, s2); bm = bmesh.new(); bm.from_mesh(o2.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o2.data); bm.free()
+        f2, u2, s2 = [], [], []; v2 = fin((R_HINGE + .002, .535 + DR, .552 + DR), lambda x, r, t: (x - X_HINGE, (r - R_HINGE) * c - t * s, (r - R_HINGE) * s + t * c), f2, u2, s2, 0); o2 = mesh_obj(f'Missile_Fin_{q + 1}', v2, f2, u2, M, s2); bm = bmesh.new(); bm.from_mesh(o2.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o2.data); bm.free()
         st = len(V); w, h_ = .042, .020; pr = [(-w, -.012), (-w, h_ * .6), (-w * .55, h_), (w * .55, h_), (w, h_ * .6), (w, -.012)]; m = len(pr)      # подошва киля
-        for x, k in ((6.30, .25), (6.36, 1), (7.10, 1), (7.14, .5)): V += [(x, (R + (b * k if b > 0 else b)) * c - t * s, (R + (b * k if b > 0 else b)) * s + t * c) for t, b in pr]
+        for x, k in ((6.30, .25), (6.36, 1), (7.10, 1), (7.14, .5)): V += [(x + DL, (R + (b * k if b > 0 else b)) * c - t * s, (R + (b * k if b > 0 else b)) * s + t * c) for t, b in pr]
         for i in range(3):
             for j in range(m - 1): a = st + i * m + j; F.append((a, a + 1, a + 1 + m, a + m)); UV += [(.02 + .1 * i, .83 + .02 * j), (.02 + .1 * i, .85 + .02 * j), (.12 + .1 * i, .85 + .02 * j), (.12 + .1 * i, .83 + .02 * j)]; SM.append(False)
         for a in (st, st + 3 * m): F.append(tuple(a + j for j in range(m))); UV += [(.05, .85)] * m; SM.append(False)
-    V = np.array(V, float); V[:, 0] -= L / 2; ob = mesh_obj('Missile_5V55R', V, F, UV, M, SM); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free(); return ob
+    V = np.array(V, float); V[:, 0] -= L / 2; ob = mesh_obj(MISSILE, V, F, UV, M, SM); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free(); return ob
 
 
 # ================================ КРЫШКА ==========================================
 # оси трубы: X вдоль неё к крышке, начало у донца, как у Tube_n
-XR = ((0, .010), (.20, .006), (.36, -.008), (.47, -.030), (.49, -.046), (.513, -.050)); X_CAP = 7.79; THICK = .042
+XR = opt('CAP_PROFILE', ((0, .010), (.20, .006), (.36, -.008), (.47, -.030), (.49, -.046), (.513, -.050))); X_CAP = opt('CAP_X', 7.79); THICK = .042; DISC = opt('CAP_DISC', 0.)
 def dome(r): return X_CAP + np.interp(r, [a for a, _ in XR], [b for _, b in XR])
 
 
 def cover_material():
-    n, m, k = fbm((1024, 1024), 8, 7, 21)[..., None], fbm((1024, 1024), 70, 4, 22)[..., None], fbm((1024, 1024), 3, 5, 23)[..., None]; red = np.array((158, 20, 26), np.float32) / 255; O = np.ones((1024, 2048, 3), np.float32); C = np.zeros((1024, 2048, 3), np.float32)
-    a = red * (.80 + .4 * n); ch = np.clip((m - .735) * 16, 0, 1) * (n > .52); a = a * (1 - ch) + np.array((.70, .64, .55)) * ch; C[:, :1024] = a; O[:, :1024, 1] = .40 + .25 * ch[..., 0]
-    w = np.array((.78, .73, .62)) * (.72 + .5 * m) * (.9 + .2 * n); s = np.clip((k - .47) * 5, 0, .85); C[:, 1024:] = w * (1 - s) + np.array((.10, .085, .075)) * s; O[:, 1024:, 1] = .92; O[..., 2] = 0
+    n, m, k = fbm((1024, 1024), 8, 7, 21)[..., None], fbm((1024, 1024), 70, 4, 22)[..., None], fbm((1024, 1024), 3, 5, 23)[..., None]; red = np.array(opt('CAP_RGB', (158, 20, 26)), np.float32) / 255; foam = np.array(opt('CAP_FOAM', (.78, .73, .62)), np.float32); O = np.ones((1024, 2048, 3), np.float32); C = np.zeros((1024, 2048, 3), np.float32)
+    a = red * (.80 + .4 * n); a[np.hypot(*np.meshgrid(((np.arange(1024) + .5) / 1024 * .5 - .25) / .45, ((np.arange(1024) + .5) / 1024 - .5) / .9)) < DISC] = np.array((.36, .35, .13)) * .9; ch = np.clip((m - .735) * 16, 0, 1) * (n > .52); a = a * (1 - ch) + np.array((.70, .64, .55)) * ch; C[:, :1024] = a; O[:, :1024, 1] = .40 + .25 * ch[..., 0]
+    w = foam * (.72 + .5 * m) * (.9 + .2 * n); s = np.clip((k - .47) * 5, 0, .85); C[:, 1024:] = w * (1 - s) + np.array((.10, .085, .075)) * s; O[:, 1024:, 1] = .92; O[..., 2] = 0
     return pbr('M_cover', save_img('cover_BaseColor.png', C), save_img('cover_ORM.png', O, False))
 
 
@@ -111,7 +112,7 @@ def tess(poly, step=.05):
     v, _, f, *_ = delaunay_2d_cdt([Vector(p) for p in pts], segs, [], 1, 1e-6); v = np.array([tuple(a) for a in v]); return v, [t for t in f if poly.buffer(1e-5).contains(Point(v[list(t)].mean(0)))]
 
 
-def slab(name, poly, mat, thick=THICK, step=.05):
+def slab(name, poly, mat, thick=THICK, step=.05, clean=False):
     """Кусок купола: снаружи красный, внутри и по излому светлая масса."""
     v, f = tess(poly, step); n = len(v); x = dome(np.hypot(*v.T)); jit = rng.normal(0, .004, n); V = [(a, *b) for a, b in zip(x, v)] + [(a - thick + j, *(b * .985)) for a, b, j in zip(x, v, jit)]; F, UV = [], []
     fu = lambda p: (.25 + p[1] * .45, .5 + p[2] * .9); bu = lambda p: (.75 + p[1] * .45, .5 + p[2] * .9); eu = lambda p, i: (.75 + p[1] * .45, .5 + p[2] * .9 + (.03 if i >= n else 0)); E = {}
@@ -119,7 +120,7 @@ def slab(name, poly, mat, thick=THICK, step=.05):
         nr = (v[b][0] - v[a][0]) * (v[c][1] - v[a][1]) - (v[b][1] - v[a][1]) * (v[c][0] - v[a][0]); t = (a, b, c) if nr > 0 else (a, c, b); F.append(t); UV += [fu(V[i]) for i in t]; q = tuple(i + n for i in t[::-1]); F.append(q); UV += [bu(V[i]) for i in q]
         for i in range(3): E[(t[i], t[(i + 1) % 3])] = 1
     for a, b in E:
-        if (b, a) not in E: q = (b, a, a + n, b + n); F.append(q); UV += [eu(V[i], i) for i in q]
+        if (b, a) not in E: q = (b, a, a + n, b + n); F.append(q); UV += [fu(V[i]) if clean else eu(V[i], i) for i in q]
     return mesh_obj(name, V, F, UV, mat)
 
 
@@ -130,14 +131,14 @@ def centre(ob, home=None):
 def build_cap():
     mat = cover_material(); Ro = .468; NR = 13; an = (np.arange(NR) + rng.uniform(-.22, .22, NR)) / NR * 2 * math.pi; circ = lambda r, n=72, amp=0.: Polygon([((r + rng.normal(0, amp)) * math.cos(a), (r + rng.normal(0, amp)) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n, endpoint=False)])
     inner = circ(Ro, 64, .006); L_ = [LineString(list(inner.exterior.coords))]; pol = lambda r, a: (r * math.cos(a), r * math.sin(a))
-    for a in an: L_.append(LineString(jag(pol(rng.uniform(.02, .16), a), pol(Ro + .03, a + rng.uniform(-.08, .08)), 8, .03)))      # радиальные насечки, по которым крышка и рвётся
-    core = [pol(rng.uniform(.10, .19), a) for a in np.linspace(0, 2 * math.pi, 9, endpoint=False)]; L_.append(LineString(core + core[:1])); L_.append(LineString(jag(core[0], core[4], 6, .05)))
+    for a in an: L_.append(LineString(jag(pol(rng.uniform(.02, .16) if not DISC else DISC * .82, a), pol(Ro + .03, a + rng.uniform(-.08, .08)), 8, .03)))      # радиальные насечки, по которым крышка и рвётся
+    core = [pol(rng.uniform(.10, .19) if not DISC else DISC * rng.uniform(.97, 1.03), a) for a in np.linspace(0, 2 * math.pi, 9, endpoint=False)]; L_.append(LineString(core + core[:1])); DISC or L_.append(LineString(jag(core[0], core[4], 6, .05)))
     for i, a in enumerate(an):
         b = an[(i + 1) % NR] + (2 * math.pi if i == NR - 1 else 0)
         if rng.random() < .62: r0, r1 = rng.uniform(.26, .37, 2); L_.append(LineString(jag(pol(r0, a - .06), pol(r1, b + .06), 5, .07)))
     P = [p for p in polygonize(unary_union(L_)) if inner.contains(p.representative_point())]; big = sorted((p for p in P if p.area > .0025), key=lambda p: -p.area); n = 0
     for p in big: n += 1; c = p.centroid; ob = centre(slab(f'Cap_Piece_{n:02d}', p, mat)); ob['area'] = p.area
-    slab('Cap_Rim', circ(.512).difference(inner), mat, .034, .2)
+    slab('Cap_Rim', circ(.512).difference(inner), mat, .034, .2, bool(DISC))
     for i in range(8):
         k = rng.integers(5, 8); c = pol(rng.uniform(.05, .4), rng.uniform(0, 6.28)); s = rng.uniform(.018, .05); p = Polygon([(c[0] + s * math.cos(t) * rng.uniform(.6, 1.2), c[1] + s * .7 * math.sin(t) * rng.uniform(.6, 1.2)) for t in np.sort(rng.uniform(0, 6.283, k))]).buffer(0); p = p if p.geom_type == 'Polygon' and p.area > 2e-4 else Point(c).buffer(.025, 2); centre(slab(f'Chip_{i + 1}', p, mat, .03))
     print('осколков', n, 'размеры, см', [round(100 * math.sqrt(p.area)) for p in big])
@@ -146,9 +147,9 @@ def build_cap():
 # ================================ ПУСТАЯ ТРУБА ======================================
 def build_open():
     """Дно и светлую стенку у среза убираем: дальше идёт тёмный ствол."""
-    me = bpy.data.objects['Tube_1'].data.copy(); me.name = 'Tube_Open'; bm = bmesh.new(); bm.from_mesh(me); kill = [f for f in bm.faces if all(math.hypot(v.co.y, v.co.z) < .4315 and 7.2 < v.co.x for v in f.verts)]; n = len(kill); bmesh.ops.delete(bm, geom=kill, context='FACES'); bm.to_mesh(me); bm.free(); ASSETS.objects.link(bpy.data.objects.new('Tube_Open', me))
+    me = bpy.data.objects['Tube_1'].data.copy(); me.name = 'Tube_Open'; bm = bmesh.new(); bm.from_mesh(me); kill = [f for f in bm.faces if all(math.hypot(v.co.y, v.co.z) < opt('OPEN_R', .4315) and opt('OPEN_X', 7.2) < v.co.x for v in f.verts)]; n = len(kill); bmesh.ops.delete(bm, geom=kill, context='FACES'); bm.to_mesh(me); bm.free(); ASSETS.objects.link(bpy.data.objects.new('Tube_Open', me))
     k = fbm((512, 1024), 8, 7, 41)[..., None]; c = np.array((.085, .080, .076)) * (.45 + 1.1 * k); c[:, 880:] *= np.linspace(1, 1.9, 144)[None, :, None]; M = pbr('M_bore', save_img('bore_BaseColor.png', c), save_img('bore_ORM.png', np.dstack((np.ones((512, 1024)), .80 - .25 * k[..., 0], np.zeros((512, 1024)))), False))
-    xs = np.linspace(.35, 7.707, 8); NS = 28; V = [(x, .430 * math.cos(2 * math.pi * (j + .5) / NS), .430 * math.sin(2 * math.pi * (j + .5) / NS)) for x in xs for j in range(NS)]; F, UV = [], []
+    xs = np.linspace(.35, opt('BORE_X', 7.707), 8); NS = 28; rb = opt('BORE_R', .430); V = [(x, rb * math.cos(2 * math.pi * (j + .5) / NS), rb * math.sin(2 * math.pi * (j + .5) / NS)) for x in xs for j in range(NS)]; F, UV = [], []
     for i in range(7):
         for j in range(NS): a, b = i * NS + j, i * NS + (j + 1) % NS; F.append((a, a + NS, b + NS, b)); UV += [(i / 7, j / NS), ((i + 1) / 7, j / NS), ((i + 1) / 7, (j + 1) / NS), (i / 7, (j + 1) / NS)]
     V.append((.35, 0, 0)); F += [(j, (j + 1) % NS, len(V) - 1) for j in range(NS)]; UV += [(.02, .5)] * 3 * NS; ob = mesh_obj('Tube_Bore', V, F, UV, M, [True] * len(F)); print('снято граней дна', n)

@@ -9,7 +9,7 @@ O = {o.name: o for o in b.objects}; add = lambda n: (sc.collection.objects.link(
 def light(loc, e, size, col=(1, 1, 1), tgt=(0, 0, 0)):
     d = bpy.data.lights.new('A', 'AREA'); d.energy = e; d.size = size; d.color = col; o = bpy.data.objects.new('A', d); o.location = loc; o.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o)
 if what in ('missile', 'tail'):
-    m = add('Missile_5V55R'); m.location = (0, 0, 1.35)
+    m = add(MISSILE); m.location = (0, 0, 1.35)
     for q in range(4): a = math.radians(45 + 90 * q); f = add(f'Missile_Fin_{q + 1}'); f.location = (X_HINGE - MISSILE_LEN / 2, R_HINGE * math.cos(a), 1.35 + R_HINGE * math.sin(a)); f.rotation_euler = (math.radians(float(os.environ.get('FOLD', 0))), 0, 0)
     cam, tgt, lens = ((-6.6, -3.4, 2.1), (-.9, .1, 1.28), 38) if what == 'missile' else ((4.6, -2.6, 2.3), (2.9, 0, 1.3), 45)
     light((-3, -5, 6), 900, 4, tgt=(0, 0, 1)); light((3, -4, 4), 400, 3, (1, .95, .88), (1, 0, 1)); light((0, 6, 5), 500, 5, (.85, .92, 1), (0, 0, 1))

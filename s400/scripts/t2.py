@@ -45,7 +45,8 @@ def jack(n, d):
     return M.Translation(c) @ M.Rotation(-s * (a0 - a), 4, 'X'), M.Rotation(-s * R90 * d, 4, 'X'), v
 
 
-def pose(o, k=0., j=0., steer=0., yaw=0.):
+DROP = .057                                                                     # на сколько контейнеры в конце съезжают по стреле, чтобы встать на землю
+def pose(o, k=0., j=0., steer=0., yaw=0., drop=0.):
     """k подъём контейнеров, j опоры, steer поворот колёс, yaw складывание автопоезда."""
     T = M.Translation(trailer.KP) @ M.Rotation(yaw, 4, 'Z') @ M.Translation(-trailer.KP); F, B, C, R = mats(k)
     for n, x in o.items():
@@ -54,7 +55,7 @@ def pose(o, k=0., j=0., steer=0., yaw=0.):
         elif r == 'Lift_Cyl': x.matrix_world = T @ C
         elif r == 'Lift_Rod': x.matrix_world = T @ R
         elif r in ('Boom', 'Boom_Rig'): x.matrix_world = T @ B
-        elif r.startswith('Tube'): x.matrix_world = T @ B @ M.Translation(PARTS[r].pivot)
+        elif r.startswith('Tube'): x.matrix_world = T @ B @ M.Translation(PARTS[r].pivot - V((drop, 0, 0)))
         elif r.startswith('Jack_'): x.matrix_world = T @ jack(r[5:], j)[0]
         elif r.startswith('Pad_'): A, P, v = jack(r[4:], j); w = A @ M.Translation(v); x.matrix_world = T @ M.Translation(w.translation) @ P
         elif r in ('Trailer', 'Trailer_Cabin'): x.matrix_world = T @ M.Translation(PARTS[r].pivot)
@@ -64,5 +65,5 @@ def pose(o, k=0., j=0., steer=0., yaw=0.):
 
 
 K, J, YAW, STEER = 0., 0., 0., 0.
-def place(o): assemble(o); pose(o, K, J, STEER, YAW)
+def place(o): assemble(o); pose(o, K, J, STEER, YAW, DROP if K == 1 else 0.)
 SHOTS = {'fr': ((7.5, -9.5, 3.0), (-4.6, 0, 1.6), 42), 'side': ((-5.0, 26, 2.0), (-5.0, 0, 1.75), 50), 'rr': ((-19.5, -7.5, 3.2), (-9.8, 0, 1.9), 48), 'top': ((3.5, -11.5, 13.0), (-5.0, 0, .9), 42), 'cab': ((.5, 5.5, 4.6), (-3.4, 0, 2.5), 48), 'mid': ((-6.0, -8.5, 3.0), (-7.0, 0, 1.4), 40)}
