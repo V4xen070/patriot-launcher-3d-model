@@ -42,6 +42,7 @@ if VAR in('tor','tor2'):      # on the road (antenna folded) and working
      'buk_06_top':('Work',(9.6,-11.8,16.0),(.15,-.20,2.35),36,(-.62,.30,-.72),'studio'),
      'buk_07_stern':('Travel',(6.6,9.3,3.0),(.05,2.5,1.75),42,(-.52,-.62,-.60),'studio'),
      'buk_08_side':('Travel',(25.5,-.15,2.7),(0,-.15,2.0),24.5,(-.80,.30,-.62),'studio')}
+    if VAR=='tor2': VW['buk_06_top']=('Work',(9.6,-11.8,16.0),(.15,-.10,2.25),41,(-.62,.30,-.72),'studio')      # longer vehicle
 for n in names:
     v=VW[n]; sc=bpy.data.scenes[v[0]]; bpy.context.window.scene=sc
     if len(names)==1: [bpy.data.scenes.remove(x) for x in list(bpy.data.scenes) if x is not sc]

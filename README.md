@@ -769,8 +769,8 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | Файл | Что это | Размер |
 |---|---|---|
 | `lite/Tor_M2_lite.glb` | вся машина, подвижные узлы отдельными частями. **Начинайте с него** | 13,5 МБ |
-| `lite/Tor_M2_lite.blend` | Blender 5.3, текстуры внутри файла. Сцена `Travel` походная, `Work` с поднятой антенной | 11,7 МБ |
-| `lite/Tor_M2_lite_iPad.usdz` | просмотр на iPad / iPhone | 13,9 МБ |
+| `lite/Tor_M2_lite.blend` | Blender 5.3, текстуры внутри файла. Сцена `Travel` походная, `Work` с поднятой антенной | 11,6 МБ |
+| `lite/Tor_M2_lite_iPad.usdz` | просмотр на iPad / iPhone | 13,8 МБ |
 | `lite/textures/TorM2_*` | карты Color, Normal, Roughness, Metalness, 2048 | 9,5 МБ |
 | `lite/textures_1K/TorM2_*` | те же карты вдвое меньше, имена и UV одинаковые | 3,1 МБ |
 | `renders/tor_m2_01_hero.jpg` … `tor_m2_08_side.jpg` | восемь рендеров | |
