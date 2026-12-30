@@ -4,7 +4,7 @@ from hull import *
 import shot, ras, numpy as np
 shot.GREY.update(vio=(.22, .10, .40), blue=(.10, .32, .42), cloth2=(.09, .12, .07), lensg=(.25, .75, .10), lensc=(.05, .55, .60), cream=(.80, .72, .42), tan=(.60, .42, .26), wood=(.55, .36, .16), lamp_y=(.75, .22, .10), canvas=(.24, .23, .15))
 mod, out, lite = sys.argv[1], sys.argv[2], sys.argv[3] == '1'; t = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); lib.LITE = lite
-m = importlib.import_module(mod); m.build(); o = finish(hi=not lite); hasattr(m, 'place') and m.place(o); bpy.context.view_layer.update(); T = {n: tris(x) for n, x in o.items() if not n.endswith('_hi')}; print(T, 'всего', sum(T.values()), 'сборка %.0f с' % (time.time() - t))
+m = importlib.import_module(mod); m.build(); o = finish(hi=not lite); hasattr(m, 'place') and m.place(o); os.environ.get('POSE') and m.pose(o, **json.loads(os.environ['POSE'])); bpy.context.view_layer.update(); T = {n: tris(x) for n, x in o.items() if not n.endswith('_hi')}; print(T, 'всего', sum(T.values()), 'сборка %.0f с' % (time.time() - t))
 only = os.environ.get('ONLY', '').split(',') if os.environ.get('ONLY') else None
 VV, FF, NN, CC, OO = [], [], [], [], []; k = 0; dg = bpy.context.evaluated_depsgraph_get()
 for n, x in o.items():
