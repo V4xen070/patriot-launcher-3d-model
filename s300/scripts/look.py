@@ -1,0 +1,23 @@
+"""Свет и земля для кадров готовых моделей: белая студия и солнечный день в степи."""
+import bpy, math
+from mathutils import Vector as V
+
+
+def studio(sc):
+    """Белая студия с мягкими светильниками: видно форму и материал, как на витринных рендерах."""
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes['Background']; tc = nt.nodes.new('ShaderNodeTexCoord'); se = nt.nodes.new('ShaderNodeSeparateXYZ'); mr = nt.nodes.new('ShaderNodeMapRange'); lp = nt.nodes.new('ShaderNodeLightPath'); mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'FLOAT'
+    nt.links.new(tc.outputs['Generated'], se.inputs[0]); nt.links.new(se.outputs[2], mr.inputs[0]); mr.inputs[1].default_value = -.1; mr.inputs[2].default_value = .9; mr.inputs[3].default_value = .16; mr.inputs[4].default_value = .62; nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); nt.links.new(mr.outputs[0], mx.inputs[2]); mx.inputs[3].default_value = 1.9; nt.links.new(mx.outputs[0], bg.inputs[1]); bg.inputs[0].default_value = (1, 1, 1, 1)
+    for loc, size, en, col in (((15, -11, 15), 9, 5200, (1, .97, .92)), ((10, 15, 9), 9, 1900, (.92, .96, 1)), ((-17, -5, 13), 10, 3600, (1, 1, 1)), ((-1, 0, 19), 12, 2300, (1, 1, 1))):
+        a = bpy.data.lights.new('a', 'AREA'); a.size = size; a.energy = en; a.color = col; ob = bpy.data.objects.new('a', a); sc.collection.objects.link(ob); ob.location = loc; ob.rotation_euler = (V((0, 0, 1.5)) - V(loc)).to_track_quat('-Z', 'Y').to_euler()
+    me = bpy.data.meshes.new('g'); me.from_pydata([(-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0)], [], [(0, 1, 2, 3)]); g = bpy.data.objects.new('g', me); sc.collection.objects.link(g); g.is_shadow_catcher = True; sc.view_settings.look = 'AgX - High Contrast'; sc.view_settings.exposure = -.15
+
+
+def day(sc, co, sun=-42.):
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; sk = nt.nodes.new('ShaderNodeTexSky'); sk.sky_type = 'MULTIPLE_SCATTERING' if 'MULTIPLE_SCATTERING' in [i.identifier for i in sk.bl_rna.properties['sky_type'].enum_items] else 'HOSEK_WILKIE'
+    sk.sun_elevation = math.radians(38); sk.sun_rotation = math.radians(48); sk.sun_disc = False; hs = nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = .62; nt.links.new(sk.outputs[0], hs.inputs['Color']); nt.links.new(hs.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = .085
+    az = math.atan2(co.matrix_world.translation.y, co.matrix_world.translation.x) + math.radians(sun)          # солнце сбоку от камеры
+    s = bpy.data.lights.new('s', 'SUN'); s.energy = 4.2; s.angle = .012; s.color = (1, .94, .85); so = bpy.data.objects.new('s', s); so.rotation_euler = (math.radians(50), 0, az + math.pi / 2); sc.collection.objects.link(so)
+    me = bpy.data.meshes.new('g'); n = 90; me.from_pydata([(x * 1.5 - 67, y * 1.5 - 67, 0) for y in range(n) for x in range(n)], [], [(y * n + x, y * n + x + 1, y * n + n + x + 1, y * n + n + x) for y in range(n - 1) for x in range(n - 1)]); go = bpy.data.objects.new('ground', me); sc.collection.objects.link(go)
+    mf = bpy.data.meshes.new('far'); mf.from_pydata([(-4e3, -4e3, -.04), (4e3, -4e3, -.04), (4e3, 4e3, -.04), (-4e3, 4e3, -.04)], [], [(0, 1, 2, 3)]); sc.collection.objects.link(bpy.data.objects.new('far', mf))
+    m = bpy.data.materials.new('gm'); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .95; tc = t.nodes.new('ShaderNodeNewGeometry'); n1 = t.nodes.new('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = .35; n1.inputs['Detail'].default_value = 12; n1.inputs['Roughness'].default_value = .72; r = t.nodes.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = .32; r.color_ramp.elements[1].position = .70; r.color_ramp.elements[0].color = (.155, .125, .085, 1); r.color_ramp.elements[1].color = (.36, .305, .225, 1)
+    t.links.new(tc.outputs[0], n1.inputs[0]); t.links.new(n1.outputs[0], r.inputs[0]); t.links.new(r.outputs[0], b.inputs['Base Color']); n2 = t.nodes.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 9; n2.inputs['Detail'].default_value = 10; bu = t.nodes.new('ShaderNodeBump'); bu.inputs['Distance'].default_value = .05; bu.inputs['Strength'].default_value = .8; t.links.new(tc.outputs[0], n2.inputs[0]); t.links.new(n2.outputs[0], bu.inputs['Height']); t.links.new(bu.outputs[0], b.inputs['Normal']); me.materials.append(m); mf.materials.append(m)

@@ -1,7 +1,7 @@
 """Движение деталей при пуске С-300: ракета, осколки крышки, комья земли. Одни и те же траектории идут в ролик и в GLB."""
 from k300 import *
 from launch_anim import q_mul, q_rot, q_mat, mat_q, at, HZ
-BOXES = [(-5.4, 6.4, -1.55, 1.55, .5, 1.7), (3.9, 6.4, -1.7, 1.8, .9, 3.15), (1.8, 3.9, -1.6, 1.6, .6, 4.3), (-7.45, -5.35, -1.6, 1.6, 0., Z_TOP)]
+BOXES = BOXES if 'BOXES' in globals() else [(-5.4, 6.4, -1.55, 1.55, .5, 1.7), (3.9, 6.4, -1.7, 1.8, .9, 3.15), (1.8, 3.9, -1.6, 1.6, .6, 4.3), (-7.45, -5.35, -1.6, 1.6, 0., Z_TOP)]
 RT = np.array(((0., 0, -1), (0, 1, 0), (1, 0, 0)))      # оси трубы (X к крышке) -> мир
 
 
@@ -50,7 +50,7 @@ def build(can=1, dur=6.2, geo=None, seed=4):
             R = q_mat(Q[i:i + 1])[0]; lev = R @ H[i, np.argmin((R @ H[i].T)[2])]; w[i] += np.cross(lev, (0, 0, 1.)) / (rad[i] ** 2 + 1e-4) * G * dt * .8
             if np.linalg.norm(V[i]) < .12 and np.linalg.norm(w[i]) < .5: rest[i] = True
     for i, a in enumerate(I): a.update(P=PP[i], Q=QQ[i], curl_t=np.zeros(nt, np.float32), n=i)
-    R = missile_rot(T); I.insert(0, dict(mesh='Missile_5V55R', scale=1., P=center(can, T).astype(np.float32), Q=np.array([mat_q(m) for m in R], np.float32), curl_t=np.zeros(nt, np.float32), born=0., tr=0., kind='missile', r=4.)); fins(I, can, T, R); return I
+    R = missile_rot(T); I.insert(0, dict(mesh=MISSILE, scale=1., P=center(can, T).astype(np.float32), Q=np.array([mat_q(m) for m in R], np.float32), curl_t=np.zeros(nt, np.float32), born=0., tr=0., kind='missile', r=4.)); fins(I, can, T, R); return I
 
 
 if __name__ == '__main__':

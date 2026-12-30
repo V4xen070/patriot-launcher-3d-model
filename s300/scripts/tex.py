@@ -11,6 +11,7 @@ A, RES, OUT = sys.argv[1], int(sys.argv[2]), sys.argv[3]; CAMO = 'camo' in sys.a
 log = lambda *a: print(A, *a, round(time.time() - T0), flush=True)
 GROUPS = {'cab': ['Cab', 'Hood', 'Grille', 'Bumper', 'Antenna'], 'f3s': ['F3S', 'F3S_Gear'], 'chassis': ['Frame', 'Deck', 'Deck_Gear', 'Jack_FL', 'Jack_FR', 'Jack_RL', 'Jack_RR'], 'boom': ['Boom', 'Boom_Rig', 'Lift_Cyl', 'Lift_Rod'], 'tube': ['Tube_1', 'Tube_1_Cap'], 'wheel': ['Wheel_00', 'Hub_00']}
 N63, N85 = A.endswith('63'), A.endswith('85'); LT = N63 or N85; K = A[:-2] if LT else A                                             # LT: лёгкая сборка; K: имя атласа без хвоста
+CUTS = ART = None; WRAP = SOLID = False                                                                                                 # подменяются для машин С-400: порядок очистки, рисунок на контейнере, несколько колёс в ряд
 GREY = A == 'tube85' or VAR == 'grey'                                                                                            # контейнер целиком серо-голубой, крышка красная, трафареты (5П85-1 и 5В55 в парке «Патриот»)
 for q in ('cab', 'f3s', 'chassis', 'boom', 'tube'): GROUPS[q + '85'] = GROUPS[q]
 GROUPS.update({'cab63': ['Cab', 'Hood', 'Grille', 'Bumper', 'Antenna', 'Power', 'Lid_1', 'Lid_2', 'Mast_1', 'Mast_2', 'Mast_3', 'Mast_4', 'Mast_Whip'], 'chassis63': ['Frame', 'Chassis_Gear', 'Jack_FL', 'Jack_FR', 'Jack_RL', 'Jack_RR'],
@@ -104,7 +105,7 @@ def weigh(ob):
     v = np.empty(len(ob.data.vertices) * 3, 'f4'); ob.data.vertices.foreach_get('co', v); p = v.reshape(-1, 3)[f]; n = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); z = np.empty(len(f), 'i4'); ob.data.attributes['zone'].data.foreach_get('value', z); I = islands(f, uv)
     for q in [np.nonzero(I == i)[0] for i in range(I.max() + 1)]:
         m = n[q].sum(0); m /= max(1e-12, np.linalg.norm(m)); c = p[q].reshape(-1, 3).mean(0); k = 1.
-        if A == 'wheel63': k = .45 if m[1] < -.5 else 1.
+        if K == 'wheel': k = .45 if m[1] < -.5 else 1.
         elif K == 'tube':                                                   # торцы рёбер: кольца шириной 3 см не должны занимать место самих труб; нутро трубы закрыто крышкой
             t = uv[q]; a, b = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]; ring = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum() / 2 < .4 * np.prod(np.ptp(t.reshape(-1, 2), axis=0)) and abs(m[0]) > .9 and np.ptp(p[q].reshape(-1, 3)[:, 1]) > .5
             k = .30 if ring else .45 if ((n[q] * (p[q].mean(1) - (0, 0, 3)))[:, 1:].sum() < 0 and len(q) > 8 and np.ptp(p[q].reshape(-1, 3)[:, 0]) > .3) else 1.
@@ -135,7 +136,7 @@ class N:
             if isinstance(x, bpy.types.NodeSocket): s.t.links.new(x, n.inputs[k])
             else: n.inputs[k].default_value = x
         return n.outputs[out]
-    def m(s, op, a, b=0., c=0., clamp=False): return s.node('Math', {0: a, 1: b, 2: c} if op in ('MULTIPLY_ADD', 'SMOOTH_MIN') else {0: a, 1: b}, operation=op, use_clamp=clamp)
+    def m(s, op, a, b=0., c=0., clamp=False): return s.node('Math', {0: a, 1: b, 2: c} if op in ('MULTIPLY_ADD', 'SMOOTH_MIN', 'WRAP') else {0: a, 1: b}, operation=op, use_clamp=clamp)
     def mul(s, *a):
         r = a[0]
         for x in a[1:]: r = s.m('MULTIPLY', r, x)
@@ -153,13 +154,13 @@ class N:
 
 def shader():
     mt = bpy.data.materials.new('bake'); mt.use_nodes = True; nt = mt.node_tree; nt.nodes.clear(); n = N(nt)
-    zc = n.node('Attribute', attribute_name='zc'); zp = n.node('Attribute', attribute_name='zp'); sp = n.node('SeparateColor', {0: zp}); zr, zm, pm = sp, sp.node.outputs[1], sp.node.outputs[2]; rd = n.m('SUBTRACT', 1., zp.node.outputs[3]) if A == 'array63' else None
+    zc = n.node('Attribute', attribute_name='zc'); zp = n.node('Attribute', attribute_name='zp'); sp = n.node('SeparateColor', {0: zp}); zr, zm, pm = sp, sp.node.outputs[1], sp.node.outputs[2]; rd = n.m('SUBTRACT', 1., zp.node.outputs[3]) if K == 'array' else None
     P = n.node('NewGeometry'); nor = P.node.outputs['Normal']; pz = n.node('SeparateXYZ', {0: P}); px, py, z = pz, pz.node.outputs[1], pz.node.outputs[2]; nz = n.node('SeparateXYZ', {0: nor}, out=2)
     n1, n2, n3 = n.noise(P, .85, 6), n.noise(P, 5.5, 6, .6), n.noise(P, 38., 5, .65); st = n.noise(n.node('VectorMath', {0: P, 1: (11., 11., .75)}, operation='MULTIPLY'), 1., 5, .6)
     ao = n.node('AmbientOcclusion', {'Distance': .45}, out=1, samples=6); aos = n.node('AmbientOcclusion', {'Distance': .05}, out=1, samples=6)
     bv = n.node('Bevel', {'Radius': .011}, samples=6); ed = n.m('SUBTRACT', 1., n.node('VectorMath', {0: bv, 1: nor}, out=1, operation='DOT_PRODUCT'))
     edge = n.mul(n.ramp(ed, .012, .10), n.ramp(aos, .80, .97)); top = n.ramp(nz, .35, .95); vert = n.m('SUBTRACT', 1., n.m('ABSOLUTE', nz))
-    wheel = A in ('wheel', 'wheel63'); rad = n.m('SQRT', n.add(n.mul(px, px), n.mul(z, z)))
+    wheel = K == 'wheel'; qx = n.m('WRAP', px, 1.5, -1.5) if WRAP else px; rad = n.m('SQRT', n.add(n.mul(qx, qx), n.mul(z, z)))
     # краска: выцветание, разный тон, для камуфляжа три цвета крупными пятнами
     base = zc
     if CAMO:
@@ -177,9 +178,10 @@ def shader():
     ch = n.add(n.mul(n3, .62), n.mul(n2, .55)); scuff = n.mul(pm, edge, n.ramp(ch, .50, .64), .55); chip = n.mul(pm, n.ramp(n.mul(edge, ch), .47, .53)); spot = n.mul(pm, n.ramp(n3, .735, .765), n.ramp(n2, .54, .66), .8); chip = n.m('MAXIMUM', chip, spot); chip = n.mul(chip, .75) if GREY else chip
     col = n.mix(scuff, col, n.mix(.25, lt(1.7), (.36, .35, .30))); col = n.mix(chip, col, n.mix(n2, (.30, .29, .27), (.46, .46, .45)) if GREY else n.mix(n2, (.115, .062, .032), (.12, .115, .108)))
     if GREY:                                                                                                                            # чёрные трафареты, местами стёртые
-        import stencil; from launcher import U0, U1; q = stencil.mask()[::-1]; im = bpy.data.images.new('stencil', stencil.W, stencil.H, float_buffer=False); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(np.repeat(q[:, :, None], 4, axis=2).ravel())
+        import stencil; from launcher import U0, U1; q = (ART or stencil).mask()[::-1]; U0, U1 = (ART.U0, ART.U1) if ART else (U0, U1); im = bpy.data.images.new('stencil', q.shape[1], q.shape[0], alpha=True, float_buffer=False); im.alpha_mode = 'CHANNEL_PACKED'; im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set((q if ART else np.repeat(q[:, :, None], 4, axis=2)).astype('f4').ravel())
         uv = n.node('CombineXYZ', {0: n.m('DIVIDE', n.m('SUBTRACT', px, U0), U1 - U0), 1: n.m('SUBTRACT', 1., n.m('FRACT', n.m('MULTIPLY_ADD', n.m('ARCTAN2', n.m('SUBTRACT', z, 3.), py), 1 / math.tau, 1.25)))}); ink = n.node('TexImage', {'Vector': uv}); ink.node.image = im
-        ink = n.mul(ink, pm, n.ramp(n3, .30, .42, .55, .92)); col = n.mix(ink, col, (.012, .012, .013))
+        icol = ink; ink = n.mul(ink.node.outputs[1] if ART else ink, pm, n.ramp(n3, .30, .42, .55, .92)); pat = n.mul(pm, n.ramp(n.noise(P, 1.1, 3, .45), .60, .64), n.ramp(n2, .30, .55, .35, 1.), .34) if ART else None
+        col = n.mix(pat, col, (.58, .575, .49)) if ART else col; col = n.mix(ink, col, icol if ART else (.012, .012, .013))                       # у С-400 ещё светлые пятна подкраски, как на съёмке пуска
     cav = n.mul(n.m('SUBTRACT', 1., n.ramp(aos, .35, .95)), n.mul(n.ramp(n2, .25, .55, .45, .85), .40 if GREY else .42 if G else .85)); col = n.mix(cav, col, (.045, .036, .024))
     # дорожная пыль: снизу, на горизонтальных поверхностях и в углах
     if wheel: dust = n.m('MAXIMUM', n.mul(n.ramp(rad, .42, .74), n.ramp(n2, .34, .74), .46), n.mul(n.m('SUBTRACT', 1., n.ramp(aos, .3, .9)), .55))
@@ -251,19 +253,19 @@ def bake(names, lo, hi, oc, mw=np.zeros(0)):
     if os.path.exists(npz): d = np.load(npz); L = to_mesh('low', d['v'], d['f'], d['n'], d['z'], d['o'], d['uv']); log('развёртка из файла')
     else:
         occ = [(a[0], a[1]) for a in oc]; k = np.zeros(len(lo[1]), bool)
-        for part in ([[0, 1], [2], [3]] if K == 'boom' else [[i] for i in range(len(names))] if K == 'tube' else [[i for i, q in enumerate(names) if q not in SPLIT.get(A, ())]] + [[names.index(q)] for q in SPLIT.get(A, ())]):       # подвижные детали чистятся порознь: шток, труба под крышкой видны в другой позе
-            m = np.isin(lo[4], list(part)); k[m] = cull(lo[0], lo[1][m], occ if K in ('cab', 'f3s', 'chassis') or N63 else [])
+        for part in (CUTS(names) if CUTS else [[0, 1], [2], [3]] if K == 'boom' else [[i] for i in range(len(names))] if K == 'tube' else [[i for i, q in enumerate(names) if q not in SPLIT.get(A, ())]] + [[names.index(q)] for q in SPLIT.get(A, ())]):       # подвижные детали чистятся порознь: шток, труба под крышкой видны в другой позе
+            m = np.isin(lo[4], list(part)); k[m] = cull(lo[0], lo[1][m], occ if K in ('cab', 'f3s', 'chassis') or N63 or SOLID else [])
         log('граней', len(k), '->', int(k.sum()))
-        if A == 'tube85': far = lo[0][lo[1]].mean(1)[:, 0] > 2.188; lo[1][far] += len(lo[0]); lo[0] = np.concatenate([lo[0], lo[0]])                    # разрез развёртки по кольцевому ребру: две половины ложатся в атлас вдвое крупнее
+        if K == 'tube' and LT: far = lo[0][lo[1]].mean(1)[:, 0] > (ART.CUT if ART else 2.188); lo[1][far] += len(lo[0]); lo[0] = np.concatenate([lo[0], lo[0]])                    # разрез развёртки по кольцевому ребру: две половины ложатся в атлас вдвое крупнее
         L = to_mesh('low', lo[0], lo[1][k], lo[2][k], lo[3][k], lo[4][k]); uv = unwrap(L, RES); log('развёртка'); np.savez_compressed(npz, v=lo[0], f=lo[1][k], n=lo[2][k], z=lo[3][k], o=lo[4][k], uv=uv, keep=k, names=np.array(names), mw=mw)
     a = uv_area(L); log('заполнение атласа %.0f%%' % (a * 100))
     H = to_mesh('high', *hi); paintattrs(H); mt, use = shader(); H.data.materials.append(mt)
     for i, x in enumerate(oc): q = to_mesh(f'occ{i}', *x); q.data.materials.append(bpy.data.materials.new('occ'))
-    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = False; b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = .012 if A == 'wheel63' else .014 if A == 'tube85' else .026 if LT else .018; b.max_ray_distance = .06 if LT else .05; b.margin = 6; b.margin_type = 'EXTEND'; b.use_clear = not N85                           # у 85-х фон карты остаётся цветом краски, а не чёрным
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = False; b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = (.012 if K == 'wheel' else .014 if K == 'tube' else .026) if LT else .018; b.max_ray_distance = .06 if LT else .05; b.margin = 6; b.margin_type = 'EXTEND'; b.use_clear = not (N85 or CUTS)                           # у 85-х фон карты остаётся цветом краски, а не чёрным
     lm = bpy.data.materials.new('low'); lm.use_nodes = True; L.data.materials.append(lm); tn = lm.node_tree.nodes.new('ShaderNodeTexImage'); lm.node_tree.nodes.active = tn
     H.select_set(True); L.select_set(True); bpy.context.view_layer.objects.active = L
-    for k, spp in ((('color', 6),) if VAR in ('camo', 'parade') else (('color', 6), ('orm', 6), ('normal', 6))):
-        im = bpy.data.images.new(k, RES, RES, float_buffer=k == 'normal'); im.colorspace_settings.name = 'sRGB' if k == 'color' else 'Non-Color'; im.generated_color = (.5, .5, 1, 1) if k == 'normal' else (1, .55, 0, 1) if N85 and k == 'orm' else (.62, .65, .67, 1) if GREY else (.06, .07, .04, 1); tn.image = im; use(k); sc.cycles.samples = spp
+    for k, spp in ((('color', 6),) if VAR in ('camo', 'parade', 'green') else (('color', 6), ('orm', 6), ('normal', 6))):
+        im = bpy.data.images.new(k, RES, RES, float_buffer=k == 'normal'); im.colorspace_settings.name = 'sRGB' if k == 'color' else 'Non-Color'; im.generated_color = (.5, .5, 1, 1) if k == 'normal' else (1, .55, 0, 1) if (N85 or CUTS) and k == 'orm' else (.62, .65, .67, 1) if GREY else (.06, .07, .04, 1); tn.image = im; use(k); sc.cycles.samples = spp
         bpy.ops.object.bake(type='NORMAL' if k == 'normal' else 'EMIT'); im.filepath_raw = f"{OUT}/{A}_{k}{'_' + VAR if VAR else ''}.png"; im.file_format = 'PNG'; im.save(); log(k)
 
 
@@ -275,4 +277,4 @@ def uv_area(ob):
     uv = np.empty(len(ob.data.loops) * 2, 'f4'); ob.data.uv_layers[0].data.foreach_get('uv', uv); t = uv.reshape(-1, 3, 2); a, b = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]; return float(np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum() / 2)
 
 
-main()
+if __name__ == '__main__': main()
