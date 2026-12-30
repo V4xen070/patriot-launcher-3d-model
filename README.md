@@ -759,7 +759,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ### Анимации С-300ПС и 5Н63С / Animations
 
-Начинайте с роликов: [`presentation_5N63S.mp4`](s300/anim/video/presentation_5N63S.mp4) (станция), [`launch_1_side.mp4`](s300/anim/video/launch_1_side.mp4) (пуск) и [`deploy_game.mp4`](s300/anim/video/deploy_game.mp4) (подъём контейнеров). Остальные лежат рядом. Общий ролик пусковой и ролик залпа ещё считаются.
+Начинайте с роликов: [`presentation_S300PS.mp4`](s300/anim/video/presentation_S300PS.mp4) (пуск, залп и движение пусковой, 1 мин 48 с) и [`presentation_5N63S.mp4`](s300/anim/video/presentation_5N63S.mp4) (станция, 40 с). Отдельные клипы лежат рядом.
 
 | Папка | Что внутри |
 |---|---|
