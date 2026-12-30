@@ -1,5 +1,5 @@
 """bparts.py : shared pieces of the light Buk pipeline: names of the parts, poses, loading"""
-import sys,math,os; sys.path[:0]=['/home/user/patriot/src/blite','/home/user/patriot/src/lite','/home/user/patriot/src','/home/user/patriot/src/buk']
+import sys,math,os; sys.path[:0]=['TOOLS','WORK/src/lite','WORK/src','WORK/src/buk']
 from var import W,PFX,NAME,OUTD,VAR; CX=1.637; ZG=-.0418
 SETS=dict(hull=('Hull','Post','Wheel','Idler','Sprocket','Track_L','Track_R','Launcher','Missile','Lift_0','Lift_1','Lift_2'),turret=('Turret','Mast'))      # texture set -> meshes
 #        turret deg, beams deg, mast up, post folded, missiles

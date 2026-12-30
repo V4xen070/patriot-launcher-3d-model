@@ -1,6 +1,6 @@
 """bbeauty.py name[,name] w h spp [outdir suffix] : presentation renders from the delivered Buk_M1_lite.blend. Views in the axes of the file: nose -Y, left side +X, z up"""
-import sys,os,math; sys.path.insert(0,'/home/user/patriot/src'); import bpy
-import sys as _s; _s.path.insert(0,'/home/user/patriot/src/buk'); from var import W,PFX,NAME,OUTD,VAR,SH as VSH
+import sys,os,math; sys.path.insert(0,'WORK/src'); import bpy
+import sys as _s; _s.path.insert(0,'WORK/src/buk'); from var import W,PFX,NAME,OUTD,VAR,SH as VSH
 bpy.ops.wm.open_mainfile(filepath=os.environ.get('BLEND') or OUTD+NAME+'_lite.blend')
 import quick as q, look; from mathutils import Vector as V
 names=sys.argv[1].split(','); w,h,spp=[int(x) for x in sys.argv[2:5]]; od=sys.argv[5] if len(sys.argv)>5 else OUTD+'renders/'; suf=sys.argv[6] if len(sys.argv)>6 else ''; os.makedirs(od,exist_ok=True)

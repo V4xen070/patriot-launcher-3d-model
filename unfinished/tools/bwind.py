@@ -27,3 +27,5 @@ if __name__=='__main__':
         if not me.name.startswith(('L_','P_')): continue
         b=wrong(me); ar=sum(me.polygons[f].area for f in b)
         if b: print(me.name,len(b),'of',len(me.polygons),'area cm2 %.1f'%(ar*1e4)); [print('    ',f,np.round(me.polygons[f].center[:],3).tolist(),[round(x,2) for x in me.polygons[f].normal],'%.1f cm2'%(me.polygons[f].area*1e4)) for f in sorted(b,key=lambda f:-me.polygons[f].area)[:int(os.environ.get('TOP','12'))]]
+        if b and 'fix' in sys.argv: [me.polygons[f].flip() for f in b]; me.update(); print('turned',len(b),'left',len(wrong(me)))
+    if 'fix' in sys.argv: bpy.ops.wm.save_as_mainfile(filepath=fn)

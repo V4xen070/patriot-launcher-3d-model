@@ -28,7 +28,7 @@ def _read():
     if _c: return _c
     import json; f=W+'pivots.json'
     if not os.path.exists(f):
-        import subprocess; subprocess.run([sys.executable,'/home/user/patriot/src/blite/bpiv.py'],check=True)
+        import subprocess; subprocess.run([sys.executable,'TOOLS/bpiv.py'],check=True)
     _c.update(json.load(open(f))); return _c
 def json_run(): return {n:(k,Matrix(M)) for n,k,M in _read()['run']}
 PP=lambda:V(_read()['post']); MP=lambda:V(_read()['mast'])

@@ -3,7 +3,7 @@ Paint: plain Soviet protective olive with black rubber skirts and flaps, as on t
 import sys,os,time,math,numpy as np
 from scipy import ndimage as nd
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-SET=sys.argv[1]; _=0; import sys as _s; _s.path.insert(0,'/home/user/patriot/src/buk'); from var import W,PFX,NAME,OUTD,VAR,SH as VSH; OUT=os.environ.get('OUT',W+'tex/'); os.makedirs(OUT,exist_ok=True); t0=time.time(); say=lambda *a:print(SET,*a,round(time.time()-t0,1),flush=True)
+SET=sys.argv[1]; _=0; import sys as _s; _s.path.insert(0,'WORK/src/buk'); from var import W,PFX,NAME,OUTD,VAR,SH as VSH; OUT=os.environ.get('OUT',W+'tex/'); os.makedirs(OUT,exist_ok=True); t0=time.time(); say=lambda *a:print(SET,*a,round(time.time()-t0,1),flush=True)
 Z=np.load(W+f'hit_{SET}.npz'); I=Z['I']; R_=int(Z['R']); BASE=2048; K=R_//BASE; NM=[str(x) for x in Z['names']]; MT=[str(x) for x in Z['mats']]; P=Z['pos'].astype('f4'); N=Z['nrm'].astype('f4'); GN=Z['gn'].astype('f4'); mat=Z['mat']; ao=Z['ao'].astype('f4'); ed=Z['ed'].astype('f4'); oid=Z['oid']; n_=len(I)
 oi=lambda *k:np.isin(oid,[NM.index(x) for x in k if x in NM]); isM=lambda *k:np.isin(mat,[MT.index(x) for x in k])
 # ---- places in the travel pose: shift of every part to vehicle coordinates (source axes, turret axes for the turret set)
