@@ -16,11 +16,12 @@ class Flight300(Vol300):
 
     def fields(v, f, t):
         n, n0, (i0, j0) = v.meta['n'], v.n0, v.off; O = [np.zeros(n, F) for _ in range(3)]; k = min(int(round(t * FPS)), v.sm0['frames'] - 1); q, _, _ = load_frame(v.dir, v.sm0, f'f_{k:04d}')
-        for o, a in zip(O, q): o[i0:i0 + n0[0], j0:j0 + n0[1], :n0[2]] = a[:n0[0] * ST, :n0[1] * ST, :n0[2] * ST].reshape(n0[0], ST, n0[1], ST, n0[2], ST).mean((1, 3, 5)) * v.fx[:, None, None] * v.fy[None, :, None] * v.fz[None, None]
+        late = float(SM((t - 1.5) / 2.6)); keep = 1 + 2.2 * late      # облако у земли в расчёте тает быстрее следа: держим их ровно, иначе след обрывается хвостиком
+        for o, a in zip(O, q): o[i0:i0 + n0[0], j0:j0 + n0[1], :n0[2]] = a[:n0[0] * ST, :n0[1] * ST, :n0[2] * ST].reshape(n0[0], ST, n0[1], ST, n0[2], ST).mean((1, 3, 5)) * v.fx[:, None, None] * v.fy[None, :, None] * v.fz[None, None] * keep
         te = v.te[v.te < t - .012]; N = v.cn.shape[0]
         if len(te):
             P = tail(v.can, te); g = t - te; w = v.cn[tuple(np.floor(P[:, c] / 1.6 + 7 * c).astype(int) % N for c in range(3))]; w = np.stack([gaussian_filter(w[:, c], 9.) for c in range(3)], -1); w /= w.std() + 1e-6
-            P = P + np.array(WIND) * (g * (.55 + .45 * np.clip(P[:, 2] / 60, 0, 1)))[:, None] + w * (.6 * (1 - np.exp(-g / .7)) + .34 * g)[:, None]; R = 1.35 + 2.2 * (1 - np.exp(-g / .5)) + .62 * g; W = 1.0 * (1.35 / R) ** .95 * np.exp(-g * .08) * np.clip((tail(v.can, te)[:, 2] - 33.) / 7., 0, 1)
+            P = P + np.array(WIND) * (g * (.55 + .45 * np.clip(P[:, 2] / 60, 0, 1)))[:, None] + w * (.6 * (1 - np.exp(-g / .7)) + .34 * g)[:, None]; R = 1.35 + 2.2 * (1 - np.exp(-g / .5)) + .62 * g; W = 1.0 * (1.35 / R) ** .95 * np.exp(-g * .08) * (1 - .3 * late) * np.clip((tail(v.can, te)[:, 2] - 33. + 13. * late) / 7., 0, 1)
             r = np.random.default_rng(5); K = len(v.te); e = r.normal(size=(K, 3, 3))[:len(te)]; e /= np.linalg.norm(e, axis=2, keepdims=True); a, z = r.uniform(.55, .95, (K, 3))[:len(te)], r.uniform(.34, .62, (K, 3))[:len(te)]
             splat(O[0], np.concatenate([P] + [P + e[:, i] * (R * a[:, i])[:, None] for i in range(3)]).astype(F), np.concatenate([R] + [R * z[:, i] for i in range(3)]).astype(F), np.concatenate([W] + [W * .95] * 3).astype(F), v.lo, v.dx)
         D = np.zeros([6] + [m // 2 for m in n], F); D[0], D[1] = -WIND[0] * t, -WIND[1] * t; return O, D, np.array((.25, 0.), F)
