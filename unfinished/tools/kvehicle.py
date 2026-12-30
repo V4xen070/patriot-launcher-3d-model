@@ -38,7 +38,7 @@ g=lambda p:[round(-p[1],4),round(p[0]-MIDX,4),round(p[2]-run.ZG,4)]
 W=dict(name='Kupol-M1',glb=f'lite/{NAME}_lite.glb',prefix=PFX+'_',pitch=round(P,6),links=N,teeth=run.NT,track=TR,gauge=round(2*run.YC,4),
   roll=dict(Wheel=run.RW,Idler=round(run.RI+run.OFF,4),Sprocket=round(run.NT*P/2/math.pi,5)),turret=dict(part='Post',travel=180.),
   channels=dict(th=dict(rest=0.,name='наклон антенны, °',what='0 лежит на корме, 111,1 рабочее положение'),fold=dict(rest=1.,name='верхняя панель',what='1 сложена, 0 раскрыта'),lid=dict(rest=0.,name='крышки правого борта',what='0 закрыты, 1 открыты'),r=dict(rest=0.,name='подъём мачты',what='0 лежит, 1 стоит'),up=dict(rest=0.,name='выдвижение мачты',what='0 сдвинута, 1 выдвинута')),
-  tables=TB,lamps=dict(red=[g((6.350,s*1.380,1.470)) for s in(-1,1)],red_r=.029,head=[g((-1.238,-1.352,2.000)),g((-1.238,1.355,2.000))],head_r=.072),title='9С18М1 «Купол-М1»',title_shot='deploy',view=dict(shadow=18,shadowR=24) if K3 else dict(shadow=13,shadowR=17),orm_q=90)
+  tables=TB,lamps=dict(red=[g((6.350,s*1.380,1.470)) for s in(-1,1)],red_r=.029,head=[g((-1.238,-1.352,2.000)),g((-1.238,1.355,2.000))],head_r=.072),title='9С18М1 «Купол-М1»',title_shot='deploy',view=dict(shadow=18,shadowR=24) if K3 else dict(shadow=13,shadowR=17),orm_q=90,**(dict(nrm_q=87) if K3 else {}))
 if K3:      # later vehicle: no flaps, other rear lamps, mast part of raising the vehicle
     W.update(name='Kupol-M3',title='9С18М3 «Купол»'); W['channels'].pop('lid'); W['channels']['up']['what']='0 сдвинута, 1 выдвинута до конца, 0,65 рабочая высота; в начале хода раскрываются прутья наверху'
     W['lamps']['red']=[g((6.777,s*1.380,1.425)) for s in(-1,1)]
