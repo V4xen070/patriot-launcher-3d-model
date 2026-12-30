@@ -36,6 +36,7 @@ def smooth(a,s):
 aoL,aoM,aoS=[1-smooth(ao[:,i],s) for i,s in((0,1.2),(1,.9),(2,.6))]; cvx=smooth(ed[:,0],.45); ccv=smooth(ed[:,1],.45)
 up=np.clip(N[:,2],0,1); dn=np.clip(-N[:,2],0,1); vert=1-np.abs(N[:,2])
 ribs=oi('Array')&isM('paint')&(np.abs(GN[:,2])>.8)&KUP      # fine ribs of the antenna face: every rib is an edge, wear there would read as rust
+slat=(oi('Search')&isM('paint')&(ZZ>4.985)) if VAR=='tor2' else np.zeros(len(oid),bool); ribs=ribs|slat      # upright slats of the small upper antenna of the Tor-M2: same reason
 n1=noi(1.1,0,3); n2=noi(3.2,1,5); n3=noi(9,2,4); nf=noi(38,3,3); hz=ZZ+.042
 run=oi('Wheel','Idler','Sprocket','Link','Roller'); lowz=np.where(run,.80,1-ss(.45,1.55,hz)); C=np.zeros((n_,3),'f4'); R=np.full(n_,.62,'f4'); M=np.zeros(n_,'f4'); H=np.zeros(n_,'f4')
 def mix(C,col,a): return C*(1-a[:,None])+(col if col.ndim==2 else col[None])*a[:,None]
@@ -61,7 +62,7 @@ def coat(base,var,out):
     clean=np.where(oi('Missile'),.55 if M3 else .35,np.where(dome,.60,np.where(ribs,.06,1.))); g=ss(.50,.80,n2+.05*(1-aoL)); c=mix(c,lin(52,50,38),g*(.12+.08*up)*clean)
     d=np.clip(up*(.10+.17*ss(.25,.80,n2)+.08*ss(.35,.7,n3))+lowz*(.26+.55*n2)*(.55+.45*up)+.20*ss(.45,.85,1-aoM)*ss(.35,.7,n3),0,.80)*clean; c=mix(c,lin(143,127,101),d*.72)
     st=noi((17,17,.55),1,2); sr=ss(.60,.80,st)*ss(.42,.62,noi((2.2,2.2,1.6),0,2))*vert; c=mix(c,lin(112,100,78),sr*.26*clean); c=mix(c,base*1.25+.012,ss(.66,.84,noi((34,34,.9),2,2))*vert*.16)
-    cr=np.clip(ccv*1.25,0,1)*.62+np.clip(1-aoS,0,1)*.45; c=mix(c,np.where(ribs[:,None],lin(37,39,27)[None],lin(40,38,29)[None]),np.clip(cr*(.50+.8*n3),0,.78)); c=mix(c,lin(58,52,40),np.clip((1-aoL)*.55*(.6+.8*n3),0,.5)*clean)
+    cr=np.clip(ccv*1.25,0,1)*.62+np.clip(1-aoS,0,1)*.45; c=mix(c,np.where(ribs[:,None],lin(37,39,27)[None],lin(40,38,29)[None]),np.clip(cr*(.50+.8*n3)*np.where(slat,.40,1),0,.78)); c=mix(c,lin(58,52,40),np.clip((1-aoL)*.55*(.6+.8*n3),0,.5)*clean)
     edge=np.clip(cvx*2.3-.16,0,1); rub=edge*(.40+.60*ss(.42,.62,noi(.95,3,3)))*ss(.28,.6,nf); c=mix(c,base*1.55+.030,np.clip(rub*.62,0,.55)*np.where(soft_,.25,np.where(ribs,.45,1)))
     q=noi(26,1,5)*.62+.30*edge+.10*ss(.45,.65,n1)*edge; ch=ss(.640,.672,q)*ss(.12,.35,edge)*np.where(soft_|oi('Missile')|dome,0,np.where(ribs,0,1)); rc=ss(.44,.58,noi(6,3,3)); col=lin(58,52,46)[None]*(1-rc[:,None])+lin(104,70,48)[None]*rc[:,None]; c=mix(c,col*(.7+.6*nf[:,None]),ch*.85)
     sc=np.abs(noi((1.6,1.6,9),0,1)-.5); sc=(1-ss(.0008,.0024,sc))*ss(.60,.72,noi(1.9,2,2))*np.where(soft_|dome,0,1); c=mix(c,base*1.5+.02,sc*.35); out.update(d=d,g=g,ch=ch,rub=rub); return c
