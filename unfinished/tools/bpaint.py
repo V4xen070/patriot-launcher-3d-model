@@ -12,6 +12,8 @@ for _k in('Launcher','Missile','Mast','Lift_0','Lift_1','Lift_2'): SH[_k]=tuple(
 KUP=VAR.startswith('kup'); M3=VAR=='m3'
 if M3: SH.update({'Post':(-1.365,-.020,1.155),'Launcher':(3.277,0,2.539),'Missile':(3.665,0,3.307),'Mast':(3.075,1.030,2.862),'Lift_0':(2.340,0,2.110),'Lift_1':(1.4,0,2.4)})
 if KUP: SH={'Wheel':(0,0,.322),'Idler':(0,0,.645),'Sprocket':(0,0,.645),'Link':(0,0,.10),'Roller':(0,0,.9),'Post':(0,0,0),'Array':(-.491,0,2.764),'Top':(-4.7,0,2.4),'LegU':(-2.1,0,2.8),'LegL':(-.1,0,2.67),'CylB':(-1.4,0,2.8),'CylR':(-1.,0,2.9),'Lid_1':(1.845,1.572,1.694),'Lid_2':(3.28,1.552,1.952),'Lid_3':(1.83,1.369,2.403),'Rod_0':(1.3,1.185,2.66),'Wire_0':(1.3,1.185,2.66)}
+TOR=VAR=='tor'
+if TOR: SH={'Wheel':(0,0,.322),'Idler':(0,0,.688),'Sprocket':(0,0,.668),'Link':(0,0,.10),'Roller':(0,0,.9),'Radar':(-1.85,0,2.94),'Column':(1.82,0,3.27),'Search':(1.77,0,3.688),'Lid_1':(-.531,0,3.476),'Lid_2':(.541,0,3.476)}
 S_=np.zeros((len(NM),3),'f4')
 for i,n in enumerate(NM): S_[i]=SH.get(n,(0,0,0))
 Q=P+S_[oid]
@@ -42,9 +44,11 @@ GREEN=lin(83,87,51); DOME=lin(145,152,161); MISG=lin(47,84,48); NOSE=lin(216,215
 if VAR!='m1': DOME=lin(106,104,68)      # flat cover: olive like the rest, a little yellower and glossier (photos of the vehicles 821 and of 2015)
 if M3: DOME=lin(114,108,61); MISG=lin(84,101,95)      # measured on the photos of 2018 against the hull paint in the same light: yellowish glossy covers, cool grey-green containers
 if KUP: DOME=lin(154,159,155); RUB=lin(62,62,60)      # light grey boxes on the back of the antenna, sun-bleached rubber skirts (photos)
-paint=isM('paint','tread'); dome=isM('array'); mis=isM('orange'); nose=isM('cream')&(not KUP); painted=paint|dome|mis|nose
+if TOR: DOME=lin(103,97,58); RUB=lin(66,66,64)      # yellowish glossy cover of the panel radar, sun-bleached skirts (photos 2005 and 2008)
+paint=isM('paint','tread'); dome=isM('array'); mis=isM('orange'); nose=isM('cream')&(not KUP)&(not TOR); painted=paint|dome|mis|nose
 skirt=oi('Hull')&paint&(np.abs(Y)>1.600)&(hz>.905)&(hz<1.165)&(X>-1.40)&(X<(6.20 if M3 else 5.75)); flap=oi('Hull')&paint&(X<-1.352)&(np.abs(Y)>1.075)&(np.abs(Y)<1.655)&(hz<1.145)&(hz>.70); soft_=skirt|flap
 if KUP: soft_=oi('Hull')&isM('hose')&(np.abs(Y)>1.585)&(hz>.70)&(hz<1.17); painted=painted|soft_; skirt=flap=np.zeros(n_,bool)
+if TOR: soft_=oi('Hull')&isM('rubber')&(np.abs(Y)>1.585)&(hz>.62)&(hz<1.20); painted=painted|soft_; skirt=flap=np.zeros(n_,bool)
 def camo():
     """crisp flowing patches in three tones, taller than wide, as on the machine of 2010: own pattern of the same kind, size and share (about half green, a third light, a fifth dark)"""
     p=Q[rep].copy(); s=(SET=='turret'); p=p@np.array([[.94,.0,.34],[0,1,0],[-.26,0,.97]],'f4').T; a=low((1.30,1.05,.55),1,2,.26,p+(17.3 if s else 6.1)); b=low((1.40,1.10,.55),2,2,.26,p*1.05+(9.9 if s else 2.9)); w=paint[rep]&~oi('Wheel','Idler','Sprocket','Roller')[rep]
@@ -59,8 +63,8 @@ def coat(base,var,out):
     edge=np.clip(cvx*2.3-.16,0,1); rub=edge*(.40+.60*ss(.42,.62,noi(.95,3,3)))*ss(.28,.6,nf); c=mix(c,base*1.55+.030,np.clip(rub*.62,0,.55)*np.where(soft_,.25,np.where(ribs,.45,1)))
     q=noi(26,1,5)*.62+.30*edge+.10*ss(.45,.65,n1)*edge; ch=ss(.640,.672,q)*ss(.12,.35,edge)*np.where(soft_|oi('Missile')|dome,0,np.where(ribs,0,1)); rc=ss(.44,.58,noi(6,3,3)); col=lin(58,52,46)[None]*(1-rc[:,None])+lin(104,70,48)[None]*rc[:,None]; c=mix(c,col*(.7+.6*nf[:,None]),ch*.85)
     sc=np.abs(noi((1.6,1.6,9),0,1)-.5); sc=(1-ss(.0008,.0024,sc))*ss(.60,.72,noi(1.9,2,2))*np.where(soft_|dome,0,1); c=mix(c,base*1.5+.02,sc*.35); out.update(d=d,g=g,ch=ch,rub=rub); return c
-hot=oi('Hull')&(Y<-1.45)&(X>2.75)&(hz<1.80)&(not KUP)&(not M3); hw=np.where(hot,ss(2.75,3.15,X)*(1-ss(5.0,5.5,X))*(.55+.45*ss(1.75,1.10,hz)),0)*ss(.30,.62,noi(3.1,2,4))      # brown dust round the outlet grille on the left (photos 2010)
-base=np.zeros((n_,3),'f4'); base[paint]=GREEN; sight=oi('Turret')&paint&((X>-2.66)&(X<-1.93)&(Y>-.30)&(Y<.40)&(ZZ>3.14) if VAR=='m1' else (X>-3.36)&(X<-2.72)&(np.abs(Y)<.30)&(ZZ>3.49)&(ZZ<4.15) if M3 else (X>-2.66)&(X<-1.88)&(np.abs(Y)<.37)&(ZZ>3.24)); base[sight]=lin(66,70,42) if not KUP else 0; front=oi('Top')&paint&(GN[:,2]<-.8)&KUP; base[front]=lin(93,96,75); base[soft_]=RUB; base[dome]=DOME; base[mis]=MISG; base[nose]=NOSE; o={}; cg=coat(base,np.where(dome,.80,np.where(nose|mis,.45,1.)),o); cg=mix(cg,lin(112,92,64),hw*.22); C[painted]=cg[painted]
+hot=oi('Hull')&(Y<-1.45)&(X>2.75)&(hz<1.80)&(not KUP)&(not M3)&(not TOR); hw=np.where(hot,ss(2.75,3.15,X)*(1-ss(5.0,5.5,X))*(.55+.45*ss(1.75,1.10,hz)),0)*ss(.30,.62,noi(3.1,2,4))      # brown dust round the outlet grille on the left (photos 2010)
+base=np.zeros((n_,3),'f4'); base[paint]=GREEN; sight=oi('Turret')&paint&((X>-2.66)&(X<-1.93)&(Y>-.30)&(Y<.40)&(ZZ>3.14) if VAR=='m1' else (X>-3.36)&(X<-2.72)&(np.abs(Y)<.30)&(ZZ>3.49)&(ZZ<4.15) if M3 else (X>-2.66)&(X<-1.88)&(np.abs(Y)<.37)&(ZZ>3.24)); sight=sight&(not TOR); base[sight]=lin(66,70,42) if not KUP else 0; front=oi('Top')&paint&(GN[:,2]<-.8)&KUP; base[front]=lin(93,96,75); base[soft_]=RUB; base[dome]=DOME; base[mis]=MISG; base[nose]=NOSE; o={}; cg=coat(base,np.where(dome,.80,np.where(nose|mis,.45,1.)),o); cg=mix(cg,lin(112,92,64),hw*.22); C[painted]=cg[painted]
 CAMO=os.environ.get('CAMO')=='1'      # the three-tone version is not part of the delivery any more
 if CAMO: c3=camo(); b2=base.copy(); k=paint; b2[k]=np.array([CAM['g'],CAM['l'],CAM['d']])[c3[k]]; b2[dome]=DOMEG; b2[sight]=lin(47,51,47); inner=oi('Wheel','Idler','Sprocket','Roller'); b2[inner&paint]=CAM['g']; cc=coat(b2,np.where(dome|nose|mis,.45,1.),{}); cc=mix(cc,lin(126,97,72),hw*ss(1.62,1.18,hz)*.50); wd_=oi('Wheel','Idler')*(.34+.34*ss(.30,.62,n2)); cc=mix(cc,lin(122,99,76),(wd_*inner).astype('f4'))
 else: cc=cg
@@ -70,11 +74,11 @@ def setm(sel,col,rough,metal=0,dust=.35,wear=0.,wc=(150,150,150),dc=(132,116,90)
     if not sel.any(): return
     c=lin(*col)[None]*(1+(n3[sel]-.5)*var+(n1[sel]-.5)*var*.6)[:,None]; d=np.clip((ss(.40,.75,n2[sel])*.8+(1-aoL[sel])*.45+lowz[sel]*.45+up[sel]*.30)*dust,0,.85)[:,None]; c=c*(1-d)+lin(*dc)[None]*d; w=np.clip(np.clip(cvx[sel]*2-.1,0,1)*ss(.40,.6,nf[sel])*wear,0,1)[:,None]; c=c*(1-w)+lin(*wc)[None]*w
     c*=(1-.55*np.clip(ccv[sel]*1.2,0,1))[:,None]; C[sel]=c; R[sel]=np.clip(rough+(n3[sel]-.5)*.22+d[:,0]*.30,.05,1); M[sel]=metal*(1-d[:,0]*.85)
-setm(isM('dark'),(34,34,30),.80,0,.25,.15,(90,86,72)); setm(isM('black','grille'),(26,27,28),.55,0,.14,.35,(84,84,82)); setm(isM('mesh'),(30,31,29),.72,0,.22,.35,(92,90,80)); setm(isM('hose'),(24,24,25),.52,0,.12); setm(isM('soot'),(24,22,20),.90,0,.05); setm(isM('rubber'),(41,41,43),.74,0,.40,.20,(78,76,72)); setm(isM('strap'),(158,158,154),.36,.85,.06,.2,(206,206,204)); setm(isM('glass'),(24,34,38),.12,0,.08,var=.1); setm(isM('lamp_r'),(140,20,20),.24,0,.10,var=.15); setm(isM('lamp_c'),(196,198,196),.16,0,.08,var=.1); setm(isM('white'),(212,212,206),.45,0,.12); setm(isM('red'),(150,34,28),.45,0,.15); setm(isM('chrome'),(176,180,186),.16,.95,.03)
+setm(isM('dark'),(34,34,30),.80,0,.25,.15,(90,86,72)); setm(isM('black','grille'),(26,27,28),.55,0,.14,.35,(84,84,82)); setm(isM('mesh'),(30,31,29),.72,0,.22,.35,(92,90,80)); setm(isM('hose'),(24,24,25),.52,0,.12); setm(isM('soot'),(24,22,20),.90,0,.05); setm(isM('rubber')&~soft_,(41,41,43),.74,0,.40,.20,(78,76,72)); setm(isM('strap'),(158,158,154),.36,.85,.06,.2,(206,206,204)); setm(isM('glass'),(24,34,38),.12,0,.08,var=.1); setm(isM('lamp_r'),(140,20,20),.24,0,.10,var=.15); setm(isM('lamp_c'),(196,198,196),.16,0,.08,var=.1); setm(isM('white'),(212,212,206),.45,0,.12); setm(isM('red'),(150,34,28),.45,0,.15); setm(isM('chrome'),(176,180,186),.16,.95,.03)
 if M3: setm(isM('red')&oi('Missile'),(163,35,43),.46,0,.20,.12,(196,110,104),var=.18)
 setm(isM('yellow'),(196,136,34),.45,0,.20,.35,(120,112,96)); setm(isM('rust'),(92,64,47),.86,0,.16,var=.9)
 if KUP: setm(isM('dark')&oi('Array')&(GN[:,2]<-.8),(44,46,31),.82,0,.02,var=.22)      # the plate behind the ribs: dark olive, no dust blotches
-if KUP: setm(isM('cream'),(200,195,180),.48,0,.30,.25,(150,146,134)); setm(isM('white'),(184,183,177),.55,0,.30); setm(isM('soot'),(35,34,31),.86,0,.10,.20,(96,92,80),var=.6)
+if KUP or TOR: setm(isM('cream'),(200,195,180),.48,0,.30,.25,(150,146,134)); setm(isM('white'),(184,183,177),.55,0,.30); setm(isM('soot'),(35,34,31),.86,0,.10,.20,(96,92,80),var=.6)
 gr=isM('mesh')&oi('Hull')&(GN[:,2]>.7)      # wire net over the engine deck: the photo from the rear right shows light wires over a dark opening, about 48 mm from knot to knot
 wd=lambda t:np.abs((t/.048)%1-.5)*.048/math.sqrt(2); wr=np.where(gr,1-ss(.0026,.0052,.5*.048/math.sqrt(2)-np.maximum(wd(X+Y),wd(X-Y))),0); C[:]=mix(C,(lin(98,101,66)*(.85+.35*n3[:,None])).astype('f4'),wr*.92); R[:]=np.where(gr,.62+.2*(1-wr),R)
 tb=isM('soot')&oi('Missile'); r_=np.hypot(P[:,1],P[:,2]); setm(tb,(172,162,134),.80,0,.10); C[:]=np.where(tb[:,None],C*(.10+.90*ss(.02,.17,r_))[:,None],C)      # inside of the tails: pale paint at the rim, dark further in (photo from the front, 2010)

@@ -1,0 +1,11 @@
+{
+ "pass": {"clip": "pass", "cam": "pass", "from": -1.8, "to": 5.4, "y": 0.0, "sub": 4, "file": "drive_side", "text": "Езда", "note": "18 км/ч, цикл без шва"},
+ "turn": {"clip": "drive_turn_left", "cam": "m3turn", "from": 0.0, "to": 7.1, "y": 3.0, "sub": 4, "file": "drive_turn_left_rts", "text": "Поворот налево", "note": "вид сверху, как в игре"},
+ "place": {"clip": "turn_in_place_right", "cam": "m3rts", "from": 0.0, "to": 4.4, "sub": 4, "file": "turn_in_place_rts", "text": "Поворот на месте", "note": "гусеницы идут в разные стороны"},
+ "stop": {"clip": "brake_stop", "cam": "m3stop", "from": 0.0, "to": 4.2, "y": 0.0, "sub": 6, "file": "brake_stop_rear", "text": "Торможение", "note": "загораются стоп-сигналы"},
+ "deploy": {"clip": "deploy_real", "cam": "tdeploy", "from": 0.0, "to": 12.0, "sub": 4, "file": "deploy_real", "text": "Развёртывание", "note": "башня поворачивается в темпе настоящей"},
+ "search": {"clip": "search_start", "cam": "tdeploy", "from": 0.0, "to": 7.4, "sub": 6, "file": "search_start", "text": "Верхняя антенна", "note": "оборот за две секунды, как на видео"},
+ "track": {"clip": "track_target", "cam": "m3rts", "from": 0.0, "to": 9.8334, "sub": 6, "file": "track_target_rts", "text": "Слежение за целью", "note": "башня доворачивается за ней"},
+ "lids": {"clip": "lids_open", "cam": "troof", "from": 0.0, "to": 1.4, "sub": 4, "file": "lids_open", "text": "Створки на крыше", "note": "открываются за 1,3 секунды"},
+ "stow": {"clip": "stow_game", "cam": "m3rear", "from": 0.0, "to": 6.0, "sub": 4, "file": "stow_game_rear", "text": "Сворачивание", "note": "ускорено в 2 раза"}
+}

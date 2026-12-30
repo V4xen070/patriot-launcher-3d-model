@@ -3,7 +3,7 @@ from clips_buk import *
 NM = dict(x='сдвиг X, м', y='путь Y, м', yaw='курс, °', dl='левая гусеница, м', dr='правая гусеница, м', az='башня, °', el='балки с ракетами, °', mast='мачта', post='походная стойка', red='задние огни', head='фары')
 WH = dict(x='сдвиг машины, влево плюс', y='сдвиг машины, вперёд минус', yaw='поворот всей машины, налево плюс', dl='путь левой гусеницы, вперёд плюс', dr='путь правой гусеницы, вперёд плюс', az='0 смотрит вперёд, 180 походное положение, налево плюс', el='0 лежат', mast='0 сложена, 1 поднята', post='0 держит башню, 1 откинута', red='0,35 габариты, 1 стоп-сигнал', head='0 выключены, 1 включены', m='сход ракеты с балки вдоль неё, м'); num = lambda v: (lambda s: '0' if s in ('-0', '') else s)((f'{v:.0f}' if abs(v) >= 100 else f'{v:.2f}'.rstrip('0').rstrip('.'))).replace('.', ',')
 OWN = CFG.get('channels', {}); NM.update({a: v['name'] for a, v in OWN.items()}); WH.update({a: v['what'] for a, v in OWN.items()})
-if 'part' in CFG['turret']: NM['az'] = 'антенна, азимут, °'
+if CFG['turret'].get('part', 'Turret') != 'Turret': NM['az'] = 'антенна, азимут, °'
 if __name__ == '__main__':
     have = {'mast': PRE + 'Mast' in REST, 'post': PRE + 'TravelPost' in REST, 'el': PRE + 'Launcher' in REST}; WH = {a: v for a, v in WH.items() if not OWN or have.get(a, True) and (a != 'm' or have['el'])}; J = dict(fps=FPS, единицы='метры, секунды, градусы', оси='перёд -Y, вверх +Z, левый борт +X; в Roblox (X, Y, Z) = (x, z, -y)', каналы=WH, **({'ВАЖНО': CFG['rules']} if 'rules' in CFG else {}), клипы={}); R = []
     for n, (f, lp) in CLIPS.items():

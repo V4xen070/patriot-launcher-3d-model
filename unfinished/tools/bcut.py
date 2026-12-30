@@ -8,7 +8,7 @@ def add_(z):
         if NP_.get(n)==len(z[n]): see[n]=see.get(n,np.zeros(len(z[n]),bool))|z[n]
 for i in range(len(POSES)):
     add_(np.load(W+f'see_{i}.npz'))
-    if (KUP or M3) and os.path.exists(W+f'see_miss_{i}.npz'): add_(np.load(W+f'see_miss_{i}.npz'))      # faces the ray test (bmiss.py) still found missing
+    if (KUP or M3 or TOR) and os.path.exists(W+f'see_miss_{i}.npz'): add_(np.load(W+f'see_miss_{i}.npz'))      # faces the ray test (bmiss.py) still found missing
 for n,k in NP_.items():
     if n not in see: see[n]=np.ones(k,bool); print('not tested, kept whole:',n)
 # shared meshes: one answer for all copies

@@ -58,6 +58,7 @@ def local(c):
     turn(CFG['turret'].get('part', 'Turret'), 'Z', c['az'] - CFG['turret']['travel'])
     if PRE + 'Launcher' in REST: turn('Launcher', 'X', -c['el'])
     for k in TAB: o[PRE + k] = tab(k, c)
+    for k, v in CFG.get('spins', {}).items(): turn(k, v['axis'], v['sign'] * c[v['chan']])      # детали, которые крутятся без остановки
     if PRE + 'Mast' in REST: turn('Mast', CFG['mast']['axis'], CFG['mast']['sign'] * CFG['mast']['up'] * c['mast'])
     if PRE + 'TravelPost' in REST: turn('TravelPost', CFG['post']['axis'], CFG['post']['sign'] * CFG['post']['down'] * c['post'])
     if LIFT is not None:

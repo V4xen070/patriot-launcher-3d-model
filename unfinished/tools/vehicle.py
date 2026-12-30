@@ -33,5 +33,5 @@ g=lambda p:[round(-p[1],4),round(p[0]-MIDX,4),round(p[2]-run.ZG,4)]
 W=dict(name=NAME.replace('_','-'),glb=f'lite/{NAME}_lite.glb',prefix=PFX+'_',pitch=round(P,6),links=N,teeth=run.NT,track=TR,gauge=round(2*run.YC,4),
   roll=dict(Wheel=run.RW,Idler=round(run.RI+run.OFF,4),Sprocket=round(run.NT*P/2/math.pi,5)),
   turret=dict(travel=180.),lift=dict(what='matrices of Lift_0..2 in the axes of the turret for beam angles 0..70 deg',table=lift),mast=dict(axis='X',up=90.,sign=-1),post=dict(axis='Y',down=82.,sign=1),
-  lamps=dict(red=[g((6.312,s*1.455,1.660)) for s in(-1,1)],red_r=.029,head=[g((-.790,-1.208,1.580)),g((-.835,.668,1.597))],head_r=.066),title=dict(m1='Бук-М1',m2='Бук-М2',m3='Бук-М3')[VAR],title_shot='deploy',**dict(m2=dict(gap=4.)).get(VAR,{}))
+  lamps=dict(red=[g((6.312,s*1.455,1.660)) for s in(-1,1)] if VAR!='m3' else [g((6.732,-1.455,1.660)),g((7.236,1.4535,1.878))],red_r=.029,head=[g((-.790,-1.208,1.580)),g((-.835,.668,1.597))],head_r=.066),title=dict(m1='Бук-М1',m2='Бук-М2',m3='Бук-М3')[VAR],title_shot='deploy',**dict(m2=dict(gap=4.)).get(VAR,{}))
 json.dump(W,open(OUT,'w'),separators=(',',':')); import os; print(os.path.getsize(OUT)//1024,'KB',W['roll'],W['lamps'],'missile angle',[round(math.degrees(Matrix(M).to_euler()[1]),3) for M in _read()['mism']])

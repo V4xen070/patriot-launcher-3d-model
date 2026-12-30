@@ -1,6 +1,6 @@
 """bscene.py : puts the light parts together. assemble(file, final) -> dict of objects; final=True turns everything into the game axes (front -Y, left +X, up +Z, ground z=0, origin between the tracks)"""
 from bparts import *; import bpy; from mathutils import Vector as V,Matrix
-MIDX=2.415 if VAR in('m3','kup3') else 2.3025      # middle of the ground contact, source axes
+MIDX=2.415 if VAR in('m3','kup3','tor') else 2.3025      # middle of the ground contact, source axes
 OFF=V((-MIDX,0,-ZG))
 R0=Matrix(((0,-1,0,0),(1,0,0,0),(0,0,1,0),(0,0,0,1)))          # source -> game axes: x=-y, y=x
 def assemble(fn,final=True,pre='L_'):
@@ -43,7 +43,7 @@ def pose_l(O,az=180,el=0,mast=0,post=0,final=True,mis=True):
     bpy.context.view_layer.update()
 def pose_i(O,p,final=True):
     """one of the poses of bparts"""
-    if KUP: pose_l(O,*p,final=final)
+    if KUP or TOR: pose_l(O,*p,final=final)
     else: pose_l(O,p[0],p[1],p[2]*90,p[3]*90,final=final)
 if KUP:
     CHILD=('Array','LegU','LegL','CylB','CylR'); TREE={**{k:'Post' for k in CHILD},'Top':'Array','Mast_1':'Mast_0','Mast_2':'Mast_0','Mast_3':'Mast_0','Stay_B':'Mast_0'}      # everything else hangs on the root
@@ -72,3 +72,27 @@ if KUP:
         for n in(*LIDS,'Post','Array','Top','LegU','LegL','CylB','CylR','Mast_0','Mast_1','Mast_2','Mast_3','Stay_A','Stay_B',*RODS,*WIRES): put(n,ME['Rod_0' if n in RODS else 'Wire_0' if n in WIRES else n],I,TREE.get(n,'Root'))
         pose_l(O,final=final); return O
 
+
+if TOR:
+    TREE={'Radar':'Turret','Column':'Turret','Search':'Column','Lid_1':'Turret','Lid_2':'Turret'}
+    def locals_(p):
+        """part -> matrix relative to its parent, source axes"""
+        M=mats(*p); return {k:(M[TREE[k]].inverted()@m if k in TREE else m) for k,m in M.items()}
+    def pose_l(O,*p,final=True,mis=True):
+        Q=R0 if final else Matrix.Identity(4); Qi=Q.inverted(); F=Matrix.Translation(OFF if final else V((0,0,0)))
+        for k,m in locals_(p or POSES[0]).items(): O[k].matrix_basis=Q@(m if k in TREE else F@m)@Qi
+        bpy.context.view_layer.update()
+    def assemble(fn,final=True,pre='L_'):
+        with bpy.data.libraries.load(fn) as(s,d): d.meshes=[n for n in s.meshes if n.startswith(pre)]
+        ME={m.name[len(pre):]:m for m in d.meshes}; col=bpy.context.scene.collection; O={}; run=json_run(); Q=R0 if final else Matrix.Identity(4); Qi=Q.inverted()
+        if final:
+            for n in('Hull','Track_L','Track_R'): ME[n].transform(Matrix.Translation(OFF))
+            for m in ME.values(): m.transform(Q); m.update()
+        def put(n,me,M,par=None):
+            o=bpy.data.objects.new(PFX+'_'+n,me); col.objects.link(o); O[n]=o; o.matrix_basis=Q@M@Qi
+            if par: o.parent=O[par]
+        I=Matrix.Identity(4); F=Matrix.Translation(OFF if final else V((0,0,0))); put('Root',None,I); O['Root'].matrix_basis=I if final else Matrix.Translation(OFF)
+        for n in('Hull','Track_L','Track_R'): put(n,ME[n],I,'Root')
+        for n,(k,M) in run.items(): put(n,ME[k],F@M,'Root')
+        for n in PV: put(n,ME[n],I,TREE.get(n,'Root'))
+        pose_l(O,final=final); return O

@@ -1,6 +1,6 @@
 """bfin.py MODE [camo] : deliverable files of the light Buk-M1 from buk_uv.blend + tex/. MODE: travel | combat (GLB, parts with their own pivots), usdz | usdzc (iPad preview, travel / combat), save (blend with both poses and both paints). Env OUTDIR"""
 from bscene import *; import time,numpy as np; from PIL import Image; t0=time.time(); mode=sys.argv[1]; camo=len(sys.argv)>2; OUT=os.environ.get('OUTDIR') or OUTD; TX=OUT+'textures/'; T2=W+'glb_tex/'; os.makedirs(TX,exist_ok=True); os.makedirs(T2,exist_ok=True)
-POSE=dict(travel=(180,0,0,0),combat=(28,45,90,82)) if not KUP else dict(travel=POSES[0],combat=(28,kpose.OPEN,0,0,0,1) if not KUP3 else (28,kpose.OPEN,0,1,.65,1)); bpy.ops.wm.read_factory_settings(use_empty=True)
+POSE=dict(travel=POSES[0],combat=(28,0,35,0,0)) if TOR else dict(travel=(180,0,0,0),combat=(28,45,90,82)) if not KUP else dict(travel=POSES[0],combat=(28,kpose.OPEN,0,0,0,1) if not KUP3 else (28,kpose.OPEN,0,1,.65,1)); bpy.ops.wm.read_factory_settings(use_empty=True)
 def maps():
     for s in SETS:
         for q in('Color','Normal','Roughness','Metalness'):
@@ -29,7 +29,7 @@ if __name__=='__main__':
     maps()
     if mode=='save':
         S={}
-        for nm,pose,c in(('Travel','travel',0),)+((('Work','combat',0),) if KUP else ()):
+        for nm,pose,c in(('Travel','travel',0),)+((('Work','combat',0),) if KUP or TOR else ()):
             sc=bpy.data.scenes.new(nm); bpy.context.window.scene=sc; O=build(pose,c); report(O,nm)
             if S:      # the meshes exist once per paint
                 for n,o in O.items():
@@ -46,7 +46,7 @@ if __name__=='__main__':
         for _ in range(4): bpy.ops.outliner.orphans_purge(do_recursive=True)
         for i in bpy.data.images: i.pack() if not i.packed_file and i.source=='FILE' else None
         bpy.context.window.scene=bpy.data.scenes['Travel']; f=OUT+NAME+'_lite.blend'; bpy.ops.wm.save_as_mainfile(filepath=f,compress=True); print('blend',round(os.path.getsize(f)/1e6,1),'MB',[(m.name,m.users) for m in bpy.data.materials],round(time.time()-t0,1)); sys.exit()
-    ps='combat' if mode in('combat','usdzc') else 'travel'; O=build(ps,camo); NM=NAME+'_lite'+(('_work' if KUP else '_combat') if ps=='combat' else '')+('_camo' if camo else ''); report(O,NM)
+    ps='combat' if mode in('combat','usdzc') else 'travel'; O=build(ps,camo); NM=NAME+'_lite'+(('_work' if KUP or TOR else '_combat') if ps=='combat' else '')+('_camo' if camo else ''); report(O,NM)
     for c in(bpy.data.meshes,bpy.data.materials):
         for m in list(c):
             if c is bpy.data.meshes: m.use_fake_user=False

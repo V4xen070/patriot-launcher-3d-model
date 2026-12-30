@@ -67,3 +67,32 @@ if KUP:
             if k in LIDS: o.rotation_euler=m.to_euler()
             else: o.matrix_world=m
         bpy.context.view_layer.update()
+
+TOR=VAR=='tor'
+if TOR:      # turret, panel radar, folding column with the turning search antenna, two roof covers
+    import bpy,tpose; from mathutils import Matrix as _M,Vector as _V; CX=tpose.CX
+    SETS=dict(hull=('Hull','Wheel','Idler','Sprocket','Track_L','Track_R'),turret=('Turret','Radar','Column','Search','Lid_1','Lid_2'))
+    _K={'Buk_Turret':'Turret','Tor_Radar':'Radar','Tor_Column':'Column','Tor_Search':'Search','Tor_Lid_1':'Lid_1','Tor_Lid_2':'Lid_2'}
+    ZA=3.688; PV={'Turret':(0,0,0),'Radar':(tpose.RX,0,tpose.RZ),'Column':(tpose.FX,0,tpose.FZ_),'Search':(tpose.AX,0,ZA),'Lid_1':(tpose.LH[1][0],0,tpose.LH[1][1]),'Lid_2':(tpose.LH[2][0],0,tpose.LH[2][1])}      # joints in turret axes
+    #      turret (180 = to the rear, on the road), tilt of the panel radar, turn of the search antenna, folded, covers open (degrees)
+    POSES=[(180,0,180,1,0),(0,0,0,0,0),(90,10,60,0,92),(230,0,120,0,0),(300,10,240,0,92),(0,0,180,.5,0),(45,0,300,0,40)]
+    PIV={**{k:'Piv_'+k for k in PV},'Wheel':'Buk_Wheel_L1','Idler':'Buk_Idler_L','Sprocket':'Buk_Sprocket_L'}; CNT=dict(Wheel=14,Idler=2,Sprocket=2); MOV=('Hull',)+tuple(PV); LIFT=MOV; VISP=(POSES[0],POSES[1],POSES[3]); LIDS={}
+    _g=group
+    def group(n): n=n.split('.')[0]; return _K.get(n) or _g(n)
+    def scene(pre=''):
+        import bpy; sc=bpy.context.scene.collection; G={}
+        for p in('hull','run','tur','ant'):
+            with bpy.data.libraries.load(W+pre+p+'.blend') as(s,d): d.objects=s.objects
+            G[p]=[o for o in d.objects if o]; [sc.objects.link(o) for o in G[p]]
+        for m in list(bpy.data.materials):
+            b=m.name.split('.')[0]
+            if b!=m.name and b in bpy.data.materials: m.user_remap(bpy.data.materials[b])
+        for k in PV: sc.objects.link(bpy.data.objects.new('Piv_'+k,None))
+        return G
+    def mats(*a):
+        """part -> matrix of its joint in vehicle axes"""
+        return {_K[k]:m@_M.Translation(PV[_K[k]]) for k,m in tpose.pose(*a).items()}
+    def pose(*a):
+        import bpy; D=bpy.data.objects
+        for k,m in tpose.pose(*a).items(): D[k].matrix_world=m; D['Piv_'+_K[k]].matrix_world=m@_M.Translation(PV[_K[k]])
+        bpy.context.view_layer.update()

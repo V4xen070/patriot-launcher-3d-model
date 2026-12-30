@@ -28,7 +28,7 @@ for ps in VISP:
     print('pose',ps,round(time.time()-t0,1),flush=True)
 D=bpy.data.meshes
 for k,a in vis.items():
-    n='L_'+dict(Wheel_L1='Wheel',Idler_L='Idler',Sprocket_L='Sprocket',Missile_1='Missile',**({} if KUP else dict(TravelPost='Post'))).get(k,k); me=D[n]; x=me.attributes.get('vis') or me.attributes.new('vis','FLOAT','FACE'); x.data.foreach_set('value',a.astype('f4')); ar=np.array([p.area for p in me.polygons]); print('%-12s area %5.1f | vis<.05 %5.1f  .05-.3 %5.1f  >.3 %5.1f m2'%(n,ar.sum(),ar[a<.05].sum(),ar[(a>=.05)&(a<.3)].sum(),ar[a>=.3].sum()))
+    n='L_'+dict(Wheel_L1='Wheel',Idler_L='Idler',Sprocket_L='Sprocket',Missile_1='Missile',**({} if KUP or TOR else dict(TravelPost='Post'))).get(k,k); me=D[n]; x=me.attributes.get('vis') or me.attributes.new('vis','FLOAT','FACE'); x.data.foreach_set('value',a.astype('f4')); ar=np.array([p.area for p in me.polygons]); print('%-12s area %5.1f | vis<.05 %5.1f  .05-.3 %5.1f  >.3 %5.1f m2'%(n,ar.sum(),ar[a<.05].sum(),ar[(a>=.05)&(a<.3)].sum(),ar[a>=.3].sum()))
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 for m in D: m.use_fake_user=True
 bpy.data.libraries.write(W+'buk_vis.blend',set(m for m in D if m.name.startswith(('L_','P_'))),fake_user=True); print(round(time.time()-t0,1))

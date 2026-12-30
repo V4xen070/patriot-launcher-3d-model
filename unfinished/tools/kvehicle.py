@@ -3,7 +3,7 @@ import sys,json,math; sys.argv=['x']; sys.path[:0]=['TOOLS','WORK/src/lite','WOR
 import bpy,numpy as np; from mathutils import Matrix,Vector as V
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import os,run,lkit,kpose; from bscene import R0,OFF,MIDX,_read,locals_,TREE,LIDS,CHILD; from var import VAR,NAME,PFX; K3=VAR=='kup3'
-Q=np.array(R0); Qi=np.linalg.inv(Q); OUT=os.environ.get('VOUT') or 'WORK-launcher-3d-model/anim/kupol_m1/vehicle.json'; os.makedirs(os.path.dirname(OUT),exist_ok=True)
+Q=np.array(R0); Qi=np.linalg.inv(Q); OUT=os.environ.get('VOUT') or 'REPO/anim/kupol_m1/vehicle.json'; os.makedirs(os.path.dirname(OUT),exist_ok=True)
 CH,e=run.chain(); P=run.PITCH; N=len(CH[-1]); S0=(.012,.028,.030,.040,.018); lo,hi=0.,2.5
 for _ in range(34):
     m=(lo+hi)/2; pr,e2,T=run.walk(run.path([v*m for v in S0],dx=run.STAG[1]),P,N,0.); lo,hi=(lo,m) if e2<0 else (m,hi)

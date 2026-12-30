@@ -5,6 +5,7 @@ ME={m.name:m for m in bpy.data.meshes if m.name.startswith(('L_','P_'))}; [setat
 sc=bpy.data.scenes.new('uv'); bpy.context.window.scene=sc; RES=2048; vis=np.load(W+'vis.npz') if os.path.exists(W+'vis.npz') else {}
 WT={'Missile':1.05,'Wheel':1.0,'Idler':.9,'Sprocket':.9,'P_Link':1.5,'P_Roller':.6,'Mast':.75,'Lift_0':.8,'Lift_1':.7,'Lift_2':.7,'Post':.8}
 if KUP: WT={'Wheel':.95,'Idler':.9,'Sprocket':.9,'P_Link':1.5,'P_Roller':.6,'Mast_1':.6,'Mast_2':.6,'Mast_3':.6,'Array':1.,'Top':1.,'Post':1.}
+if TOR: WT={'Wheel':.9,'Idler':.85,'Sprocket':.85,'P_Link':1.4,'P_Roller':.55,'Search':.58,'Column':.85,'Radar':1.0}
 def tri(me):
     bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.triangulate(bm,faces=bm.faces[:],quad_method='BEAUTY',ngon_method='BEAUTY'); bad=[f for f in bm.faces if f.calc_area()<1e-9]; bmesh.ops.delete(bm,geom=bad,context='FACES')
     for f in bm.faces: f.smooth=True

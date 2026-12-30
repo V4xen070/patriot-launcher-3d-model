@@ -33,6 +33,15 @@ if VAR=='kup3':      # the mast of this one is 14 m high: two views show all of 
      'buk_06_top':('Work',(18.4,-21.5,27.6),(.55,.0,5.45),38,(-.62,.30,-.72),'studio'),
      'buk_07_mast':('Travel',(-5.4,-7.4,3.6),(-.45,-2.75,1.75),44,(.50,.62,-.62),'studio'),
      'buk_08_side':('Travel',(-25.5,.25,2.6),(0,.25,1.95),24.8,(.80,.34,-.62),'studio')}
+if VAR=='tor':      # on the road (antenna folded) and working
+    VW={'buk_01_hero':('Work',(12.2,-12.6,2.7),(.15,-.10,2.55),40,(-.62,.42,-.62),'studio'),
+     'buk_02_road':('Travel',(-11.4,-8.4,1.70),(-.35,-.05,1.95),46,(.55,.72,-.62),'road'),
+     'buk_03_front':('Travel',(9.8,-10.8,3.9),(.30,-.25,1.95),41,(-.60,.50,-.62),'studio'),
+     'buk_04_rear':('Work',(-11.0,13.6,3.9),(.10,.15,2.60),40,(.52,-.62,-.60),'studio'),
+     'buk_05_turret':('Work',(5.4,-7.4,4.6),(.0,-.25,3.55),40,(-.50,.66,-.52),'studio'),
+     'buk_06_top':('Work',(9.6,-11.8,16.0),(.15,-.20,2.35),36,(-.62,.30,-.72),'studio'),
+     'buk_07_stern':('Travel',(6.6,9.3,3.0),(.05,2.5,1.75),42,(-.52,-.62,-.60),'studio'),
+     'buk_08_side':('Travel',(25.5,-.15,2.7),(0,-.15,2.0),24.5,(-.80,.30,-.62),'studio')}
 for n in names:
     v=VW[n]; sc=bpy.data.scenes[v[0]]; bpy.context.window.scene=sc
     if len(names)==1: [bpy.data.scenes.remove(x) for x in list(bpy.data.scenes) if x is not sc]
@@ -48,4 +57,4 @@ for n in names:
         sc.render.engine='CYCLES'; c=sc.cycles; c.samples=spp; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='ACCURATE'; c.denoising_quality='HIGH'; c.max_bounces=6; c.diffuse_bounces=3; c.glossy_bounces=4; c.use_adaptive_sampling=True; c.adaptive_threshold=.02
         sc.render.resolution_x,sc.render.resolution_y=w,h; sc.render.resolution_percentage=100; sc.view_settings.view_transform='Khronos PBR Neutral'; sc.view_settings.look='None'; sc.view_settings.exposure=ex
         q.cam_look(v[1],v[2],v[3]); sc.camera.data.clip_end=9000 if v[5]=='road' else 500; q.sun(v[4],**S); sc.view_layers[0].update()
-        sc.render.filepath=od+(n if VAR=='m1' else n.replace('buk_',dict(kup='kupol_m1_',kup3='kupol_m3_')[VAR]) if VAR.startswith('kup') else n.replace('buk_','buk_'+VAR+'_'))+suf+'.jpg'; sc.render.image_settings.file_format='JPEG'; sc.render.image_settings.quality=94; bpy.ops.render.render(write_still=True,scene=sc.name); print('saved',n,sc.name,flush=True)
+        sc.render.filepath=od+(n if VAR=='m1' else n.replace('buk_','tor_m1_') if VAR=='tor' else n.replace('buk_',dict(kup='kupol_m1_',kup3='kupol_m3_')[VAR]) if VAR.startswith('kup') else n.replace('buk_','buk_'+VAR+'_'))+suf+'.jpg'; sc.render.image_settings.file_format='JPEG'; sc.render.image_settings.quality=94; bpy.ops.render.render(write_still=True,scene=sc.name); print('saved',n,sc.name,flush=True)
