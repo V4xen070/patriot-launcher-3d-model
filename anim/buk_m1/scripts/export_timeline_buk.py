@@ -5,7 +5,7 @@ WH = dict(x='сдвиг машины, влево плюс', y='сдвиг маш
 OWN = CFG.get('channels', {}); NM.update({a: v['name'] for a, v in OWN.items()}); WH.update({a: v['what'] for a, v in OWN.items()})
 if 'part' in CFG['turret']: NM['az'] = 'антенна, азимут, °'
 if __name__ == '__main__':
-    have = {'mast': PRE + 'Mast' in REST, 'post': PRE + 'TravelPost' in REST, 'el': PRE + 'Launcher' in REST}; WH = {a: v for a, v in WH.items() if not OWN or have.get(a, True) and (a != 'm' or have['el'])}; J = dict(fps=FPS, единицы='метры, секунды, градусы', оси='перёд -Y, вверх +Z, левый борт +X; в Roblox (X, Y, Z) = (x, z, -y)', каналы=WH, клипы={}); R = []
+    have = {'mast': PRE + 'Mast' in REST, 'post': PRE + 'TravelPost' in REST, 'el': PRE + 'Launcher' in REST}; WH = {a: v for a, v in WH.items() if not OWN or have.get(a, True) and (a != 'm' or have['el'])}; J = dict(fps=FPS, единицы='метры, секунды, градусы', оси='перёд -Y, вверх +Z, левый борт +X; в Roblox (X, Y, Z) = (x, z, -y)', каналы=WH, **({'ВАЖНО': CFG['rules']} if 'rules' in CFG else {}), клипы={}); R = []
     for n, (f, lp) in CLIPS.items():
         k = f(); C = {}; T = k['t'][-1]; first = True
         S = [(a, NM[a], k[a]) for a in NM if have.get(a, True)] + [(f'm{i + 1}', f'ракета {i + 1}, м', k['m'][:, i]) for i in range(8)]

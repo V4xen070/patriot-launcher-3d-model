@@ -655,6 +655,8 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ![9С18М3, работа](anim/kupol_m3/stills/kupol_m3_spin_rts.jpg)
 
+> ⚠️ **ВАЖНО при переносе в Roblox: антенну крутить только при поднятой мачте.** Пока мачта лежит, её сложенные прутья проходят рядом с поворотной опорой, и антенна их заденет. Порядок клипов и правила для скриптов: [anim/kupol_m3/README.md](anim/kupol_m3/README.md).
+
 | Файл | Что это |
 |---|---|
 | `anim/kupol_m3/video/presentation_Kupol_M3.mp4` | все анимации подряд, 1920×1080, без звука |
