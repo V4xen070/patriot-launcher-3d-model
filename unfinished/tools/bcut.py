@@ -2,12 +2,15 @@
 from bparts import *; import time,numpy as np,bpy,bmesh; t0=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
 from mathutils import Vector as V,Matrix; from mathutils.bvhtree import BVHTree; import nudge,ldup,glob
 scene('l_'); pose(*POSES[0]); D=bpy.data.objects; obs=[o for o in D if o.type=='MESH']; T=lambda me:sum(len(p.vertices)-2 for p in me.polygons); see={}
+NP_={o.name:len(o.data.polygons) for o in obs}      # answers for a piece that was changed since do not count
+def add_(z):
+    for n in z.files:
+        if NP_.get(n)==len(z[n]): see[n]=see.get(n,np.zeros(len(z[n]),bool))|z[n]
 for i in range(len(POSES)):
-    z=np.load(W+f'see_{i}.npz')
-    for n in z.files: see[n]=see.get(n,np.zeros(len(z[n]),bool))|z[n]
-    if (KUP or M3) and os.path.exists(W+f'see_miss_{i}.npz'):      # faces the ray test (bmiss.py) still found missing
-        z=np.load(W+f'see_miss_{i}.npz')
-        for n in z.files: see[n]=see.get(n,np.zeros(len(z[n]),bool))|z[n]
+    add_(np.load(W+f'see_{i}.npz'))
+    if (KUP or M3) and os.path.exists(W+f'see_miss_{i}.npz'): add_(np.load(W+f'see_miss_{i}.npz'))      # faces the ray test (bmiss.py) still found missing
+for n,k in NP_.items():
+    if n not in see: see[n]=np.ones(k,bool); print('not tested, kept whole:',n)
 # shared meshes: one answer for all copies
 def shared(pre,ring):
     N=[n for n in see if n.startswith(pre)]; S=np.any([see[n] for n in N],0); me=D[N[0]].data

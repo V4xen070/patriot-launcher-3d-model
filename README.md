@@ -1,9 +1,9 @@
-# Patriot and Buk 3D models: PAC-2 and PAC-3 CRI launchers, AN/MPQ-53 radar, M985 GMT supply truck (MIM-104 / HEMTT), Buk-M1 (9A310M1, SA-11), Buk-M2 (9A317, SA-17), Kupol-M1 radar (9S18M1)
+# Patriot and Buk 3D models: PAC-2 and PAC-3 CRI launchers, AN/MPQ-53 radar, M985 GMT supply truck (MIM-104 / HEMTT), Buk-M1 (9A310M1, SA-11), Buk-M2 (9A317, SA-17), Buk-M3 (9A317M, SA-27), Kupol-M1 radar (9S18M1)
 
-Статичные декоративные 3D-модели: тягач с прицепом-пусковой установкой, тот же тягач с радаром, грузовик снабжения на том же шасси, гусеничные Бук-М1 и Бук-М2 и их радар «Купол-М1». PBR-текстуры до 4K.
+Статичные декоративные 3D-модели: тягач с прицепом-пусковой установкой, тот же тягач с радаром, грузовик снабжения на том же шасси, гусеничные Бук-М1, Бук-М2 и Бук-М3, радар «Купол-М1». PBR-текстуры до 4K.
 Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell only: no weapon internals, no functional simulation, not prepared for 3D printing.
 
-Две пусковые на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К обеим готовы анимации, см. ниже. Третья машина: **радар AN/MPQ-53** с тем же тягачом. Четвёртая: **M985 GMT**, грузовик с краном, который возит и перегружает контейнеры. Пятая: **Бук-М1** на гусеницах, сразу в облегчённом виде для Roblox, с анимациями. Шестая: **Бук-М2**, тоже облегчённый и с анимациями. Седьмая: **радар «Купол-М1»** к обоим Букам, облегчённый, с анимациями.
+Две пусковые на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К обеим готовы анимации, см. ниже. Третья машина: **радар AN/MPQ-53** с тем же тягачом. Четвёртая: **M985 GMT**, грузовик с краном, который возит и перегружает контейнеры. Пятая: **Бук-М1** на гусеницах, сразу в облегчённом виде для Roblox, с анимациями. Шестая: **Бук-М2**, тоже облегчённый и с анимациями. Седьмая: **радар «Купол-М1»** к Бук-М1 и Бук-М2, облегчённый, с анимациями. Восьмая: **Бук-М3** с шестью закрытыми контейнерами, облегчённый, с анимациями.
 
 **Что ещё не доделано и как продолжить / Unfinished work, handoff notes:** [unfinished/README.md](unfinished/README.md)
 
@@ -12,8 +12,8 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | ![PAC-2](renders/01_hero_deployed.jpg) | ![PAC-3 CRI](renders/pac3_01_hero.jpg) | ![AN/MPQ-53](renders/radar_01_hero.jpg) |
 | **Машина снабжения M985 GMT** | **Бук-М1** | **Бук-М2** |
 | ![M985 GMT](renders/m985_01_hero.jpg) | ![Бук-М1](renders/buk_01_hero.jpg) | ![Бук-М2](renders/buk_m2_01_hero.jpg) |
-| **Радар «Купол-М1»** | | |
-| ![Купол-М1](renders/kupol_m1_01_hero.jpg) | | |
+| **Радар «Купол-М1»** | **Бук-М3** | |
+| ![Купол-М1](renders/kupol_m1_01_hero.jpg) | ![Бук-М3](renders/buk_m3_01_hero.jpg) | |
 
 ## Файлы PAC-2 / Files
 
@@ -445,6 +445,75 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/buk_m2/video/presentation_Buk_M2.mp4
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/buk_m2/Buk_M2_anim.glb
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/buk_m2/Buk_M2_track_phases.glb
+
+## Бук-М3 / Buk-M3 (9A317M)
+
+![Бук-М3](renders/buk_m3_02_front.jpg)
+
+Самоходная огневая установка комплекса «Бук-М3» (SA-27, на экспорт «Викинг»). Отличия от М2: шесть закрытых контейнеров вместо открытых ракет, большая скошенная крышка антенны, шасси длиннее, катков семь на борт, справа сзади высокий короб с решётками. Сделана сразу облегчённой. Положение походное.
+
+Это внешняя оболочка всей машины для игры. Контейнеры, антенна и прибор на крыше сделаны закрытыми формами, внутри пусто.
+
+| Файл | Что это | Размер |
+|---|---|---|
+| `lite/Buk_M3_lite.glb` | вся машина, подвижные узлы отдельными частями. **Начинайте с него** | 11,9 МБ |
+| `lite/Buk_M3_lite.blend` | Blender 5.3, текстуры внутри файла | 10,0 МБ |
+| `lite/Buk_M3_lite_iPad.usdz` | просмотр на iPad / iPhone | 12,4 МБ |
+| `lite/textures/BukM3_*` | карты Color, Normal, Roughness, Metalness, 2048 | 8,0 МБ |
+| `lite/textures_1K/BukM3_*` | те же карты вдвое меньше, имена и UV одинаковые | 2,6 МБ |
+| `renders/buk_m3_01_hero.jpg` … `buk_m3_08_road.jpg` | восемь рендеров | |
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/Buk_M3_lite.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/Buk_M3_lite.blend
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/Buk_M3_lite_iPad.usdz
+
+| | Бук-М3 |
+|---|---|
+| Треугольники | 80,3 тыс. |
+| Частей в машине | 33 |
+| Разных мешей | 13 |
+| Самый большой меш | 17 315 |
+| Наборы текстур | 2 по 2K: `BukM3_hull_*` на корпус, ходовую, раму и контейнеры, `BukM3_turret_*` на башню и мачту |
+
+**Что двигается.** Узлы называются и работают так же, как у Бук-М1 (таблица выше), только вместо `BukM1_` стоит `BukM3_`. Отличия: контейнеров шесть (`BukM3_Missile_1` … `_6`), подъёмных деталей две (`BukM3_Lift_0`, `_1`), катков семь на борт (`L1` … `L7`, `R1` … `R7`). В Roblox ставить так же.
+
+Что известно не до конца:
+
+- Чертежей в открытом доступе нет, форма снята с фотографий и с картинок War Thunder. Сзади и справа она сверена с [фото настоящей машины 2018 года](https://armyrecognition.com/military-products/army/air-defense-systems/air-defense-vehicles/buk-m3-9k317m-medium-range-air-defense-missile-system-technical-data-sheet-specifications-11312154): короб, решётки, дверцы и ящики стоят на тех же местах.
+- Фото М3 на марше не нашлось. В походном положении башня развёрнута антенной назад, как у М2. Основание: на носу настоящей М3 лежит такая же складная опора, и поднятая она приходится точно под корму развёрнутой башни.
+- Размеры в модели: длина 9,90 м, ширина 3,34 м, высота 4,09 м без гибкой антенны. Проверить их не по чему, размеров машины в источниках нет.
+- Крышу и моторный отсек сверху на фото не видно, там всё как у наших М1 и М2.
+- Красные крышки спереди видны на фото. Сзади они сделаны такими же по картинке War Thunder.
+- Лопата и наклонная труба на правом борту взяты оттуда же, на выставочной машине их нет.
+- Сколько грязи и потёртостей, решено на глаз.
+- Переворачивать машину кверху дном нельзя: детали, которых камера сверху не видит, убраны.
+- В самой Roblox Studio файлы **не проверялись**.
+
+### Анимации Бук-М3 / Buk-M3 animations
+
+![Бук-М3, развёртывание](anim/buk_m3/stills/buk_m3_deploy.jpg)
+
+Папка `anim/buk_m3/`, 14 клипов: езда, повороты на ходу и на месте, торможение, развёртывание, сворачивание, поворот башни, слежение за целью. Клипов пуска нет: контейнеры закрыты и остаются на раме, снаружи двигаться нечему.
+
+| Файл | Что это |
+|---|---|
+| `anim/buk_m3/video/presentation_Buk_M3.mp4` | все анимации подряд, 1920×1080, без звука |
+| `anim/buk_m3/Buk_M3_anim.glb` | машина с текстурами и 14 клипами, гусеницы на костях. 19,9 МБ |
+| `anim/buk_m3/Buk_M3_track_phases.glb` | гусеницы без костей, четыре положения на борт. Для игры, где машин много |
+| `anim/buk_m1/roblox/BukTracks.lua` | скрипт, который переключает эти положения. Для М3 третьим аргументом передать `"BukM3_"` |
+| `anim/buk_m3/TIMELINE.md`, `timeline.json` | время событий и значения по кадрам |
+| `anim/buk_m3/REPORT.md` | что подтверждено источниками, что допущение |
+| `anim/buk_m3/video/`, `storyboards/`, `stills/` | отдельные ролики, раскадровки, кадры |
+
+Раму с контейнерами не поднимайте выше 55°: поддон заденет корму.
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/buk_m3/video/presentation_Buk_M3.mp4
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/buk_m3/Buk_M3_anim.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/buk_m3/Buk_M3_track_phases.glb
 
 ## Радар «Купол-М1» / Kupol-M1 radar (9S18M1)
 

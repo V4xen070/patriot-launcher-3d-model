@@ -44,10 +44,10 @@ if KUP:
     LIDS={'Lid_1':49.,'Lid_2':31.,'Lid_3':71.}      # opening angle of the flaps on the right side (photos of the working machine)
     PIV={**{b:a for a,b in _K.items() if b!='Roof'},'Wheel':'Buk_Wheel_L1','Idler':'Buk_Idler_L','Sprocket':'Buk_Sprocket_L'}; CNT=dict(Wheel=12,Idler=2,Sprocket=2); MOV=('Hull',)+tuple(_K.values()); LIFT=MOV; VISP=(POSES[0],POSES[1],POSES[3]); STATIC=('Hull','Roof')
     if KUP3:      # later vehicle: seven wheels, no flaps, four thin rods at the head of the mast
-        SETS=dict(hull=tuple(k for k in SETS['hull'] if not k.startswith('Lid'))+('Rod_0','Wire'),antenna=SETS['antenna']); _K={a:b for a,b in _K.items() if not b.startswith('Lid')}; _K.update({f'Kup_Rod_{k}':f'Rod_{k}' for k in range(6)}); _K['Kup_Wire']='Wire'; LIDS={}
-        PIV={**{b:a for a,b in _K.items() if b!='Roof'},'Wheel':'Buk_Wheel_L1','Idler':'Buk_Idler_L','Sprocket':'Buk_Sprocket_L'}; CNT['Wheel']=14; CNT['Rod_0']=6; MOV=('Hull',)+tuple(_K.values()); LIFT=MOV
+        SETS=dict(hull=tuple(k for k in SETS['hull'] if not k.startswith('Lid'))+('Rod_0','Wire_0'),antenna=SETS['antenna']); _K={a:b for a,b in _K.items() if not b.startswith('Lid')}; _K.update({f'Kup_Rod_{k}':f'Rod_{k}' for k in range(6)}); _K.update({f'Kup_Wire_{k}':f'Wire_{k}' for k in(0,1)}); LIDS={}
+        PIV={**{b:a for a,b in _K.items() if b!='Roof'},'Wheel':'Buk_Wheel_L1','Idler':'Buk_Idler_L','Sprocket':'Buk_Sprocket_L'}; CNT['Wheel']=14; CNT['Rod_0']=6; CNT['Wire_0']=2; MOV=('Hull',)+tuple(_K.values()); LIFT=MOV
     _g=group
-    def group(n): n=n.split('.')[0]; return 'Rod_0' if n.startswith('Kup_Rod_') else _K.get(n) or _g(n)
+    def group(n): n=n.split('.')[0]; return 'Rod_0' if n.startswith('Kup_Rod_') else 'Wire_0' if n.startswith('Kup_Wire_') else _K.get(n) or _g(n)
     def scene(pre=''):
         import bpy; sc=bpy.context.scene.collection; G={}
         for p in('hull','run','ant','mast'):

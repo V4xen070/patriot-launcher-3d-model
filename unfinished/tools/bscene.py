@@ -47,7 +47,7 @@ def pose_i(O,p,final=True):
     else: pose_l(O,p[0],p[1],p[2]*90,p[3]*90,final=final)
 if KUP:
     CHILD=('Array','LegU','LegL','CylB','CylR'); TREE={**{k:'Post' for k in CHILD},'Top':'Array','Mast_1':'Mast_0','Mast_2':'Mast_0','Mast_3':'Mast_0','Stay_B':'Mast_0'}      # everything else hangs on the root
-    RODS=tuple(f'Rod_{k}' for k in range(6)) if KUP3 else (); TREE.update({k:'Mast_3' for k in (*RODS,'Wire')} if KUP3 else {})
+    RODS=tuple(f'Rod_{k}' for k in range(6)) if KUP3 else (); WIRES=('Wire_0','Wire_1') if KUP3 else (); TREE.update({k:'Mast_3' for k in (*RODS,*WIRES)} if KUP3 else {})
     def locals_(p):
         """part -> matrix relative to its parent, source axes"""
         M=mats(*p); lid=_read()['lid']
@@ -69,6 +69,6 @@ if KUP:
         I=Matrix.Identity(4); F=Matrix.Translation(OFF if final else V((0,0,0))); put('Root',None,I); O['Root'].matrix_basis=I if final else Matrix.Translation(OFF)
         for n in('Hull','Roof','Track_L','Track_R'): put(n,ME[n],I,'Root')
         for n,(k,M) in run.items(): put(n,ME[k],F@M,'Root')
-        for n in(*LIDS,'Post','Array','Top','LegU','LegL','CylB','CylR','Mast_0','Mast_1','Mast_2','Mast_3','Stay_A','Stay_B',*RODS,*(('Wire',) if KUP3 else ())): put(n,ME['Rod_0' if n in RODS else n],I,TREE.get(n,'Root'))
+        for n in(*LIDS,'Post','Array','Top','LegU','LegL','CylB','CylR','Mast_0','Mast_1','Mast_2','Mast_3','Stay_A','Stay_B',*RODS,*WIRES): put(n,ME['Rod_0' if n in RODS else 'Wire_0' if n in WIRES else n],I,TREE.get(n,'Root'))
         pose_l(O,final=final); return O
 

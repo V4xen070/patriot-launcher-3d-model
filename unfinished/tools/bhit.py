@@ -89,7 +89,7 @@ JOB=[]; I4=Matrix.Identity(4)
 for n in SETS[SET]:
     if n.startswith('Track'): continue
     P=[o for o in D if o.name.split('.')[0]==PIV[n]][0].matrix_world.copy() if n in PIV else I4; L=[o for o in obs if group(o.name)==n and not o.name.startswith('Buk_Roller')]
-    if n in('Wheel','Idler','Sprocket','Rod_0'): L=[o for o in L if o.name==PIV[n]]
+    if n in('Wheel','Idler','Sprocket','Rod_0','Wire_0'): L=[o for o in L if o.name==PIV[n]]
     if n=='Missile': L=L[:1]
     JOB.append((n,'L_'+n,P,L))
 if SET=='hull':
