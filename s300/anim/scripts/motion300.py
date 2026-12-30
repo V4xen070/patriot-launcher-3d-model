@@ -54,9 +54,9 @@ elif MODE == 'collide':
     if CAR63:      # антенна и мачта при развёртывании, поворот станции на полный круг
         CIR = still(12., 1); CIR['az'] = np.linspace(0, 360, len(CIR['t'])); A0 = get
         def get(n): return (CIR, {}) if n == 'full_circle' else A0(n)
-        BOOM = [n for n in TURN if n != 'Radar_Cabin' and not n.startswith('Duct')] + MAST
+        BOOM = [n for n in TURN if n != 'Radar_Cabin'] + MAST
     static = [n for n in P0 if n not in BOOM and n not in JACKS and n not in WHEELS and not n.startswith('Lift')]
-    for n, G, H, step in ((('deploy_game', [b for b in BOOM if b != 'Mast_Whip'], static + ['Mast_1'], 30), ('deploy_game', JACKS, static + WHEELS, 20), ('full_circle', TURN[:3] + TURN[5:], [s for s in static if s not in TURN] + MAST[:4], 24), ('drive_turn_left', WHEELS[:4], static, 40)) if CAR63 else (('deploy_real', [b for b in BOOM if 'Rig' not in b and 'Cap' not in b] + ['Boom_Rig'], static + WHEELS + ['Lift_Cyl'], 120), ('deploy_real', JACKS, static + WHEELS, 40), ('drive_turn_left', WHEELS[:4], static, 20), ('drive_turn_right', WHEELS[:4], static, 20))):
+    for n, G, H, step in ((('deploy_game', [b for b in BOOM if b != 'Mast_Whip'], static + ['Mast_1'], 30), ('deploy_game', JACKS, static + WHEELS, 20), ('full_circle', TURN, [s for s in static if s not in TURN] + MAST[:4], 24), ('drive_turn_left', WHEELS[:4], static, 40)) if CAR63 else (('deploy_real', [b for b in BOOM if 'Rig' not in b and 'Cap' not in b] + ['Boom_Rig'], static + WHEELS + ['Lift_Cyl'], 120), ('deploy_real', JACKS, static + WHEELS, 40), ('drive_turn_left', WHEELS[:4], static, 20), ('drive_turn_right', WHEELS[:4], static, 20))):
         k, _ = get(n); A = matrices(k, P0); N = len(k['t']); base = {}; [base.update({q: max(c, base.get(q, 0)) for q, c in touching(A, i, G, H).items()}) for i in ((0, N - 1) if 'deploy' in n else (0,))]; new = {}
         for i in range(step, N - 1, step):
             for q, c in touching(A, i, G, H).items():

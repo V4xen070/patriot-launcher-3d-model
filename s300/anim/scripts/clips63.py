@@ -7,23 +7,23 @@ import clips300 as C3
 
 XC = .18; PIV = np.array((1.83, 0., 3.606)); UP = 58.; FT, TP = np.array((.10, 1.47, 3.395)), np.array((2.33, 1.475, -.055)); SF, ST = np.array((-1.82, 1.34, 3.465)), np.array((.82, 1.43, -.045))
 NEST = (3.47, 3.54, 3.62, 3.70, 3.70); MAST = ['Mast_1', 'Mast_2', 'Mast_3', 'Mast_4', 'Mast_Whip']; MZ = (4.66, 5.92, 7.21, 8.59, 8.59); LIDS = ['Lid_1', 'Lid_2']; SLEW = 12.
-TURN = ['Radar_Cabin', 'Radar_Array', 'Feed', 'Duct_L', 'Duct_R'] + [f'{a}_{s}' for a in ('Strut', 'Strut_Rod1', 'Strut_Rod2', 'Stay_Post', 'Stay_Bar') for s in 'LR']
+TURN = ['Radar_Cabin', 'Radar_Array', 'Feed'] + [f'{a}_{s}' for a in ('Strut', 'Strut_Rod1', 'Strut_Rod2', 'Stay_Post', 'Stay_Bar') for s in 'LR']
 EPS = 1e-3      # спрятанная деталь сжата в точку: в игре вместо этого прозрачность
 
 
 def still(T, on=0.):
     """on 0: походное положение, 1: боевое."""
-    k = blank(T); n = len(k['t']); [k.__setitem__(a, np.full(n, float(on))) for a in ('ant', 'mast', 'lid', 'feed', 'crown', 'duct')]; k['out'][:] = on; k['az'] = np.zeros(n); return k
+    k = blank(T); n = len(k['t']); [k.__setitem__(a, np.full(n, float(on))) for a in ('ant', 'mast', 'lid', 'feed', 'crown')]; k['out'][:] = on; k['az'] = np.zeros(n); return k
 
 
 def clip_deploy_game():
     k = still(10.); t = k['t']
     for i, a in enumerate((.3, .3, .8, .8)): k['out'][:, i] = ramp(t, a, a + 1.4)
-    k['duct'] = smooth((t - 1.9) / .35); k['lid'] = smooth((t - 1.2) / .7); k['ant'] = ramp(t, 2.2, 6.0); k['feed'] = ramp(t, 4.6, 6.2); k['crown'] = smooth((t - 5.7) / .35); k['mast'] = ramp(t, 6.1, 9.3); return k, dict(loop=False)
+    k['lid'] = smooth((t - 1.2) / .7); k['ant'] = ramp(t, 2.2, 6.0); k['feed'] = ramp(t, 4.6, 6.2); k['crown'] = smooth((t - 5.7) / .35); k['mast'] = ramp(t, 6.1, 9.3); return k, dict(loop=False)
 
 
 def clip_stow_game():
-    k = clip_deploy_game()[0]; [k.__setitem__(a, k[a][::-1].copy()) for a in ('out', 'duct', 'lid', 'ant', 'feed', 'crown', 'mast')]; return k, dict(loop=False, note='deploy_game в обратную сторону')
+    k = clip_deploy_game()[0]; [k.__setitem__(a, k[a][::-1].copy()) for a in ('out', 'lid', 'ant', 'feed', 'crown', 'mast')]; return k, dict(loop=False, note='deploy_game в обратную сторону')
 
 
 def slew(t, a, d, w=SLEW, r=.6):
@@ -67,7 +67,7 @@ def matrices(k, P):
         f = np.array((XC + FT[0], s * FT[1], FT[2])); v = on((-TP[0], s * TP[1], TP[2])) - f; L = np.linalg.norm(v, axis=1); d = v / L[:, None]; Q = aim(v); b2 = L - .88; b1 = np.maximum(b2, 0) * .5; B['Strut_' + q] = put(Q, np.repeat(f[None], n, 0)); B['Strut_Rod1_' + q] = put(Q, f + d * b1[:, None]); B['Strut_Rod2_' + q] = put(Q, f + d * b2[:, None])
         a = np.array((XC + SF[0], s * SF[1], SF[2])); e = on((-ST[0], s * ST[1], ST[2])); r, bar = .455, 3.07; D = e - a; l = np.hypot(D[:, 0], D[:, 2]); g = np.arctan2(D[:, 2], D[:, 0]) + np.arccos(np.clip((r * r + l * l - bar * bar) / (2 * r * l), -1, 1)); h = a + np.stack((r * np.cos(g), np.zeros(n), r * np.sin(g)), -1); w = e - h
         B['Stay_Post_' + q] = put(rot('y', math.pi / 2 - g), np.repeat(a[None], n, 0)); B['Stay_Bar_' + q] = put(rot('y', -np.arctan2(w[:, 2], w[:, 0])), h)
-    RT = about(rot('z', k['az'] * D2), np.array((XC, 0., 0.))); A = {}; hide = dict(Mast_Whip=k['crown'], Duct_L=1 - k['duct'], Duct_R=1 - k['duct'])
+    RT = about(rot('z', k['az'] * D2), np.array((XC, 0., 0.))); A = {}; hide = dict(Mast_Whip=k['crown'])
     for o, M in P.items():
         L = np.repeat(M[None], n, 0)
         if o in WHEELS: j = WHEELS.index(o); c = M[:3, 3]; A[o] = root @ about(rot('z', G[:, j]) @ rot('y', k['roll'][:, j]), c) @ L; continue
@@ -93,7 +93,7 @@ if __name__ == '__main__' and sys.argv[1:] == ['poses']: poses()
 elif __name__ == '__main__':
     J = json.load(open(os.path.join(CACHE, 'poses63.json'))); P, Q = [{o: np.array(m) for o, m in J[s].items()} for s in ('Travel', 'Deployed')]; bad = 0
     for nm, pose, hid, i in (('deploy_game', P, J['Travel_hidden'], 0), ('deploy_game', Q, J['Deployed_hidden'], -1), ('stow_game', Q, J['Deployed_hidden'], 0), ('stow_game', P, J['Travel_hidden'], -1), ('idle', Q, J['Deployed_hidden'], 0)):
-        A = matrices(get(nm)[0], P); e = max((float(np.abs(A[o][i] - pose[o])[:3].max()) * 1000, o) for o in P if o not in hid); gone = max(np.linalg.norm(A[o][i][:3, 0]) for o in hid); bad += e[0] > 2 or gone > .01; print(f'{nm:12s} кадр {i:3d}: до {e[0]:.3f} мм или тысячных поворота, хуже всех {e[1]}; спрятанные детали {gone:.3f}')
+        A = matrices(get(nm)[0], P); e = max((float(np.abs(A[o][i] - pose[o])[:3].max()) * 1000, o) for o in P if o not in hid); gone = max((np.linalg.norm(A[o][i][:3, 0]) for o in hid), default=0.); bad += e[0] > 2 or gone > .01; print(f'{nm:12s} кадр {i:3d}: до {e[0]:.3f} мм или тысячных поворота, хуже всех {e[1]}; спрятанные детали {gone:.3f}')
     for nm in NAMES:
         k, info = get(nm); A = matrices(k, P); jump = max((np.abs(np.diff(A[o][:, :3, 3], 2, axis=0)).max() * FPSC ** 2, o) for o in P if o not in WHEELS); loop = max(np.abs(A[o][0] - A[o][-1]).max() for o in P if o not in WHEELS) if info['loop'] else 0; w = np.abs(np.diff(k['az'])).max() * FPSC; print(f'{nm:18s} {k["t"][-1]:6.2f} с  наибольшее ускорение {jump[0]:.1f} м/с² ({jump[1]})  шов цикла {loop * 1000:.2f} мм  поворот до {w:.1f}°/с'); bad += loop > .001 or jump[0] > 12
     print('ОК' if not bad else 'ЕСТЬ ОШИБКИ'); sys.exit(bool(bad))

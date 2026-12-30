@@ -273,7 +273,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | Материал | Детали | Текстуры |
 |---|---|---|
 | `M_5N63S_array` | `Radar_Array`, `Strut_*`, `Stay_*` | `5n63s_array_*` |
-| `M_5N63S_radar` | `Radar_Cabin`, `Feed`, `Duct_*` | `5n63s_radar_*` |
+| `M_5N63S_radar` | `Radar_Cabin`, `Feed` | `5n63s_radar_*` |
 | `M_5N63S_control` | `Control_Cabin`, `Whip_*` | `5n63s_control_*` |
 | `M_5N63S_cab` | `Cab`, `Hood`, `Grille`, `Bumper`, `Antenna`, `Power`, `Lid_*`, `Mast_*` | `5n63s_cab_*` |
 | `M_5N63S_chassis` | `Frame`, `Chassis_Gear`, `Jack_*` | `5n63s_chassis_*` |
@@ -292,7 +292,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `Lid_1`, `Lid_2` | крышки энергоблока открываются на 118° |
 | `Jack_*` | опоры опускаются на 0,5 м |
 
-`Mast_Whip` (антенна на мачте) есть только в рабочем файле. `Duct_L` и `Duct_R` (светлые рукава под плитой) только в походном.
+`Mast_Whip` (антенна на мачте) есть только в рабочем файле.
 
 ## Тягач отдельно
 
