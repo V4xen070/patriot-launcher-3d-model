@@ -48,10 +48,10 @@ def check():
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=os.path.join(RB, 'launch_assets.glb')); T = {}
     for o in bpy.data.objects:
         if o.type == 'MESH': o.data.calc_loop_triangles(); T[o.name] = (len(o.data.loop_triangles), len(o.data.materials))
-    big = {k: v for k, v in T.items() if v[0] > 20000 or v[1] != 1}; im = {i.name: tuple(i.size) for i in bpy.data.images if i.size[0]}; bad += bool(big); print('ОК ' if not big else 'НЕТ', 'launch_assets: ракета', T['Missile_5V55R'], 'всего', sum(v[0] for v in T.values()), 'треугольников, деталей', len(T), 'нарушают предел', big, im); return bad
+    big = {k: v for k, v in T.items() if v[0] > 20000 or v[1] != 1}; im = {i.name: tuple(i.size) for i in bpy.data.images if i.size[0]}; bad += bool(big); print('ОК ' if not big else 'НЕТ', 'launch_assets: ракета', T[MISSILE], 'всего', sum(v[0] for v in T.values()), 'треугольников, деталей', len(T), 'нарушают предел', big, im); return bad
 
 
-if __name__ == '__main__':
+def main():
     if 'check' in sys.argv: sys.exit(check())
     os.makedirs(RB, exist_ok=True); load(KEYS); J, B = X.geometry(os.path.join(CACHE, '_geo.glb'))
     for c in TUBES: A, n = tracks([(c, 0., '')]); assert len(A) == len(J['nodes']), (len(A), len(J['nodes'])); X.write(f'launch_{c}', J, B, A, np.zeros(n), 60.)
@@ -62,3 +62,6 @@ if __name__ == '__main__':
     J, B = X.geometry(os.path.join(CACHE, '_geo.glb')); assert len(A) == len(J['nodes']); X.write('launch_salvo', J, B, A, np.zeros(n), 60.); reference(); load(); p = os.path.join(RB, 'launch_assets.glb')
     for o in bpy.context.scene.objects: o.select_set(o.type == 'MESH')
     bpy.ops.export_scene.gltf(filepath=p, use_selection=True, export_image_format='JPEG', export_image_quality=90, export_animations=False); print(p, round(os.path.getsize(p) / 1e6, 1), 'МБ')
+
+
+if __name__ == '__main__': main()

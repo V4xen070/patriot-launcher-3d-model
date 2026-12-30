@@ -87,6 +87,10 @@ def run(V, G, name, W, fr, slow=False, night=False, post=None):
         if T: print(f, ' '.join(T), flush=True)
 
 
-if __name__ == '__main__':
+def main():
     sim, cams, W, fr = sys.argv[1], sys.argv[2].split(','), int(sys.argv[3]), [int(a) for a in sys.argv[4].split(':')]; slow, NIGHT, CAN = 'slow' in sys.argv[5:], bool(os.environ.get('NIGHT')), int(os.environ.get('CAN', 0))
     V, G = setup(sim, cams, W, NIGHT, can=CAN or None); run(V, G, sim + (f'c{CAN}' if CAN else ''), W, fr, slow, NIGHT)
+
+
+if __name__ == '__main__': main()
+

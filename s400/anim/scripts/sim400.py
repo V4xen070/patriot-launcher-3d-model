@@ -14,5 +14,18 @@ def solids(s):
     s.solid[:] = m
 
 
-S.solids = solids
+def jets(c, t):
+    """До зажигания как у С-300 со своими клубами. Дальше по кадрам 33-50: огонь у сопла гаснет за 0,05-0,07 с, через 0,14 с вокруг контейнеров уже кремовый клуб 11 м шириной, через 0,35 с он закрывает обе машины."""
+    q = t - T_IGN
+    if q <= 0: return J0(c, t)
+    n, d = tail(c, t), axis(t); r = min(1., q / .035); v = float(S.speed300(t)); w = max(0., 1 - max(0., q - .22) / .5)
+    J = [dict(P=n - d * .1, D=-d, L=2.5 + 9. * min(1., q / .06) * max(0., 1 - max(0., q - .30) / .3), r0=.36, r1=.50 + 1.7 * r, V=(215. - v) * r, turb=55., dens=1.25, temp=1.7, expand=42. + 40. * w)]
+    a = min(1., max(0., q - .095) / .05) * max(0., 1 - max(0., q - .26) / .36) ** 1.2      # струя упёрлась в землю и расходится
+    if a > 0:
+        g = np.array((*TUBES[c], 0.)); w = min(1., (q - .095) / .16); J.append(dict(P=g + (-.2, 0, .9), R=1.5 + 2.4 * w, flat=.45, Q=1450. * a, dens=1.1, temp=.5 * max(0., 1 - (q - .095) / .10), kick=20. * a))
+        for i in range(7): an = i * .8976 + .35; rr = 1.6 + 5.2 * w * (.8 + .4 * math.sin(i * 2.4)); J.append(dict(P=g + (math.cos(an) * rr, math.sin(an) * rr, 1.1 + .5 * math.sin(i * 1.7)), R=.8 + .9 * w, flat=.8, Q=120. * a, dens=1., temp=0., kick=15. * a))
+    return J
+
+
+J0 = S.jets; S.solids, S.jets = solids, jets; os.environ.setdefault('PAR', '{"cool": 21.0, "dust": 4.2}')
 if __name__ == '__main__': S.main()

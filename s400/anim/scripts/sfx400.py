@@ -7,7 +7,7 @@ kavkaz  10,05-13,80 и 14,00-17,90 рёв издалека; 74,00-79,70 гул �
 import sys, soundfile as sf
 from scipy.signal import butter, sosfilt, resample_poly
 from scipy.ndimage import gaussian_filter1d
-OUTW = sys.argv[1] if len(sys.argv) > 1 else None; sys.argv = ['x']
+OUTW = sys.argv[1] if __name__ == '__main__' and len(sys.argv) > 1 else None
 from k400 import *
 SR = 48000; OUT = os.path.join(ANIM, 'sounds'); R4 = os.environ['REF400']; os.makedirs(OUT, exist_ok=True); flt = lambda x, f, kind, o=2: sosfilt(butter(o, f, kind, fs=SR, output='sos'), x, axis=0); _S = {}
 
@@ -41,7 +41,9 @@ def near():
     """Близкий пуск одним куском, как записан; дальше рёв уходит вдаль на соседних записях."""
     x = src('v2013', SEG, 20.25); L = .55; k = int(L * SR); w = np.sin(np.linspace(0, np.pi / 2, k))[:, None]; g = lambda q: q / rms(q[:SR]); a = rms(x[int(1.6 * SR):int(2.6 * SR)]); tail = np.concatenate([edge(g(src('kavkaz', 14.3, 17.9)), .0, 0.), ]); far = g(src('v2013', 21.5, 24.95))
     t = np.arange(len(tail)) / SR; tail = flt(tail, 2600, 'low', 1) * (a * .62 * np.exp(-t / 2.6))[:, None]; t = np.arange(len(far)) / SR; far = flt(far, 1500, 'low', 1) * (a * .30 * np.exp(-t / 1.7))[:, None]; k2 = int(1.2 * SR); w2 = np.sin(np.linspace(0, np.pi / 2, k2))[:, None]
-    tail[:k] *= w; x[-k:] *= w[::-1]; y = np.zeros((len(x) + len(tail) + len(far), 2)); put(y, x, 0); tail[-k2:] *= w2[::-1]; put(y, tail, len(x) / SR - L); far[:k2] *= w2; put(y, far, (len(x) + len(tail)) / SR - L - 1.2); y = y[:int(9.6 * SR)]; y[-SR:] *= (np.linspace(1, 0, SR) ** 1.5)[:, None]; return y
+    tail[:k] *= w; x[-k:] *= w[::-1]; y = np.zeros((len(x) + len(tail) + len(far), 2)); put(y, x, 0); tail[-k2:] *= w2[::-1]; put(y, tail, len(x) / SR - L); far[:k2] *= w2; put(y, far, (len(x) + len(tail)) / SR - L - 1.2); J = len(x) / SR - L
+    q = flt(x[int(1.5 * SR):int(3.3 * SR)], 190, 'low', 3); lv = rms(q); q = loop(q, .5) * lv; m = len(y) - int(J * SR); t = np.arange(m) / SR; y[-m:] += play(q, np.linspace(1., .82, m)) * (np.minimum(t / L, 1.) ** .5 * np.exp(-t / 1.5))[:, None]      # у дальних записей нет низов: рокот из этой же записи затухает плавно
+    y = y[:int(9.6 * SR)]; y[-SR:] *= (np.linspace(1, 0, SR) ** 1.5)[:, None]; return y
 
 
 def launch(dur, shots=((0., 1.),), view='near'):

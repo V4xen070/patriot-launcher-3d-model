@@ -19,6 +19,7 @@ S.CAMS.update({
     'r_close': dict(loc=(9.4, 6.2, 2.0), tgt=(.3, .2, 4.9), lens=33, shift=0),
     'r_top': dict(loc=(25, 23, 29), tgt=(-.8, 0, 2.6), lens=48, shift=0),
 })
+S.CAMS.update({'p_' + k: v for k, v in list(S.CAMS.items())})      # те же камеры для 51П6: кадры и фоны обеих пусковых не смешиваются
 SCN.CAMS.clear(); SCN.CAMS.update(S.CAMS); CAMS = S.CAMS; XM = 3.85      # где стоит начало координат машины в клипах езды
 
 
