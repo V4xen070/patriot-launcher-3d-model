@@ -75,7 +75,7 @@ def build63(d, var=''):
         for i, nm in enumerate(map(str, z['names'])):                       # запекалось в рабочей позе: возврат в свои оси
             k = z['o'] == i; w = np.linalg.inv(z['mw'][i]); src[nm].modifiers.clear(); src[nm].data = mesh(nm, v @ w[:3, :3].T + w[:3, 3], f[k], n[k] @ w[:3, :3].T, uv[k], mt)
     for k, g in (('Cab_Glass', gm), ('Lamp_Glass', lens())): src[k].data.materials.clear(); src[k].data.materials.append(g); flat_uv(src[k].data)
-    return n63.assemble(src)
+    o = n63.assemble(src); bpy.data.objects.remove(o.pop('Steps')); return o      # приставную лестницу убрали из модели; в развёртке её место осталось, чтобы карты не перепекать
 
 
 def build85(d, var=''):

@@ -13,17 +13,17 @@ EPS = 1e-3      # спрятанная деталь сжата в точку: в
 
 def still(T, on=0.):
     """on 0: походное положение, 1: боевое."""
-    k = blank(T); n = len(k['t']); [k.__setitem__(a, np.full(n, float(on))) for a in ('ant', 'mast', 'lid', 'feed', 'crown', 'steps', 'duct')]; k['out'][:] = on; k['az'] = np.zeros(n); return k
+    k = blank(T); n = len(k['t']); [k.__setitem__(a, np.full(n, float(on))) for a in ('ant', 'mast', 'lid', 'feed', 'crown', 'duct')]; k['out'][:] = on; k['az'] = np.zeros(n); return k
 
 
 def clip_deploy_game():
     k = still(10.); t = k['t']
     for i, a in enumerate((.3, .3, .8, .8)): k['out'][:, i] = ramp(t, a, a + 1.4)
-    k['steps'] = smooth((t - .2) / .35); k['duct'] = smooth((t - 1.9) / .35); k['lid'] = smooth((t - 1.2) / .7); k['ant'] = ramp(t, 2.2, 6.0); k['feed'] = ramp(t, 4.6, 6.2); k['crown'] = smooth((t - 5.7) / .35); k['mast'] = ramp(t, 6.1, 9.3); return k, dict(loop=False)
+    k['duct'] = smooth((t - 1.9) / .35); k['lid'] = smooth((t - 1.2) / .7); k['ant'] = ramp(t, 2.2, 6.0); k['feed'] = ramp(t, 4.6, 6.2); k['crown'] = smooth((t - 5.7) / .35); k['mast'] = ramp(t, 6.1, 9.3); return k, dict(loop=False)
 
 
 def clip_stow_game():
-    k = clip_deploy_game()[0]; [k.__setitem__(a, k[a][::-1].copy()) for a in ('out', 'steps', 'duct', 'lid', 'ant', 'feed', 'crown', 'mast')]; return k, dict(loop=False, note='deploy_game в обратную сторону')
+    k = clip_deploy_game()[0]; [k.__setitem__(a, k[a][::-1].copy()) for a in ('out', 'duct', 'lid', 'ant', 'feed', 'crown', 'mast')]; return k, dict(loop=False, note='deploy_game в обратную сторону')
 
 
 def slew(t, a, d, w=SLEW, r=.6):
@@ -67,7 +67,7 @@ def matrices(k, P):
         f = np.array((XC + FT[0], s * FT[1], FT[2])); v = on((-TP[0], s * TP[1], TP[2])) - f; L = np.linalg.norm(v, axis=1); d = v / L[:, None]; Q = aim(v); b2 = L - .88; b1 = np.maximum(b2, 0) * .5; B['Strut_' + q] = put(Q, np.repeat(f[None], n, 0)); B['Strut_Rod1_' + q] = put(Q, f + d * b1[:, None]); B['Strut_Rod2_' + q] = put(Q, f + d * b2[:, None])
         a = np.array((XC + SF[0], s * SF[1], SF[2])); e = on((-ST[0], s * ST[1], ST[2])); r, bar = .455, 3.07; D = e - a; l = np.hypot(D[:, 0], D[:, 2]); g = np.arctan2(D[:, 2], D[:, 0]) + np.arccos(np.clip((r * r + l * l - bar * bar) / (2 * r * l), -1, 1)); h = a + np.stack((r * np.cos(g), np.zeros(n), r * np.sin(g)), -1); w = e - h
         B['Stay_Post_' + q] = put(rot('y', math.pi / 2 - g), np.repeat(a[None], n, 0)); B['Stay_Bar_' + q] = put(rot('y', -np.arctan2(w[:, 2], w[:, 0])), h)
-    RT = about(rot('z', k['az'] * D2), np.array((XC, 0., 0.))); A = {}; hide = dict(Mast_Whip=k['crown'], Steps=k['steps'], Duct_L=1 - k['duct'], Duct_R=1 - k['duct'])
+    RT = about(rot('z', k['az'] * D2), np.array((XC, 0., 0.))); A = {}; hide = dict(Mast_Whip=k['crown'], Duct_L=1 - k['duct'], Duct_R=1 - k['duct'])
     for o, M in P.items():
         L = np.repeat(M[None], n, 0)
         if o in WHEELS: j = WHEELS.index(o); c = M[:3, 3]; A[o] = root @ about(rot('z', G[:, j]) @ rot('y', k['roll'][:, j]), c) @ L; continue

@@ -267,14 +267,14 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `renders/5n63s_*` | рендеры лёгкой модели | |
 
 - Метры, 1 единица = 1 м. Центр машины в начале координат, колёса на нулевой высоте.
-- 99 241 треугольник с учётом копий, 46 деталей, 39 разных сеток. **Не больше 8 914 треугольников на сетку**, один материал на сетку, UV у всех, вырожденных граней нет. Восемь колёс это копии одной сетки.
+- 98 820 треугольников с учётом копий, 45 деталей, 38 разных сеток. **Не больше 8 914 треугольников на сетку**, один материал на сетку, UV у всех, вырожденных граней нет. Восемь колёс это копии одной сетки.
 - Каждый GLB меньше 20 МБ, то есть проходит и через Open Cloud.
 
 | Материал | Детали | Текстуры |
 |---|---|---|
 | `M_5N63S_array` | `Radar_Array`, `Strut_*`, `Stay_*` | `5n63s_array_*` |
 | `M_5N63S_radar` | `Radar_Cabin`, `Feed`, `Duct_*` | `5n63s_radar_*` |
-| `M_5N63S_control` | `Control_Cabin`, `Steps`, `Whip_*` | `5n63s_control_*` |
+| `M_5N63S_control` | `Control_Cabin`, `Whip_*` | `5n63s_control_*` |
 | `M_5N63S_cab` | `Cab`, `Hood`, `Grille`, `Bumper`, `Antenna`, `Power`, `Lid_*`, `Mast_*` | `5n63s_cab_*` |
 | `M_5N63S_chassis` | `Frame`, `Chassis_Gear`, `Jack_*` | `5n63s_chassis_*` |
 | `M_5N63S_wheel` | `Wheel_01` … `Wheel_08` | `5n63s_wheel_*` |
@@ -292,7 +292,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `Lid_1`, `Lid_2` | крышки энергоблока открываются на 118° |
 | `Jack_*` | опоры опускаются на 0,5 м |
 
-`Steps` (лестница) и `Mast_Whip` (антенна на мачте) есть только в рабочем файле. `Duct_L` и `Duct_R` (светлые рукава под плитой) только в походном.
+`Mast_Whip` (антенна на мачте) есть только в рабочем файле. `Duct_L` и `Duct_R` (светлые рукава под плитой) только в походном.
 
 ## Тягач отдельно
 
