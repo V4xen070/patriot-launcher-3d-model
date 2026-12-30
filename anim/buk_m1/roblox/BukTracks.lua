@@ -16,9 +16,10 @@ local LIMIT = 0.3 -- больше этой доли шага за кадр не 
 local Tracks = {}
 Tracks.__index = Tracks
 
-function Tracks.new(car, studsPerMeter, prefix)
+-- prefix: приставка деталей другой машины, pitch: шаг её звена в метрах
+function Tracks.new(car, studsPerMeter, prefix, pitch)
 	local self = setmetatable({}, Tracks)
-	self.pitch = PITCH * studsPerMeter
+	self.pitch = (pitch or PITCH) * studsPerMeter
 	self.sides = {}
 	for _, side in ipairs({ "L", "R" }) do
 		local parts = {}
