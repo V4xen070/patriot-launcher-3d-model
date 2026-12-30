@@ -12,7 +12,7 @@ for _k in('Launcher','Missile','Mast','Lift_0','Lift_1','Lift_2'): SH[_k]=tuple(
 KUP=VAR.startswith('kup'); M3=VAR=='m3'
 if M3: SH.update({'Post':(-1.365,-.020,1.155),'Launcher':(3.277,0,2.539),'Missile':(3.665,0,3.307),'Mast':(3.075,1.030,2.862),'Lift_0':(2.340,0,2.110),'Lift_1':(1.4,0,2.4)})
 if KUP: SH={'Wheel':(0,0,.322),'Idler':(0,0,.645),'Sprocket':(0,0,.645),'Link':(0,0,.10),'Roller':(0,0,.9),'Post':(0,0,0),'Array':(-.491,0,2.764),'Top':(-4.7,0,2.4),'LegU':(-2.1,0,2.8),'LegL':(-.1,0,2.67),'CylB':(-1.4,0,2.8),'CylR':(-1.,0,2.9),'Lid_1':(1.845,1.572,1.694),'Lid_2':(3.28,1.552,1.952),'Lid_3':(1.83,1.369,2.403),'Rod_0':(1.3,1.185,2.66),'Wire_0':(1.3,1.185,2.66)}
-TOR=VAR=='tor'
+TOR=VAR in('tor','tor2')
 if TOR: SH={'Wheel':(0,0,.322),'Idler':(0,0,.688),'Sprocket':(0,0,.668),'Link':(0,0,.10),'Roller':(0,0,.9),'Radar':(-1.85,0,2.94),'Column':(1.82,0,3.27),'Search':(1.77,0,3.688),'Lid_1':(-.531,0,3.476),'Lid_2':(.541,0,3.476)}
 S_=np.zeros((len(NM),3),'f4')
 for i,n in enumerate(NM): S_[i]=SH.get(n,(0,0,0))
@@ -44,7 +44,9 @@ GREEN=lin(83,87,51); DOME=lin(145,152,161); MISG=lin(47,84,48); NOSE=lin(216,215
 if VAR!='m1': DOME=lin(106,104,68)      # flat cover: olive like the rest, a little yellower and glossier (photos of the vehicles 821 and of 2015)
 if M3: DOME=lin(114,108,61); MISG=lin(84,101,95)      # measured on the photos of 2018 against the hull paint in the same light: yellowish glossy covers, cool grey-green containers
 if KUP: DOME=lin(154,159,155); RUB=lin(62,62,60)      # light grey boxes on the back of the antenna, sun-bleached rubber skirts (photos)
+if VAR=='tor2': SH.update(Lid_1=(0,-.704,3.474),Lid_2=(0,.704,3.474))
 if TOR: DOME=lin(103,97,58); RUB=lin(66,66,64)      # yellowish glossy cover of the panel radar, sun-bleached skirts (photos 2005 and 2008)
+if VAR=='tor2': DOME=(np.asarray(GREEN)*.78+np.asarray(DOME)*.22)*1.04      # covers and domes of the M2 carry nearly the vehicle's own green, a little warmer and glossier (videos 2022, photo of the moving vehicle)
 paint=isM('paint','tread'); dome=isM('array'); mis=isM('orange'); nose=isM('cream')&(not KUP)&(not TOR); painted=paint|dome|mis|nose
 skirt=oi('Hull')&paint&(np.abs(Y)>1.600)&(hz>.905)&(hz<1.165)&(X>-1.40)&(X<(6.20 if M3 else 5.75)); flap=oi('Hull')&paint&(X<-1.352)&(np.abs(Y)>1.075)&(np.abs(Y)<1.655)&(hz<1.145)&(hz>.70); soft_=skirt|flap
 if KUP: soft_=oi('Hull')&isM('hose')&(np.abs(Y)>1.585)&(hz>.70)&(hz<1.17); painted=painted|soft_; skirt=flap=np.zeros(n_,bool)
@@ -108,7 +110,7 @@ if LABEL:
     if DOME.mean()>=.2:      # dark letters on the light grey dome
         a=np.zeros((n_,3),'f4'); a=label(a); v=np.clip(a.mean(1)/.72,0,1); C=mix(C,lin(38,40,44),v*.80)
 if TOR and SET=='turret':      # the shallow bulge of the panel radar is always seen on the photos: brighter from the sky above, darker below. Even game light loses that, so a little of it is painted
-    cap=oi('Radar')&dome&(N[:,0]<-.9)&(X<-2.1845)&(Y*Y+(ZZ-3.0)**2<.745**2); t_=(ZZ-3.0)/.745; C*=np.where(cap,1+np.where(t_>0,.12,.18)*t_,1)[:,None]; say(f'bulge texels {cap.sum()}')
+    cap=oi('Radar')&dome&(N[:,0]<-.9)&(X<(-2.0995 if VAR=='tor2' else -2.1845))&(Y*Y+(ZZ-3.0)**2<.745**2); t_=(ZZ-3.0)/.745; C*=np.where(cap,1+np.where(t_>0,.12,.18)*t_,1)[:,None]; say(f'bulge texels {cap.sum()}')
 occ=np.clip(.30+.70*(aoL*.55+aoM*.45),.34,1)*np.clip(.62+.38*aoS,.5,1); C*=occ[:,None]; CC*=occ[:,None]; C=np.clip(C,.004,.92); CC=np.clip(CC,.004,.92); R=np.clip(R,.08,.98); M=np.clip(M,0,1); say('painted')
 # ---- pictures: mean over the texels of a pixel, neighbours fill the space between the islands
 cnt=np.bincount(cell,minlength=BASE*BASE).astype('f4'); msk=(cnt>0).reshape(BASE,BASE); idx=nd.distance_transform_edt(~msk,return_distances=False,return_indices=True).astype('i4')

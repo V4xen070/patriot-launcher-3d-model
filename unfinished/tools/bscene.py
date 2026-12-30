@@ -1,6 +1,6 @@
 """bscene.py : puts the light parts together. assemble(file, final) -> dict of objects; final=True turns everything into the game axes (front -Y, left +X, up +Z, ground z=0, origin between the tracks)"""
 from bparts import *; import bpy; from mathutils import Vector as V,Matrix
-MIDX=2.415 if VAR in('m3','kup3','tor') else 2.3025      # middle of the ground contact, source axes
+MIDX=2.415 if VAR in('m3','kup3','tor','tor2') else 2.3025      # middle of the ground contact, source axes
 OFF=V((-MIDX,0,-ZG))
 R0=Matrix(((0,-1,0,0),(1,0,0,0),(0,0,1,0),(0,0,0,1)))          # source -> game axes: x=-y, y=x
 def assemble(fn,final=True,pre='L_'):
