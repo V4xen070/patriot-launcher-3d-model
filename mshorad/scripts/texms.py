@@ -1,0 +1,28 @@
+"""Развёртка и запекание карт M-SHORAD: python texms.py <атлас> <размер> <папка>
+Атласы: ms_hull корпус, ms_kit навесное, ms_tur башня и пушка, ms_lau пусковые, радар и ракеты, ms_whl колесо."""
+import sys, os, importlib; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '../../s400/scripts'), os.path.join(HERE, '../../s300/scripts')]
+import tex, lib, numpy as np
+from tex import M, V, g, arrays, bpy
+A = sys.argv[1]; K = A.split('_')[1]
+SET = {'ms_hull': (['Hull', 'Ramp', 'DriverHatch'], ['Kit'], 'chassis'), 'ms_kit': (['Kit', 'WireCutter'], ['Hull'], 'cab'), 'ms_tur': (['Turret', 'Gun', 'GunBarrel', 'SightYoke', 'Sight', 'CommanderHatch'], [], 'cab'), 'ms_lau': (['Pod', 'HellfireMount', 'Radar', 'Hellfire', 'Stinger', 'StingerFins'], [], 'cab'), 'ms_whl': (['Wheel'], [], 'wheel')}
+AWAY = {'Radar': (0, 6, 3), 'Hellfire': (0, 9, 3), 'Stinger': (0, 11, 3), 'StingerFins': (0, 13, 3), 'Gun': (0, 5, 0), 'GunBarrel': (0, 9, 0), 'Sight': (0, -5, 0), 'SightYoke': (0, -8, 0), 'CommanderHatch': (0, -11, 0)}      # подвижное запекается поодаль: соседи не оставляют на нём теней
+NAMES, NEAR, tex.K = SET[A]
+tex.A = A; tex.LT = True; tex.N63 = tex.N85 = tex.GREY = tex.WRAP = False; tex.VAR = ''; tex.SOLID = bool(NEAR); tex.ART = None; tex.CUTS = lambda names: [[i] for i in range(len(names))]
+# краска CARC «зелёная», стропы, пластик канистр, ракеты: цвета подобраны по фотографиям DVIDS
+tex.MAT.update({'paint': (g(74, 83, 57), .60, 0, 1), 'dark': (g(30, 31, 31), .50, 0, .7), 'canvas': (g(104, 99, 72), .92, 0, 0), 'cloth2': (g(62, 68, 48), .92, 0, 0), 'tan': (g(181, 146, 110), .62, 0, 0), 'wood': (g(166, 122, 72), .70, 0, 0), 'white': (g(186, 187, 182), .42, .35, .6), 'tubegrey': (g(120, 124, 126), .40, .55, .3), 'red': (g(170, 34, 26), .45, 0, 1),
+    'lensg': (g(120, 214, 60), .08, 0, 0), 'lensc': (g(40, 176, 196), .08, 0, 0), 'glass': (g(26, 34, 52), .07, 0, 0), 'vio': (g(98, 54, 150), .10, 0, 0), 'lamp_y': (g(190, 62, 34), .10, 0, 0), 'blue': (g(56, 118, 146), .50, 0, 1), 'cream': (g(220, 202, 142), .42, 0, 0), 'brass': (g(132, 84, 36), .55, 0, 1), 'steel': (g(118, 115, 108), .42, .85, 0)})
+
+
+def make(lite):
+    lib.PARTS.clear(); lib.LITE = lite; m = importlib.import_module('mshorad'); m.build(); o = lib.finish(hi=not lite); W = {n: x.matrix_world.copy() for n, x in o.items()}; bpy.context.view_layer.update()
+    for n, x in o.items(): b = n.replace('_hi', ''); x.parent = None; x.matrix_world = M.Translation(V(AWAY.get(b, (0, 0, 0))) + lib.PARTS[b].pivot)
+    bpy.context.view_layer.update(); return o
+
+
+def main():
+    os.makedirs(sys.argv[3], exist_ok=True); o = make(False); hi = arrays([o[q] for k in NAMES for q in (k, k + '_hi') if q in o]); hi[4][:] = 0
+    for x in list(bpy.data.objects): bpy.data.objects.remove(x)
+    o = make(True); mw = np.array([np.array(o[k].matrix_world) for k in NAMES]); tex.bake(NAMES, arrays([o[k] for k in NAMES]), hi, [arrays([o[k]]) for k in NEAR], mw)
+
+
+if __name__ == '__main__': main()
