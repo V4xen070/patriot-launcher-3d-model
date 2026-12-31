@@ -38,7 +38,7 @@ def camjson(s, W, F, sub):
         L = [V.cam(s, i * m + (j / sub * m * .5 if sub > 1 else 0)) for j in range(sub)]; Q = []
         for o, R, f in L: A = np.eye(4); A[:3, 0], A[:3, 1], A[:3, 2], A[:3, 3] = R[:, 0], R[:, 1], -R[:, 2], o; Q.append(A.T.ravel().tolist())
         fr[i] = dict(M=Q, f=[float(c[2]) for c in L])
-    hi = V.SHOTS[s]['mode'] == 0; return dict(W=W, H=H, P=P.T.ravel().tolist(), M=fr[F[0]]['M'][0], sun=list(SUN), sunE=5.2, sky=.62 if hi else .55, half=27, sfar=460, sdist=130, ground=700, gnd=(.56, .63, .72) if hi else (.25, .25, .22), blobs=[], frames=fr, flame=dict(on=['Nozzle_L1', 'Nozzle_L2', 'Nozzle_R1', 'Nozzle_R2'], r=.60, len=11., step=1.45, x=-1.22))
+    hi = V.SHOTS[s]['mode'] == 0; return dict(W=W, H=H, P=P.T.ravel().tolist(), M=fr[F[0]]['M'][0], sun=list(SUN), sunE=V.SHOTS[s].get('sunE', 5.2), sky=V.SHOTS[s].get('sky', .62 if hi else .55), half=27, sfar=460, sdist=130, ground=700, gnd=(.56, .63, .72) if hi else (.25, .25, .22), blobs=[], frames=fr, flame=dict(on=['Nozzle_L1', 'Nozzle_L2', 'Nozzle_R1', 'Nozzle_R2'], r=.60, len=11., step=1.45, x=-1.22))
 
 
 def compose(s, W, raw, out, want, once=False):
@@ -56,7 +56,7 @@ def compose(s, W, raw, out, want, once=False):
 
 
 def run(s, W, F, raw, png, sub, procs):
-    os.makedirs(raw, exist_ok=True); os.makedirs(png, exist_ok=True); cj = os.path.join(raw, 'cam.json'); json.dump(camjson(s, W, F, sub), open(cj, 'w')); env = dict(os.environ, WEB=WEB, DONE=png, OUTFPS=str(FPSO), MODEL=MODEL); L = [i for i in F if not os.path.exists(os.path.join(png, f'{i:04d}.png'))] or [F[0]]; q = [F[0]] + [L[len(L) * j // procs] for j in range(1, procs)] + [F[-1] + 1]
+    os.makedirs(raw, exist_ok=True); os.makedirs(png, exist_ok=True); cj = os.path.join(raw, 'cam.json'); json.dump(camjson(s, W, F, sub), open(cj, 'w')); env = dict(os.environ, RAWMAX=os.environ.get('RAWMAX', '60'), WEB=WEB, DONE=png, OUTFPS=str(FPSO), MODEL=MODEL); L = [i for i in F if not os.path.exists(os.path.join(png, f'{i:04d}.png'))] or [F[0]]; q = [F[0]] + [L[len(L) * j // procs] for j in range(1, procs)] + [F[-1] + 1]
     return [subprocess.Popen(['node', NODE, s, cj, raw, f'{x}:{y}:1', str(sub)], env=env, cwd=HERE, stdout=open(os.path.join(raw, f'log{x}.txt'), 'w')) for x, y in zip(q, q[1:])], env
 
 

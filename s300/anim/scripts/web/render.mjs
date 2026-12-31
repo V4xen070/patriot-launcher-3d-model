@@ -10,9 +10,11 @@ const launch = why => {
   br = spawn(E.CHROME || '/opt/pw-browsers/chromium_headless_shell', ['--headless', '--js-flags=--expose-gc', '--disable-component-update', '--disable-background-networking', '--disable-sync', '--disable-default-apps', '--no-sandbox', '--no-first-run', '--disable-extensions', '--mute-audio', '--disable-dev-shm-usage', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--window-size=64,64', '--user-data-dir=' + prof, `http://127.0.0.1:${srv.address().port}/`], { stdio: 'ignore' });
   br.on('exit', c => launch('браузер закрылся, код ' + c));
 };
+// RAWMAX: не больше стольких несобранных кадров на диске, иначе подождать сборщик
+const hold = r => { last = Date.now(); if (E.RAWMAX && fs.readdirSync(out).filter(n => n.endsWith('.raw')).length > +E.RAWMAX) setTimeout(hold, 500, r); else r.end(); };
 const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0]; last = Date.now();
-  if (q.method === 'POST') { const c = []; q.on('data', x => c.push(x)); q.on('end', () => { const d = Buffer.concat(c); r.end(); if (u === '/log') console.log(d.toString()); else if (u === '/err') { console.log('ERR', d.toString()); end(1); } else if (u === '/done') end(0); else { fs.writeFileSync(path.join(out, path.basename(u)), d); got.add(parseInt(path.basename(u))); } }); return; }
+  if (q.method === 'POST') { const c = []; q.on('data', x => c.push(x)); q.on('end', () => { const d = Buffer.concat(c); hold(r); if (u === '/log') console.log(d.toString()); else if (u === '/err') { console.log('ERR', d.toString()); end(1); } else if (u === '/done') end(0); else { fs.writeFileSync(path.join(out, path.basename(u)), d); got.add(parseInt(path.basename(u))); } }); return; }
   if (u === '/job.json') { r.writeHead(200, { 'content-type': mime['.json'] }); return r.end(JSON.stringify({ clip, cam, st0, sub: +sub, list: list.filter(f => !got.has(f)) })); }
   const f = u === '/' ? path.join(D, 'view.html') : u === '/rig.glb' ? path.join(E.WEB, 'rig.glb') : u === '/tex.glb' ? E.MODEL : u.startsWith('/clip/') ? path.join(E.WEB, path.basename(u)) : path.join(E.THREE, u.replace('/three/', ''));
   if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);

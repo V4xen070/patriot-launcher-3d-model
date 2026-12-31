@@ -1353,7 +1353,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ### Анимации С-400 / Animations
 
-Ролики ещё считаются и появятся в `s400/anim/video/`. Клипы, пуск и звуки уже готовы.
+Начинайте с ролика [`presentation_S400.mp4`](s400/anim/video/presentation_S400.mp4).
 
 | Папка | Что внутри |
 |---|---|

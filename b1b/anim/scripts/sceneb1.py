@@ -69,7 +69,7 @@ def follow(s, f, t): f0, u, w = _track(s, 0); i = np.arange(len(w)); m = np.arra
 
 BURN = lambda t: float(s_(np.array((t - 1.9) / .5)) * (1 - s_(np.array((t - 23.4) / .7))))
 SHOTS = dict(
-    taxi=dict(clip='taxi_left', a=0, b=330, mode=2, cam=fixed((78., 26., 2.3), 34, 40, 2, 10)),
+    taxi=dict(sunE=5.6, sky=1.15, clip='taxi_left', a=0, b=330, mode=2, cam=fixed((78., 26., 2.3), 34, 40, 2, 10)),
     taxi_top=dict(clip='taxi_left', a=30, b=300, mode=2, hand=.0004, cam=lambda s, f, t: (np.array((-30., 8., 78.)), np.array((14., 14., 0.)), 29., 0.)),
     controls=dict(clip='controls_check', a=6, b=450, mode=2, cam=chase(0, 15, (-37, -25, 7.5), (-31, -33, 9.5), (-7, -2, 3.8), (-5, -3, 3.6), 30, 28)),
     run=dict(clip='takeoff', a=36, b=330, mode=1, fire=BURN, cam=chase(2, 10.5, (39, -30, 2.0), (-2, -47, 2.4), (5, 0, 4.2), (-1, 0, 4.0), 27, 31)),
@@ -77,11 +77,11 @@ SHOTS = dict(
     gear=dict(clip='takeoff', a=522, b=861, mode=1, fire=BURN, cam=chase(17.5, 28.5, (24, -40, -7), (6, -48, -9), (1, 0, 2.6), (-2, 0, 3.), 36, 33)),
     to_top=dict(clip='takeoff', a=372, b=630, mode=1, fire=BURN, hand=.0004, cam=chase(12, 21, (-72, -14, 92), (-72, -14, 92), (10, 0, 0), (10, 0, 0), 32)),
     sweep=dict(clip='sweep_back', a=0, b=270, mode=0, v=190, cam=chase(0, 9, (-33, -40, 20), (-24, -26, 37), (0, 0, 2), (-3, 0, 1), 28, 27)),
-    turn=dict(clip='turn_fast_right', a=0, b=240, mode=0, v=270, rate=7.5, fire=lambda t: 1., cam=chase(0, 8, (-46, -27, 11), (-52, -20, 15), (2, 0, 2.5), (4, 0, 2.5), 32, 34)),
-    flyby=dict(clip='flight_fast', a=0, b=180, mode=1, v=262, z=58., x0=-760., fire=lambda t: 1., cam=fixed((0., -150., 2.0), 50, 58, 0, 5.5, up=3., near=175.)),
+    turn=dict(clip='turn_fast_right', a=0, b=240, mode=0, v=270, rate=7.5, fire=lambda t: 1., cam=chase(0, 8, (-46, -27, 11), (-52, -20, 15), (2, -1, 1.2), (4, -1, 1.2), 28.5, 30)),
+    flyby=dict(clip='flight_fast', a=0, b=180, mode=1, v=262, z=58., x0=-760., fire=lambda t: 1., cam=fixed((0., -150., 2.0), 50, 58, 0, 5.5, up=3., near=105.)),
     launch=dict(clip='launch_three', a=0, b=276, mode=0, v=190, cam=chase(0, 9, (27, -25, -9.5), (12, -34, -11), (3, 0, -.6), (0, 0, -3.6), 28, 25)),
     missile=dict(clip='launch_one', a=82, b=238, mode=0, v=190, cam=follow),
-    salvo=dict(clip='launch_salvo', a=45, b=510, mode=0, v=190, hand=.0004, cam=chase(1, 17, (-52, -10, 80), (-46, 10, 88), (20, 0, 0), (28, 0, 0), 31, 28)),
+    salvo=dict(clip='launch_salvo', a=45, b=510, mode=0, v=190, hand=.0004, sunE=8.4, sky=.95, cam=chase(1, 17, (-52, -10, 80), (-46, 10, 88), (15, 0, 0), (21, 0, 0), 28.5, 26)),
     approach=dict(clip='approach', a=15, b=345, mode=1, cam=chase(0, 11, (46, -36, -9), (30, -44, -13), (0, 0, 2.6), (0, 0, 2.6), 33, 33)),
     land=dict(clip='landing', a=45, b=270, mode=1, cam=fixed(lambda s: np.array((xat(s, 5.0) + 70, -86., 1.9)), 50, 46, 2, 7, up=3.6, near=100.)),
     land_side=dict(clip='landing', a=186, b=420, mode=1, cam=chase(6, 14, (-34, -40, 3.2), (6, -44, 2.4), (-2, 0, 4), (0, 0, 4), 31, 29)),
