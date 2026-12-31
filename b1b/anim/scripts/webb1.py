@@ -56,7 +56,7 @@ def compose(s, W, raw, out, want, once=False):
 
 
 def run(s, W, F, raw, png, sub, procs):
-    os.makedirs(raw, exist_ok=True); os.makedirs(png, exist_ok=True); cj = os.path.join(raw, 'cam.json'); json.dump(camjson(s, W, F, sub), open(cj, 'w')); env = dict(os.environ, WEB=WEB, DONE=png, OUTFPS=str(FPSO), MODEL=MODEL); L = [i for i in F if not os.path.exists(os.path.join(png, f'{i:04d}.png'))] or [F[0]]; q = [F[0]] + [L[len(L) * j // procs] for j in range(1, procs)] + [F[-1] + 1]
+    os.makedirs(raw, exist_ok=True); os.makedirs(png, exist_ok=True); cj = os.path.join(raw, 'cam.json'); json.dump(camjson(s, W, F, sub), open(cj, 'w')); env = dict(os.environ, RAWMAX=os.environ.get('RAWMAX', '60'), WEB=WEB, DONE=png, OUTFPS=str(FPSO), MODEL=MODEL); L = [i for i in F if not os.path.exists(os.path.join(png, f'{i:04d}.png'))] or [F[0]]; q = [F[0]] + [L[len(L) * j // procs] for j in range(1, procs)] + [F[-1] + 1]
     return [subprocess.Popen(['node', NODE, s, cj, raw, f'{x}:{y}:1', str(sub)], env=env, cwd=HERE, stdout=open(os.path.join(raw, f'log{x}.txt'), 'w')) for x, y in zip(q, q[1:])], env
 
 

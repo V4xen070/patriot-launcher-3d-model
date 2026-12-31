@@ -77,7 +77,7 @@ SHOTS = dict(
     gear=dict(clip='takeoff', a=522, b=861, mode=1, fire=BURN, cam=chase(17.5, 28.5, (24, -40, -7), (6, -48, -9), (1, 0, 2.6), (-2, 0, 3.), 36, 33)),
     to_top=dict(clip='takeoff', a=372, b=630, mode=1, fire=BURN, hand=.0004, cam=chase(12, 21, (-72, -14, 92), (-72, -14, 92), (10, 0, 0), (10, 0, 0), 32)),
     sweep=dict(clip='sweep_back', a=0, b=270, mode=0, v=190, cam=chase(0, 9, (-33, -40, 20), (-24, -26, 37), (0, 0, 2), (-3, 0, 1), 28, 27)),
-    turn=dict(clip='turn_fast_right', a=0, b=240, mode=0, v=270, rate=7.5, fire=lambda t: 1., cam=chase(0, 8, (-46, -27, 11), (-52, -20, 15), (2, 0, 2.5), (4, 0, 2.5), 32, 34)),
+    turn=dict(clip='turn_fast_right', a=0, b=240, mode=0, v=270, rate=7.5, fire=lambda t: 1., cam=chase(0, 8, (-46, -27, 11), (-52, -20, 15), (2, -1, 1.2), (4, -1, 1.2), 28.5, 30)),
     flyby=dict(clip='flight_fast', a=0, b=180, mode=1, v=262, z=58., x0=-760., fire=lambda t: 1., cam=fixed((0., -150., 2.0), 50, 58, 0, 5.5, up=3., near=175.)),
     launch=dict(clip='launch_three', a=0, b=276, mode=0, v=190, cam=chase(0, 9, (27, -25, -9.5), (12, -34, -11), (3, 0, -.6), (0, 0, -3.6), 28, 25)),
     missile=dict(clip='launch_one', a=82, b=238, mode=0, v=190, cam=follow),
