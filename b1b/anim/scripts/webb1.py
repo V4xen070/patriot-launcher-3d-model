@@ -38,7 +38,7 @@ def camjson(s, W, F, sub):
         L = [V.cam(s, i * m + (j / sub * m * .5 if sub > 1 else 0)) for j in range(sub)]; Q = []
         for o, R, f in L: A = np.eye(4); A[:3, 0], A[:3, 1], A[:3, 2], A[:3, 3] = R[:, 0], R[:, 1], -R[:, 2], o; Q.append(A.T.ravel().tolist())
         fr[i] = dict(M=Q, f=[float(c[2]) for c in L])
-    hi = V.SHOTS[s]['mode'] == 0; return dict(W=W, H=H, P=P.T.ravel().tolist(), M=fr[F[0]]['M'][0], sun=list(SUN), sunE=5.2, sky=.62 if hi else .55, half=27, sfar=460, sdist=130, ground=700, gnd=(.56, .63, .72) if hi else (.25, .25, .22), blobs=[], frames=fr, flame=dict(on=['Nozzle_L1', 'Nozzle_L2', 'Nozzle_R1', 'Nozzle_R2'], r=.60, len=11., step=1.45, x=-1.22))
+    hi = V.SHOTS[s]['mode'] == 0; return dict(W=W, H=H, P=P.T.ravel().tolist(), M=fr[F[0]]['M'][0], sun=list(SUN), sunE=V.SHOTS[s].get('sunE', 5.2), sky=V.SHOTS[s].get('sky', .62 if hi else .55), half=27, sfar=460, sdist=130, ground=700, gnd=(.56, .63, .72) if hi else (.25, .25, .22), blobs=[], frames=fr, flame=dict(on=['Nozzle_L1', 'Nozzle_L2', 'Nozzle_R1', 'Nozzle_R2'], r=.60, len=11., step=1.45, x=-1.22))
 
 
 def compose(s, W, raw, out, want, once=False):

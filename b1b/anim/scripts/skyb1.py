@@ -69,16 +69,16 @@ def rho(C, V, x, y, z, h, cover, w):
 @njit(parallel=True, fastmath=True, cache=True)
 def clouds(out, O, R, f, W, H, C, V, sun, zb, zt, cover, seed):
     """Луч идёт сквозь слой облаков шагами: свет солнца через облако, тень снизу, дымка вдали. Пишет цвет и сколько фона осталось видно."""
-    sx, sy, sz = sun; ox, oy, oz = O; th = zt - zb
+    sx, sy, sz = sun; ox, oy, oz = O; th = zt - zb; sk = .0135 / min(3.4, max(1., f / 1.2))      # длинный объектив: шаг мельче, иначе рябь
     for j in prange(H):
         for i in range(W):
             u, v = (i + .5 - W / 2) / W / f, (H / 2 - j - .5) / W / f; dx, dy, dz = R[0, 0] * u + R[0, 1] * v + R[0, 2], R[1, 0] * u + R[1, 1] * v + R[1, 2], R[2, 0] * u + R[2, 1] * v + R[2, 2]; n = 1 / math.sqrt(dx * dx + dy * dy + dz * dz); dx *= n; dy *= n; dz *= n; r = g = b = 0.; tr = 1.
             if abs(dz) > 1e-4:
                 t0, t1 = (zb - oz) / dz, (zt - oz) / dz
                 if t0 > t1: t0, t1 = t1, t0
-                t = max(0., t0); t1 = min(t1, 52000.); jt = 52.9829189 * ((.06711056 * i + .00583715 * j) % 1.); jt -= math.floor(jt); t += jt * max(24., .0135 * t)
+                t = max(0., t0); t1 = min(t1, 52000.); jt = 52.9829189 * ((.06711056 * i + .00583715 * j) % 1.); jt -= math.floor(jt); t += jt * max(24., sk * t)
                 while t < t1 and tr > .015:
-                    ds = max(24., .0135 * t); q = t; z0 = oz + dz * q; h = (z0 - zb) / th; x, y = ox + dx * q, oy + dy * q; p = rho(C, V, x, y, z0, h, cover, ds)
+                    ds = max(24., sk * t); q = t; z0 = oz + dz * q; h = (z0 - zb) / th; x, y = ox + dx * q, oy + dy * q; p = rho(C, V, x, y, z0, h, cover, ds)
                     if p > .003:
                         al = 1 - math.exp(-p * ds * .0125); s = rho(C, V, x + sx * 70., y + sy * 70., z0 + sz * 70., h + sz * 70. / th, cover, max(ds, 40.)) * .6 + rho(C, V, x + sx * 210., y + sy * 210., z0 + sz * 210., h + sz * 210. / th, cover, max(ds, 80.)) * .9; li = math.exp(-1.35 * s); am = .34 + .34 * max(0., h); cr, cg, cb = am * .74 + .70 * li, am * .90 + .655 * li, am * 1.12 + .575 * li
                         z = 1 - math.exp(-q / 21000.); cr, cg, cb = cr * (1 - z) + .47 * z, cg * (1 - z) + .60 * z, cb * (1 - z) + .76 * z; w = tr * al * ss(52000., 30000., q); r += w * cr; g += w * cg; b += w * cb; tr -= w
