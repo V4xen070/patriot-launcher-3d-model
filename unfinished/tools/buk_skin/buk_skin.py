@@ -8,11 +8,11 @@ def sat(C,k,tint=(1,1,1)): L=(C@np.array((.30,.59,.11),np.float32))[...,None]; r
 def paint(v,part):
     t=time.time(); k='Buk%s_%s'%(v,part); D=np.load('/root/work/out/bake_%s.npz'%k); P,Nn,ao,aos,ed,cov=[D[q] for q in('pos','nor','ao','aos','edge','cov')]; dens=float(D['dens']); res=cov.shape[0]; s=300+{'M1':0,'M2':50,'M3':100}[v]
     C0,R0,M0,N0=rd(k,'Color'),rd(k,'Roughness'),rd(k,'Metalness'),rd(k,'Normal')*2-1; w=np.maximum(gaussian_filter(cov.astype(np.float32),2.5),1e-3)[...,None]; Cs=gaussian_filter(C0*cov[...,None],(2.5,2.5,0))/w; h,S_,V=hsv(Cs); h0,s0,v0=hsv(C0)
-    olive=band(h,52,112,6)*step(S_,.20,.30)*step(V,.16,.24); mis=band(h,125,172,6)*step(S_,.28,.40); box=band(h,176,212,5)*step(S_,.12,.20)*step(V,.28,.38)*(v=='M3'); dome=band(h,190,235,6)*step(V,.52,.60)*(v=='M1')*(part=='turret'); red=(1-step(np.minimum(h,360-h),14,22))*step(S_,.55,.70); white=step(V,.70,.80)*(1-step(S_,.12,.20)); cover=band(h,49,63,3)*step(V,.44,.50)*step(S_,.36,.44)*(v!='M1')*(part=='turret')
-    brown=band(h0,4,44,5)*step(s0,.22,.36)*(1-red); pm=np.clip(np.maximum.reduce([olive,mis,box,dome,white,red]),0,1); pk=pm>.5; rubber=(1-pm)*(1-step(V,.34,.42)); metal=M0>.35
+    olive=band(h,46,96,6)*step(S_,.20,.30)*step(V,.16,.24); mis=band(h,106,172,5)*step(S_,.28,.40)*(v!='M3'); box=band(h,112,212,6)*step(S_,.08,.13)*step(V,.20,.28)*(v=='M3')*(part=='hull'); dome=band(h,190,235,6)*step(V,.52,.60)*(v=='M1')*(part=='turret'); red=(1-step(np.minimum(h,360-h),14,22))*step(S_,.55,.70); white=step(V,.70,.80)*(1-step(S_,.12,.20)); cover=band(h,49,63,3)*step(V,.44,.50)*step(S_,.36,.44)*(v!='M1')*(part=='turret')
+    brown=band(h0,4,38,5)*step(s0,.22,.36)*(1-red); pm=np.clip(np.maximum.reduce([olive,mis,box,dome,white,red]),0,1); pk=pm>.5; rubber=(1-pm)*(1-step(V,.34,.42)); metal=M0>.35
     # colour: the bright green of a toy goes back to a field green
     C=C0.copy()
-    for m,q,tn in((olive,.76,(.97,.985,1.03)),(mis,.42,(.86,.77,.80)),(box,.62,(1.02,1.0,.98)),(red,.72,(.88,.92,.92)),(dome,.45,(.97,.97,.94)),(white,.6,(.90,.89,.85)),(cover,.80,(.95,.98,1.05))): C=mix(C,sat(C0,q,tn),m)
+    for m,q,tn in((olive,.76,(.97,.985,1.03)),(mis,.62,(.92,.89,.90)),(box,.80,(.98,.98,.97)),(red,.72,(.88,.92,.92)),(dome,.45,(.97,.97,.94)),(white,.6,(.90,.89,.85)),(cover,.80,(.95,.98,1.05))): C=mix(C,sat(C0,q,tn),m)
     C=mix(C,sat(C0,.42,(.86,.84,.82)),brown*.85)
     base=mix(C,sat(Cs,.62),brown); ao=np.clip(ao,0,1); aos=np.clip(gaussian_filter(np.where(cov,aos,1),.6),0,1); dn=np.clip(Nn[...,2],-1,1); vert=step(1-np.abs(dn),.25,.8); up=step(dn,.35,.95); z=P[...,2]
     st_=lambda q,a=1.9:np.clip((q-.5)*a+.5,0,1); n1,n2,n3=st_(noise(P,.85,1+s,5)),st_(noise(P,5.5,2+s,5)),st_(noise(P,38,3+s,3)); st=st_(noise(P,11,4+s,4,st=(1,1,.07))); far=P[...,0]>3.2      # parts baked apart: wheels, shoes, missiles
