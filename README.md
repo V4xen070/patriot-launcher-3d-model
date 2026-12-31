@@ -345,7 +345,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `s400/anim/glb/92N6/` | станция: езда, развёртывание, поворот антенны, поиск |
 | `s400/anim/roblox/` | ракета, куски крышки, открытый контейнер, путь ракеты. Дым, огонь и пыль общие с Patriot, `anim/roblox/` |
 | `s400/anim/sounds/` | звуки из настоящих записей С-400, OGG |
-| `s400/anim/video/` | ролики |
+| `s400/anim/video/` | ролик |
 | `s400/anim/TIMELINE.md` | время событий и числа для игры |
 | `s400/anim/REPORT.md` | что подтверждено видео, а что принято на глаз |
 
@@ -380,7 +380,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ### Анимации «Искандера» / Animations
 
-Ролики ещё считаются и появятся в `iskander/anim/video/`. Клипы, пуск и звуки уже готовы.
+Начинайте с ролика [`presentation_Iskander.mp4`](iskander/anim/video/presentation_Iskander.mp4).
 
 | Папка | Что внутри |
 |---|---|
@@ -388,7 +388,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `iskander/anim/glb/9P701/` | Искандер-К: то же и крышка контейнера |
 | `iskander/anim/roblox/` | ракеты, половины хомутов, камни, путь ракеты. Дым, огонь и пыль общие с Patriot, `anim/roblox/` |
 | `iskander/anim/sounds/` | звуки из настоящих записей «Искандера», OGG |
-| `iskander/anim/video/` | ролики |
+| `iskander/anim/video/` | ролик |
 | `iskander/anim/TIMELINE.md` | время событий и числа для игры |
 | `iskander/anim/REPORT.md` | что подтверждено видео, а что принято на глаз |
 
