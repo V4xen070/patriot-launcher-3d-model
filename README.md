@@ -17,6 +17,8 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 Новый **ADATS** на «Брэдли» с анимациями и звуками, см. [ниже](#adats-на-брэдли--adats-bradley).
 
+Новый бомбардировщик **B-1B Lancer** с анимациями, сбросом крылатых ракет и звуками, см. [ниже](#b-1b-lancer).
+
 ## Файлы PAC-2 / Files
 
 | Файл | Что это | Размер |
@@ -458,7 +460,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ### Анимации ADATS / Animations
 
-Пуска ракет в этом наборе нет.
+Начинайте с ролика [`presentation_ADATS.mp4`](adats/anim/video/presentation_ADATS.mp4). Пуска ракет в этом наборе нет.
 
 | Папка | Что внутри |
 |---|---|
@@ -466,6 +468,47 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `adats/anim/sounds/` | звуки из настоящих записей «Брэдли», OGG |
 | `adats/anim/TIMELINE.md` | время событий, числа для игры и как крутить гусеницы |
 | `adats/anim/REPORT.md` | что подтверждено видео, а что принято на глаз |
+
+## B-1B Lancer
+
+![B-1B](renders/b1b_01_flight.jpg)
+
+Американский бомбардировщик с поворотным крылом и тремя отсеками под крылатые ракеты. Лёгкий, сразу под Roblox. Без номеров, эмблем и рисунков на борту.
+
+79 947 треугольников, 75 деталей, 7 материалов, самая большая сетка 11 612. Отдельная ракета с раскрывающимися крыльями: 308 треугольников.
+
+| Стоянка | Открытые отсеки | Камера сверху |
+|---|---|---|
+| ![B-1B](renders/b1b_02_ground.jpg) | ![B-1B](renders/b1b_03_bays.jpg) | ![B-1B](renders/b1b_04_top.jpg) |
+
+| Файл | Что это |
+|---|---|
+| `models/B1B_Roblox_ground_2K.glb` | на стоянке, шасси выпущено, текстуры 2K. **Начинайте с него** |
+| `models/B1B_Roblox_ground_1K.glb` | то же, текстуры 1K |
+| `models/B1B_Roblox_flight_2K.glb` | в полёте, отсеки открыты, текстуры 2K |
+| `models/B1B_Missile_2K.glb`, `_1K` | отдельная ракета, крылья раскрыты |
+| `models/B1B_Roblox.blend` | Blender 5.3, сцены `Travel` (стоянка) и `Deployed` (полёт), текстуры внутри файла |
+| `textures/b1b_roblox/2K`, `/1K` | отдельные карты: Color, Normal (OpenGL), Roughness, Metalness |
+| `renders/b1b_*` | картинки |
+| `b1b/scripts/` | как модель построена |
+| `docs/B1B_REFERENCES.md` | фото и видео, по которым сделано |
+
+- Метры, 1 единица = 1 м, вперёд по X. Длина 44,5 м, это около 159 studs.
+- Крылья, предкрылки, закрылки, интерцепторы, стабилизатор, руль, шасси, створки, барабаны, сопла и 24 ракеты стоят отдельными деталями с осями на своих шарнирах.
+- Чёткого снимка внутри отсеков не нашлось: стенки и барабан сделаны просто.
+
+### Анимации B-1B / Animations
+
+Ролик ещё считается и появится в `b1b/anim/video/`. Клипы, звуки и модуль уже готовы.
+
+| Папка | Что внутри |
+|---|---|
+| `b1b/anim/glb/B1B/` | руление, проверка рулей, взлёт, полёт, виражи, поворот крыла, сброс одной, трёх и всех 24 ракет, заход, посадка |
+| `b1b/anim/sounds/` | звуки, OGG; двигатели и форсаж с настоящих роликов B-1B |
+| `b1b/anim/roblox/B1BFlight.lua` | путь самолёта на взлёте и посадке, моменты сброса, дуга ракеты, форсаж |
+| `b1b/anim/textures/b1_flame.png` | факел форсажа |
+| `b1b/anim/TIMELINE.md` | время событий и числа для игры |
+| `b1b/anim/REPORT.md` | что подтверждено видео, а что принято на глаз |
 
 ## Тягач отдельно
 
@@ -525,5 +568,6 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 - С-400, все три машины, в Roblox Studio не проверялись. Что сделано по родственным машинам, а не по фото, перечислено в `s400/anim/REPORT.md`.
 - «Искандер», обе машины, в Roblox Studio не проверялся. Что принято на глаз, перечислено в `iskander/anim/REPORT.md`.
 - M-SHORAD и ADATS в Roblox Studio не проверялись. Что принято на глаз, перечислено в `mshorad/anim/REPORT.md` и `adats/anim/REPORT.md`.
+- B-1B в Roblox Studio не проверялся. Что принято на глаз, перечислено в `b1b/anim/REPORT.md`.
 - 5Н63С в Roblox Studio не проверялась. Подробной версии с текстурами 4K пока нет.
 - У радара в 4K-файлах карты Roughness, Metalness и AO уменьшены до 2K, чтобы файл прошёл по лимиту GitHub 100 МБ. Полные карты лежат в `textures/`.
