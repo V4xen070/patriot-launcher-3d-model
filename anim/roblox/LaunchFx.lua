@@ -202,6 +202,13 @@ function LaunchFx.play(position, direction, name)
 		Width0 = k.flameWidth * M, Width1 = 0.15 * M, Brightness = 5, LightEmission = 1, LightInfluence = 0,
 		Color = ColorSequence.new(Color3.fromRGB(255, 250, 240), Color3.fromRGB(255, 150, 60)), Transparency = curve({ 0, 0 }, { 0.5, 0.15 }, { 1, 1 }),
 	})
+	-- лента свежего следа: клубы дыма вырастают не сразу, без неё след первые полсекунды рвётся на комки
+	local ribbonA, ribbonB = point(position, direction), point(position, direction)
+	local ribbon = make("Trail", host, {
+		Attachment0 = ribbonA, Attachment1 = ribbonB, FaceCamera = true, Lifetime = 1.4, MinLength = 0.1, Enabled = false,
+		Color = ColorSequence.new(Color3.fromRGB(240, 238, 233)), LightEmission = 0, LightInfluence = 1,
+		Transparency = curve({ 0, 0.25 }, { 0.4, 0.45 }, { 1, 1 }), WidthScale = curve({ 0, 0.5 }, { 0.4, 0.85 }, { 1, 1 }),
+	})
 	local stroke
 
 	if k.cold then
@@ -313,7 +320,12 @@ function LaunchFx.play(position, direction, name)
 		if t < k.ign + BURN then
 			tail.WorldPosition = p
 			tip.WorldPosition = p + d * (LENGTH * M)
+			local side = d:Cross(math.abs(d.Y) > 0.9 and Vector3.new(1, 0, 0) or up).Unit * (0.9 * M) -- поперёк пути
+			ribbonA.WorldPosition = p + side
+			ribbonB.WorldPosition = p - side
 		end
+		-- у Бук-М3 лента начинается за срезом контейнера
+		ribbon.Enabled = burning and (k.cold or (p - position).Magnitude > k.tube * M)
 		if stroke then
 			stroke.Enabled = t < k.ign + 0.45
 		end
