@@ -1,6 +1,6 @@
-# Patriot and Buk 3D models: PAC-2 and PAC-3 CRI launchers, AN/MPQ-53 radar, M985 GMT supply truck (MIM-104 / HEMTT), Buk-M1 (9A310M1, SA-11), Buk-M2 (9A317, SA-17), Buk-M3 (9A317M, SA-27), Kupol-M1 radar (9S18M1), Kupol radar for Buk-M3 (9S18M3), Tor-M1 (9A331, SA-15), Tor-M2 (9A331M, SA-15), Nike Ajax launcher and radar (MIM-3), XM975 Roland (M109 chassis), T-72A and T-72B tanks with Kontakt-1 (Russian Army), two worn rebel T-72A, S-300PS launcher (5P85S, SA-10), Flap Lid B radar (5N63S)
+# Patriot and Buk 3D models: PAC-2 and PAC-3 CRI launchers, AN/MPQ-53 radar, M985 GMT supply truck (MIM-104 / HEMTT), Buk-M1 (9A310M1, SA-11), Buk-M2 (9A317, SA-17), Buk-M3 (9A317M, SA-27), Kupol-M1 radar (9S18M1), Kupol radar for Buk-M3 (9S18M3), Tor-M1 (9A331, SA-15), Tor-M2 (9A331M, SA-15), Nike Ajax launcher and radar (MIM-3), XM975 Roland (M109 chassis), M109A6 Paladin howitzer, T-72A and T-72B tanks with Kontakt-1 (Russian Army), two worn rebel T-72A, S-300PS launcher (5P85S, SA-10), Flap Lid B radar (5N63S)
 
-Статичные декоративные 3D-модели: тягач с прицепом-пусковой установкой, тот же тягач с радаром, грузовик снабжения на том же шасси, гусеничные Бук-М1, Бук-М2 и Бук-М3, радары «Купол-М1» и 9С18М3 «Купол», боевые машины «Тор-М1» и «Тор-М2», пусковая Nike Ajax с радаром, американский XM975 Roland, пусковая С-300ПС и станция 5Н63С на МАЗ-543М. PBR-текстуры до 4K.
+Статичные декоративные 3D-модели: тягач с прицепом-пусковой установкой, тот же тягач с радаром, грузовик снабжения на том же шасси, гусеничные Бук-М1, Бук-М2 и Бук-М3, радары «Купол-М1» и 9С18М3 «Купол», боевые машины «Тор-М1» и «Тор-М2», пусковая Nike Ajax с радаром, американские XM975 Roland и гаубица M109A6 «Паладин», пусковая С-300ПС и станция 5Н63С на МАЗ-543М. PBR-текстуры до 4K.
 Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell only: no weapon internals, no functional simulation, not prepared for 3D printing.
 
 Две пусковые на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К обеим готовы анимации, см. ниже. Третья машина: **радар AN/MPQ-53** с тем же тягачом. Четвёртая: **M985 GMT**, грузовик с краном, который возит и перегружает контейнеры. Пятая: **Бук-М1** на гусеницах, сразу в облегчённом виде для Roblox, с анимациями. Шестая: **Бук-М2**, тоже облегчённый и с анимациями. Седьмая: **радар «Купол-М1»** к Бук-М1 и Бук-М2, облегчённый, с анимациями. Восьмая: **Бук-М3** с шестью закрытыми контейнерами, облегчённый, с анимациями. Девятая: **радар 9С18М3 «Купол»** к Бук-М3, облегчённый, с анимациями. Десятая: **«Тор-М1»**, облегчённый, с анимациями и звуками. Одиннадцатая: **«Тор-М2»** на гусеницах, тоже с анимациями и звуками. Двенадцатая: американская **Nike Ajax**, пусковая с ракетой и её радар, с анимациями и звуками. Тринадцатая: американский **XM975 Roland** на шасси M109, с анимациями и звуками. Отдельно лежит советская **С-300ПС (5П85С)**, см. [ниже](#с-300пс-пусковая-5п85с-на-маз-543м--s-300ps-launcher-5p85s), и её станция наведения **5Н63С** с антенной 30Н6, см. [ниже](#5н63с-станция-подсвета-и-наведения--flap-lid-b-radar): обе с лёгкой моделью для Roblox и анимациями.
@@ -20,8 +20,8 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | ![Тор-М2](renders/tor_m2_01_hero.jpg) | ![Nike Ajax](renders/nike_ajax_01_hero.jpg) | ![Радар Nike Ajax](renders/nike_ajax_radar_01_hero.jpg) |
 | **XM975 Roland** | **Т-72А (РФ)** | **Т-72Б (РФ)** |
 | ![XM975 Roland](renders/xm975_roland_01_hero.jpg) | ![Т-72А РФ](renders/t72a_01_hero.jpg) | ![Т-72Б](renders/t72b_01_hero.jpg) |
-| **Т-72А (повстанцы)** | **Т-72А (повстанцы, «Контакт-1»)** | |
-| ![Т-72А повстанцев](renders/t72a_rebel_01_hero.jpg) | ![Т-72А повстанцев с остатками защиты](renders/t72a_rebel_k1_01_hero.jpg) | |
+| **Т-72А (повстанцы)** | **Т-72А (повстанцы, «Контакт-1»)** | **M109A6 «Паладин»** |
+| ![Т-72А повстанцев](renders/t72a_rebel_01_hero.jpg) | ![Т-72А повстанцев с остатками защиты](renders/t72a_rebel_k1_01_hero.jpg) | ![M109A6](renders/m109a6_01_hero.jpg) |
 
 Новая **С-400**: две пусковые и станция 92Н6 с анимациями и звуками, см. [ниже](#с-400-пусковые-5п85т2-и-51п6-станция-92н6--s-400-launchers-and-grave-stone-radar).
 
@@ -1178,6 +1178,71 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/xm975/video/presentation_XM975_Roland.mp4
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/xm975/XM975_Roland_anim.glb
+
+## M109A6 «Паладин» (США) / M109A6 Paladin
+
+![M109A6](renders/m109a6_01_hero.jpg)
+
+Американская самоходная гаубица на том же шасси, что и XM975 Roland. Есть анимации и звуки.
+
+Это внешняя оболочка для игры: внутри пусто, орудие это простые сплошные формы.
+
+| Файл | Что это | Размер |
+|---|---|---|
+| `lite/M109A6_lite.glb` | машина, подвижные узлы отдельными частями. **Начинайте с него** | 14,9 МБ |
+| `lite/M109A6_lite.blend` | Blender 5.3, текстуры внутри файла | 10,9 МБ |
+| `lite/M109A6_lite_iPad.usdz` | просмотр на iPad / iPhone | 13,5 МБ |
+| `lite/textures/M109A6_*` | карты Color, Normal, Roughness, Metalness, 2048 | |
+| `lite/textures_1K/M109A6_*` | те же карты вдвое меньше, имена и UV одинаковые | |
+| `renders/m109a6_01_hero.jpg` … `m109a6_08_aim.jpg` | восемь рендеров | |
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/M109A6_lite.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/M109A6_lite.blend
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/M109A6_lite_iPad.usdz
+
+| | M109A6 |
+|---|---|
+| Треугольники | 121,4 тыс. |
+| Частей | 26 |
+| Самый большой меш | 18 306 |
+| Наборы текстур | 3 по 2K: `M109A6_Hull_*` на корпус, `M109A6_Turret_*` на башню с орудием, `M109A6_Run_*` на катки и гусеницы |
+
+| Узел | Что двигает |
+|---|---|
+| `M109A6_Root` | вся машина, точка на земле |
+| `M109A6_Turret` | башня, круговой поворот |
+| `M109A6_Gun` | передняя часть орудия, подъём от −3° до 75° |
+| `M109A6_Barrel` | ствол, откатывается назад |
+| `M109A6_Lock` | походный стопор на носу, ложится назад, на корпус |
+| `M109A6_Wheel_L1` … `R7`, `M109A6_Idler_*`, `M109A6_Sprocket_*` | катки, ленивцы, ведущие колёса |
+
+Что известно не до конца:
+
+- Чертежей не использовали. Форма снята по фотографиям, общая длина и ширина сверены со справочниками. Длина ствола известна приблизительно, примерно ±0,4 м.
+- Щит орудия, крышка над ним и проём в башне упрощены. Пулемёта, надписей и номеров нет.
+- В самой Roblox Studio файлы **не проверялись**.
+
+### Анимации и звуки M109A6 / M109A6 animations and sounds
+
+![M109A6, выстрел](anim/m109a6/stills/m109a6_fire.jpg)
+
+Папка `anim/m109a6/`, 19 клипов: езда, повороты, башня, подъём ствола, походный стопор, выстрелы. **До переноса в Roblox прочитайте [anim/m109a6/README.md](anim/m109a6/README.md).**
+
+| Файл | Что это |
+|---|---|
+| `anim/m109a6/video/presentation_M109A6.mp4` | все анимации подряд, 1920×1080, **со звуком** |
+| `anim/m109a6/M109A6_anim.glb` | машина с текстурами и 19 клипами. 19,0 МБ |
+| `anim/m109a6/M109A6_track_phases.glb` | гусеницы отдельно, четыре положения для Roblox |
+| `anim/m109a6/sounds/` | 13 звуков OGG и описание, когда какой включать. Выстрел и двигатель записаны с настоящих машин |
+| `anim/m109a6/TIMELINE.md`, `timeline.json` | время событий и значения по кадрам |
+| `anim/m109a6/REPORT.md` | что подтверждено источниками, что допущение |
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/m109a6/video/presentation_M109A6.mp4
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/m109a6/M109A6_anim.glb
 
 ## Перезарядка PAC-2 и PAC-3 / Reload animations
 

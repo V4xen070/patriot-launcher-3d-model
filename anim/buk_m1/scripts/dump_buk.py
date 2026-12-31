@@ -13,10 +13,16 @@ def chan(clip, t0, t1, hz):
     k = {**C.CLIPS, **getattr(C, 'STILL', {})}[clip][0](hz // FPS); a, b = int(round(t0 * hz)), int(round(t1 * hz)); b = min(b, len(k['t']) - 1); return {q: (v[a:b + 1] if isinstance(v, np.ndarray) else v) for q, v in k.items()}
 
 
+def _rest(n): M = REST[n]; p = PARENT.get(n); return _rest(p) @ M if p else M
+REST_W = {n: _rest(n) for n in NAMES}      # место каждой детали в собранной модели
+
+
 def launches(clip, t0):
     """Время схода, точка сопла, направление и разгон каждой ракеты: от них считаются дым и пламя"""
     o = []
     for i, t, *q in getattr(C, 'LAUNCH', {}).get(clip, []):
+        if isinstance(i, dict) and isinstance(i.get('gun'), str):      # выстрел из ствола с дульным тормозом: точка у дульного тормоза и куда смотрит ствол
+            w = world(C.at(C.CLIPS[clip][0](1), int(round(t * FPS)))); g, e = CFG['gun'], math.radians(CFG['gun']['rest']); W0 = w[PRE + i['gun']] @ np.linalg.inv(REST_W[PRE + i['gun']]); d = np.array((0, -math.cos(e), math.sin(e))); p = np.array(g['trun']) + d * g['muzzle']; o.append([t - t0, (W0[:3, :3] @ p + W0[:3, 3]).tolist(), (W0[:3, :3] @ d).tolist(), 1., {**CFG.get('plume', {}), 'gun': 0, 'brake': 1}]); continue
         if isinstance(i, dict) and i.get('gun'):      # выстрел из пушки: точка на срезе ствола и куда он смотрит, снаряда нет
             k = {**C.CLIPS, **getattr(C, 'STILL', {})}[clip][0](1); n = PRE + i['part']; w = world(C.at(k, int(round(t * FPS)))); lo, hi = BOX[n]; w = w[n]; d = -w[:3, 1] / np.linalg.norm(w[:3, 1]); o.append([t - t0, (w[:3, :3] @ np.array(((lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2)) + w[:3, 3]).tolist(), d.tolist(), 0., dict(gun=1, **CFG.get('plume', {}))]); continue
         if isinstance(i, dict):      # выброс вверх из закрытой установки: точка на детали и куда потом летит; ракеты в модели нет, это только эффект

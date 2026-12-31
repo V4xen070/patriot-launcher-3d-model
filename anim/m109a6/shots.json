@@ -1,0 +1,11 @@
+{
+ "pass": {"clip": "pass", "cam": "pass", "from": -1.8, "to": 5.4, "y": -6.0, "sub": 4, "file": "drive_side", "text": "Езда", "note": "6 км/ч, цикл без шва"},
+ "close": {"clip": "pass", "cam": "xclose", "from": -2.6, "to": 3.0, "y": -1.4, "sub": 6, "file": "drive_close", "text": "Ходовая вблизи", "note": "катки и гусеницы крутятся вместе с ходом"},
+ "turn": {"clip": "drive_turn_left", "cam": "mturn", "from": 0.0, "to": 8.9, "y": 3.0, "sub": 4, "file": "drive_turn_left_rts", "text": "Поворот налево", "note": "вид сверху, как в игре"},
+ "stop": {"clip": "brake_stop", "cam": "xstop", "from": 0.0, "to": 4.2, "y": 0.0, "sub": 6, "file": "brake_stop_rear", "text": "Торможение", "note": "загораются стоп-сигналы"},
+ "deploy": {"clip": "gun_deploy", "cam": "mlock", "from": 0.0, "to": 5.0, "sub": 4, "file": "gun_deploy", "text": "К бою", "note": "стопор ложится назад, ствол поднимается"},
+ "aim": {"clip": "aim", "cam": "xrts", "from": 0.0, "to": 3.8, "sub": 6, "file": "aim_rts", "text": "Наведение", "note": "башня и ствол доворачиваются вместе"},
+ "fire": {"clip": "fire", "cam": "mhero", "from": 0.0, "to": 3.0, "sub": 6, "file": "fire_close", "text": "Выстрел", "note": "ствол откатывается и медленно возвращается"},
+ "firehigh": {"clip": "fire_high", "cam": "xfire", "from": 0.0, "to": 3.0, "sub": 6, "file": "fire_high_wide", "text": "Выстрел вверх", "note": "ствол поднят на 45 градусов"},
+ "salvo": {"clip": "salvo_game", "cam": "xrts", "from": 0.0, "to": 10.0, "sub": 4, "file": "salvo_rts", "text": "Три выстрела", "note": "игровой темп, настоящий: до 4 выстрелов в минуту"}
+}
