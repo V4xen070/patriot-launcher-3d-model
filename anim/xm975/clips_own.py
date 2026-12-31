@@ -22,7 +22,7 @@ def pose_own(c, o):
             f = 4.9 * e * e; M = REST[PRE + n + s].copy(); M[:3, 3] += (sg * .9 * e, y * 7. * e + f * math.sin(el), -f * math.cos(el)); o[PRE + n + s] = M @ rot('X', y * 520. * e)
         if c['swing'] > 0:      # рычаг уносит балку назад и вниз, она остаётся ровной
             a = -math.radians(c['swing']); hy, hz = R_['hub']; g = min(1., c['swing'] / 25.); M = o[PRE + 'Arm_' + s].copy(); M[:3, 3] += (sg * R_['out'] * g * g * (3 - 2 * g), hy * math.cos(a) - hz * math.sin(a) - hy, hy * math.sin(a) + hz * math.cos(a) - hz); o[PRE + 'Arm_' + s] = M
-        if c['drop'] > 0: o[PRE + 'Tube_' + s] = T((0, 0, -R_['drop'] * c['drop'])) @ REST[PRE + 'Tube_' + s]
+        o[PRE + 'Tube_' + s] = T((0, 0, -R_['drop'] * c['drop'])) @ REST[PRE + 'Tube_' + s]
         if c['load'] < .5:      # пустой контейнер: ракета и крышки уже улетели
             for n in ('Missile_', 'Cap_', 'CapRear_'): o[PRE + n + s] = REST[PRE + n + s] @ np.diag((1e-4, 1e-4, 1e-4, 1.))
 

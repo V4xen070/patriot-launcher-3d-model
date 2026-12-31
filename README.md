@@ -976,7 +976,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 |---|---|---|
 | `lite/XM975_Roland_lite.glb` | машина, подвижные узлы отдельными частями. **Начинайте с него** | 9,6 МБ |
 | `lite/XM975_Roland_lite.blend` | Blender 5.3, текстуры внутри файла | 5,4 МБ |
-| `lite/XM975_Roland_lite_iPad.usdz` | просмотр на iPad / iPhone | 8,1 МБ |
+| `lite/XM975_Roland_lite_iPad.usdz` | просмотр на iPad / iPhone | 8,2 МБ |
 | `lite/textures/XM975_*` | карты Color, Normal, Roughness, Metalness, 2048 | |
 | `lite/textures_1K/XM975_*` | те же карты вдвое меньше, имена и UV одинаковые | |
 | `renders/xm975_roland_01_hero.jpg` … `xm975_roland_08_aim.jpg` | восемь рендеров | |
@@ -989,8 +989,8 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 | | XM975 Roland |
 |---|---|
-| Треугольники | 112,2 тыс. |
-| Частей | 38 |
+| Треугольники | 113,5 тыс. |
+| Частей | 42 |
 | Самый большой меш | 18 306 |
 | Наборы текстур | 3 по 2K: `XM975_Hull_*` на корпус, `XM975_Turret_*` на башню с ракетами, `XM975_Run_*` на катки и гусеницы |
 
@@ -1001,10 +1001,13 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `XM975_Root` | вся машина, точка на земле |
 | `XM975_Turret` | башня, круговой поворот |
 | `XM975_Arm_L`, `XM975_Arm_R` | балки с контейнерами, подъём от −5° до 80° |
+| `XM975_Door_*`, `XM975_Crank_*`, `XM975_Tube_*` | створки на крыше, рычаги балок и контейнеры, для перезарядки |
 | `XM975_Tracker` | антенна слежения, подъём от −5° до 80° |
 | `XM975_Search` | антенна обзора, вращается без остановки |
 | `XM975_Missile_*`, `XM975_Wings_*`, `XM975_Cap_*`, `XM975_CapRear_*` | ракеты, их крылья и крышки контейнеров |
 | `XM975_Wheel_L1` … `R7`, `XM975_Idler_*`, `XM975_Sprocket_*` | катки, ленивцы, ведущие колёса |
+
+**Рендеры и три ролика сняты до переделки крыши** (створки для перезарядки, штырь переехал на корму), подробности в [anim/xm975/README.md](anim/xm975/README.md).
 
 Что известно не до конца:
 
@@ -1019,14 +1022,14 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ![XM975 Roland, пуск](anim/xm975/stills/xm975_fire.jpg)
 
-Папка `anim/xm975/`, 19 клипов: езда, повороты, башня, балки, антенна обзора, слежение за целью, пуск одной и двух ракет. **До переноса в Roblox прочитайте [anim/xm975/README.md](anim/xm975/README.md).**
+Папка `anim/xm975/`, 20 клипов: езда, повороты, башня, балки, антенна обзора, слежение за целью, пуск одной и двух ракет, перезарядка. **До переноса в Roblox прочитайте [anim/xm975/README.md](anim/xm975/README.md).**
 
 | Файл | Что это |
 |---|---|
 | `anim/xm975/video/presentation_XM975_Roland.mp4` | все анимации подряд, 1920×1080, **со звуком** |
-| `anim/xm975/XM975_Roland_anim.glb` | машина с текстурами и 19 клипами. 14,1 МБ |
+| `anim/xm975/XM975_Roland_anim.glb` | машина с текстурами и 20 клипами. 14,2 МБ |
 | `anim/xm975/XM975_Roland_track_phases.glb` | гусеницы отдельно, четыре положения для Roblox |
-| `anim/xm975/sounds/` | 12 звуков OGG и описание, когда какой включать. Двигатель записан с настоящей M109 |
+| `anim/xm975/sounds/` | 13 звуков OGG и описание, когда какой включать. Двигатель записан с настоящей M109 |
 | `anim/xm975/TIMELINE.md`, `timeline.json` | время событий и значения по кадрам |
 | `anim/xm975/REPORT.md` | что подтверждено источниками, что допущение |
 

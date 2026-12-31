@@ -12,6 +12,8 @@
 >
 > *IMPORTANT for Roblox: play `reload` only with the turret at 0; give the arms and the tracking antenna the same elevation; keep it within −5…80°; the wings grow after launch (resize the part); hide the missile and the covers after firing; use the track phases for the tracks.*
 
+> **Что изменилось после первых роликов.** Для перезарядки на крыше появились две створки, а антенна-штырь переехала с середины крыши на корму. Ролики `search_start`, `salvo_close`, `turn_in_place_rts` и восемь рендеров `renders/xm975_roland_*` сняты до этого: на них накладки на крыше короче и штырь стоит ближе к середине. Файлы модели и анимаций новые. Остальные ролики сняты уже с новой крышей. В общем ролике `presentation_XM975_Roland.mp4` есть и те и другие планы.
+
 ## Порядок клипов
 
 `search_start` → `search_spin` по кругу → `arms_up` → `fire_left` или `fire_right` → скрыть ракету и крышки → `arms_down` → `search_stop`
