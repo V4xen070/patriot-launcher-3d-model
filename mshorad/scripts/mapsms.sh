@@ -1,6 +1,6 @@
 #!/bin/bash
 # mapsms.sh <папка запекания> <куда> : карты M-SHORAD для Roblox. <куда>/2K и <куда>/1K для сборки файлов, <куда>/pbr/2K и /1K: отдельные Color, Normal, Roughness, Metalness
-set -e; I=$1; O=$2; mkdir -p "$O"/{2K,1K} "$O"/pbr/{2K,1K}
+set -e; I=$1; O=$2; ${PY:-python3} "$(dirname "$0")/flatten.py" "$I"; mkdir -p "$O"/{2K,1K} "$O"/pbr/{2K,1K}
 one() { f=$1; O=$2; n=$(basename "$f" .png); a=${n%_*}; k=${n##*_}; q=91; [ $k = normal ] && q=88; [ $k = orm ] && q=80
   for s in 2K 1K; do r=; [ $s = 1K ] && r="-filter Box -resize 50%"; convert "$f" -depth 8 $r -sampling-factor 1x1 -quality $q "$O/$s/$n.jpg"; p="$O/pbr/$s/mshorad_${a#ms_}"
     case $k in color) cp "$O/$s/$n.jpg" "${p}_Color.jpg";; normal) cp "$O/$s/$n.jpg" "${p}_Normal.jpg";;
