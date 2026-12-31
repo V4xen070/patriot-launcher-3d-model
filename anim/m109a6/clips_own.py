@@ -1,9 +1,14 @@
 # Клипы M109A6. Файл подключается из anim/buk_m1/scripts/clips_buk.py, езда берётся оттуда же (шасси то же, что у XM975 Roland).
-# az    башня, 0 вперёд, налево плюс;  gun  подъём ствола, °;  rec  откат ствола, м;  lock  походный стопор, 0 держит ствол, 165 откинут вперёд
+# az    башня, 0 вперёд, налево плюс;  gun  подъём ствола, °;  rec  откат ствола, м;  lock  походный стопор, 0 держит ствол, 78 откинут назад и лежит над носом корпуса
 # Из открытых справочников (docs/SOURCES.md, «M109A6»): подъём ствола от -3 до 75 градусов (для семейства M109), не больше 4 выстрелов в минуту.
 # Допущения: скорость башни и ствола, длина и время отката, время работы стопора. Это показ на экране, а не расчёт.
 import common_buk as _cb
-G_ = CFG['gun']; MARCH = G_['rest']; READY = 20.; HIGH = 45.; CLEAR = 14.; WM, AM = 22., 30.; WE, AE = 12., 20.; REC = G_['recoil']; DOWN = 165.
+G_ = CFG['gun']; MARCH = G_['rest']; READY = 20.; HIGH = 45.; CLEAR = 14.; WM, AM = 22., 30.; WE, AE = 12., 20.; REC = G_['recoil']; DOWN = 78.      # стопор ложится назад: видно на фото 8123756, 4850049 и 4850052 (docs/SOURCES.md)
+# Скорость езды подобрана так, чтобы движение было видно. За кадр (1/30 с) гусеница проходит 0,37 звена. На прежних 4,53 м/с выходило 0,99 звена:
+# каждое звено вставало на место соседнего, и гусеница с катками казались неподвижными
+LOOP = 10; V0 = LOOP * TURN / 10.      # 10 оборотов ведущего колеса за 10 с, 1,68 м/с
+
+
 
 
 def swing(t, deg, w=WM, a=AM):
@@ -25,7 +30,7 @@ def c_half(sub=1): return slew(180., 1, sub)
 
 
 def c_deploy(sub=1):
-    """из похода к бою: ствол приподнимается, стопор откидывается вперёд, ствол встаёт на 20 градусов"""
+    """из похода к бою: ствол приподнимается, стопор откидывается назад, ствол встаёт на 20 градусов"""
     a, b = swing(np.zeros(1), CLEAR - MARCH, WE, AE)[1], swing(np.zeros(1), READY - CLEAR, WE, AE)[1]; k = clip(math.ceil((.2 + a + 2.2 + b + .2) * 10) / 10, sub); t = k['t']; k['lock'] = DOWN * ramp(t, .2 + a, .2 + a + 2.1); k['gun'] = MARCH + swing(t - .2, CLEAR - MARCH, WE, AE)[0] + swing(t - .2 - a - 2.2, READY - CLEAR, WE, AE)[0]; return k
 def c_stow(sub=1): return back(c_deploy(sub))
 def c_up(sub=1): T_ = swing(np.zeros(1), HIGH - READY, WE, AE)[1]; k = ready(clip(math.ceil((T_ + .3) * 10) / 10, sub)); k['gun'] = READY + swing(k['t'] - .15, HIGH - READY, WE, AE)[0]; return k
@@ -46,6 +51,9 @@ def c_salvo(sub=1): return shots(10., S3, READY, sub)
 def c_salvo_real(sub=1): return shots(33., S15, READY, sub)
 
 
+def c_dl(sub=1): return turn(1, sub, 6., V0)
+def c_dr(sub=1): return turn(-1, sub, 6., V0)
+CLIPS.update(drive_turn_left=(c_dl, False), drive_turn_right=(c_dr, False))
 _D = {n: v for n, v in CLIPS.items() if n in ('drive_loop', 'start_move', 'brake_stop', 'drive_turn_left', 'drive_turn_right', 'turn_in_place_left', 'turn_in_place_right')}
 CLIPS = dict(_D, gun_deploy=(c_deploy, False), gun_stow=(c_stow, False), turret_left=(c_left, False), turret_right=(c_right, False), turret_180=(c_half, False), gun_up=(c_up, False), gun_down=(c_down, False), aim=(c_aim, False), fire=(c_fire, False), fire_high=(c_fire_high, False), salvo_game=(c_salvo, False), salvo_real=(c_salvo_real, False))
 _M = lambda t: (dict(gun='Barrel'), t)

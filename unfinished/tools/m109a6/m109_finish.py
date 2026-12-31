@@ -23,6 +23,7 @@ def assemble():
         for q in L: O[PRE+q].data=me
         for q in R: O[PRE+q].data=mr
         me.name=PRE+nm+'_L'; mr.name=PRE+nm+'_R'
+    for i,q in enumerate(['Wheel_%s%d'%(s,k) for s in'LR' for k in range(1,8)]+['Idler_R','Sprocket_R']): O[PRE+q].rotation_euler[0]=math.radians((i*137.5)%360) if 'Spr' not in q else 2*pi*4/B.NT      # every wheel stands at its own angle, so the dirt does not line up
     clean(link,mt['M109A6_Run']); link.transform(M.Translation(V((3.2,0,.5)))); n,sag=K.solve(); pa=K.path(sag); pins,_=K.walk(pa,K.PITCH,n); root=O[PRE+'Root']
     for sd,s in(('L',1),('R',-1)):
         bpy.ops.object.select_all(action='DESELECT'); L=[]
@@ -48,8 +49,8 @@ def vehicle(n,sag,lamps):
     print('closing error over the phases, mm: %.2f .. %.2f'%(min(err)*1e3,max(err)*1e3))
     W=dict(name='M109A6',glb='lite/%s.glb'%NAME,prefix=PRE,pitch=K.PITCH,links=n,teeth=B.NT,track_material='M109A6_Run',track={s:dict(x=x*K.TKX,pins=tab) for s,x in(('L',1),('R',-1))},gauge=2*K.TKX,roll=dict(Wheel=B.WR,Idler=round(B.RI+.024,4),Sprocket=round(B.NT*K.PITCH/2/pi,5)),turret=dict(part='Turret',travel=0.),
       plume=dict(gun=1,big=1.,wide=1.,glow=1.),
-      channels=dict(gun=dict(rest=B.GR,name='ствол, подъём, °',what='0 горизонтально, вверх плюс. В файле модели ствол лежит в стопоре под 4,6°'),rec=dict(rest=0.,name='откат ствола, м',what='0 на месте, 0,7 откатился назад'),lock=dict(rest=0.,name='походный стопор, °',what='0 поднят и держит ствол, 165 откинут вперёд и висит перед носом')),
-      spins=dict(Lock=dict(chan='lock',axis='X',sign=1.)),lamps=lamps,title='M109A6 «Паладин»',title_shot='fire',view=dict(shadow=13,shadowR=17),orm_q=88,nrm_q=90,gun=dict(rest=B.GR,trun=[B.TRUN.x,B.TRUN.y,round(B.TRUN.z+B.UPZ,4)],muzzle=5.55,recoil=.7),
+      channels=dict(gun=dict(rest=B.GR,name='ствол, подъём, °',what='0 горизонтально, вверх плюс. В файле модели ствол лежит в стопоре под 4,6°'),rec=dict(rest=0.,name='откат ствола, м',what='0 на месте, 0,7 откатился назад'),lock=dict(rest=0.,name='походный стопор, °',what='0 поднят и держит ствол, 78 откинут назад и лежит над носом корпуса')),
+      spins=dict(Lock=dict(chan='lock',axis='X',sign=-1.)),lamps=lamps,title='M109A6 «Паладин»',title_shot='fire',view=dict(shadow=13,shadowR=17),orm_q=88,nrm_q=90,gun=dict(rest=B.GR,trun=[B.TRUN.x,B.TRUN.y,round(B.TRUN.z+B.UPZ,4)],muzzle=5.55,recoil=.7),
       rules=['башню крутить только после того, как ствол поднят выше 6°, а стопор откинут','ствол ходит от -3 до 75°, башня крутится без ограничений','стопор поднимать только при башне прямо (0) и стволе выше 6°, потом опустить ствол на 4,6°'])
     d=REPO+'/anim/m109a6'; os.makedirs(d,exist_ok=True); json.dump(W,open(d+'/vehicle.json','w'),ensure_ascii=False,separators=(',',':')); print('vehicle.json',os.path.getsize(d+'/vehicle.json')//1024,'KB')
 if __name__=='__main__':

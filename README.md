@@ -1067,9 +1067,9 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 | Файл | Что это | Размер |
 |---|---|---|
-| `lite/M109A6_lite.glb` | машина, подвижные узлы отдельными частями. **Начинайте с него** | 9,8 МБ |
-| `lite/M109A6_lite.blend` | Blender 5.3, текстуры внутри файла | 5,6 МБ |
-| `lite/M109A6_lite_iPad.usdz` | просмотр на iPad / iPhone | 8,3 МБ |
+| `lite/M109A6_lite.glb` | машина, подвижные узлы отдельными частями. **Начинайте с него** | 9,6 МБ |
+| `lite/M109A6_lite.blend` | Blender 5.3, текстуры внутри файла | 5,7 МБ |
+| `lite/M109A6_lite_iPad.usdz` | просмотр на iPad / iPhone | 8,2 МБ |
 | `lite/textures/M109A6_*` | карты Color, Normal, Roughness, Metalness, 2048 | |
 | `lite/textures_1K/M109A6_*` | те же карты вдвое меньше, имена и UV одинаковые | |
 | `renders/m109a6_01_hero.jpg` … `m109a6_08_aim.jpg` | восемь рендеров | |
@@ -1082,7 +1082,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 | | M109A6 |
 |---|---|
-| Треугольники | 107,4 тыс. |
+| Треугольники | 121,7 тыс. |
 | Частей | 26 |
 | Самый большой меш | 18 306 |
 | Наборы текстур | 3 по 2K: `M109A6_Hull_*` на корпус, `M109A6_Turret_*` на башню с орудием, `M109A6_Run_*` на катки и гусеницы |
@@ -1093,7 +1093,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `M109A6_Turret` | башня, круговой поворот |
 | `M109A6_Gun` | передняя часть орудия, подъём от −3° до 75° |
 | `M109A6_Barrel` | ствол, откатывается назад |
-| `M109A6_Lock` | походный стопор на носу |
+| `M109A6_Lock` | походный стопор на носу, ложится назад, на корпус |
 | `M109A6_Wheel_L1` … `R7`, `M109A6_Idler_*`, `M109A6_Sprocket_*` | катки, ленивцы, ведущие колёса |
 
 Что известно не до конца:
@@ -1113,7 +1113,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `anim/m109a6/video/presentation_M109A6.mp4` | все анимации подряд, 1920×1080, **со звуком** |
 | `anim/m109a6/M109A6_anim.glb` | машина с текстурами и 19 клипами. 14,2 МБ |
 | `anim/m109a6/M109A6_track_phases.glb` | гусеницы отдельно, четыре положения для Roblox |
-| `anim/m109a6/sounds/` | 12 звуков OGG и описание, когда какой включать. Выстрел и двигатель записаны с настоящих машин |
+| `anim/m109a6/sounds/` | 13 звуков OGG и описание, когда какой включать. Выстрел и двигатель записаны с настоящих машин |
 | `anim/m109a6/TIMELINE.md`, `timeline.json` | время событий и значения по кадрам |
 | `anim/m109a6/REPORT.md` | что подтверждено источниками, что допущение |
 

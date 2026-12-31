@@ -96,12 +96,12 @@ def road_wheel():
     p=Part(PFX+'Wheel'); T=frame(SX).to_4x4(); r=WR; TT='rubber'
     for s,full in((1,True),(-1,False)):
         U=M.Diagonal((1,1,s,1)); A=T@U
-        p.lathe([(.040,r-.030),(.040,r-.006),(.046,r),(.119,r),(.125,r-.006),(.125,r-.034)],TT,A,n=32,caps=False)
-        if full: p.lathe([(.125,r-.034),(.129,r-.050),(.118,r-.066),(.085,r-.080),(.052,r-.105),(.046,.140),(.050,.100),(.075,.090),(.078,.062),(.112,.058),(.118,.050),(.118,.030),(.126,.026),(.126,0)],G,A,n=24,caps=False); p.lathe([(.040,r-.030),(.040,.10)],G,A,n=16,caps=False)
-        else: p.lathe([(.125,r-.034),(.118,r-.055),(.070,r-.090),(.055,.12),(.055,0)],G,A,n=16,caps=False); p.lathe([(.040,r-.030),(.040,.10)],G,A,n=16,caps=False)
+        p.lathe([(.040,r-.030),(.040,r-.006),(.046,r),(.119,r),(.125,r-.006),(.125,r-.034)],TT,A,n=44,caps=False)
+        if full: p.lathe([(.125,r-.034),(.129,r-.050),(.118,r-.066),(.085,r-.080),(.052,r-.105),(.046,.140),(.050,.100),(.075,.090),(.078,.062),(.112,.058),(.118,.050),(.118,.030),(.126,.026),(.126,0)],G,A,n=44,caps=False); p.lathe([(.040,r-.030),(.040,.10)],G,A,n=22,caps=False)
+        else: p.lathe([(.125,r-.034),(.118,r-.055),(.070,r-.090),(.055,.12),(.055,0)],G,A,n=22,caps=False); p.lathe([(.040,r-.030),(.040,.10)],G,A,n=22,caps=False)
     p.cyl((-.05,0,0),(.05,0,0),.10,G,n=16,caps=False)
     for k in range(10): a=2*pi*k/10; p.bolt((.046,.128*math.cos(a),.128*math.sin(a)),SX,.012,.014,G,washer=False)
-    for k in range(0): a=2*pi*k/6; p.bolt((.076,.076*math.cos(a),.076*math.sin(a)),SX,.007,.008,G,washer=False)
+    for k in range(6): a=2*pi*k/6; p.bolt((.076,.076*math.cos(a),.076*math.sin(a)),SX,.007,.008,G,washer=False)
     return p
 def idler():
     p=Part(PFX+'Idler'); T=frame(SX).to_4x4(); r=RI

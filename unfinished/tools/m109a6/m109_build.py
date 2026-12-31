@@ -12,6 +12,8 @@ def hull():
     ring(p,(0,YC,1.617),SZ,1.16,1.24,.030,G,64)
     # exhaust mouth on the right edge of the deck, tow cable eyes, fuel filler lids
     x,y,z=-1.42,-1.24,1.650; p.cyl((x,y,z),(x,y+.34,z),.075,'black',n=22,caps=False); p.lathe([(0,.075),(0,.060),(.12,.058)],'black',M.Translation(V((x,y,z)))@frame(SY).to_4x4(),n=22,caps=False); p.cyl((x,y+.10,z),(x,y+.11,z),.06,'black',n=22); p.box((x,y+.36,z-.03),(.20,.08,.11),G,bevel=.015)
+    # hose from the elbow on the glacis over the right edge
+    p.cyl((-1.02,-2.08,1.32),(-1.02,-2.08,1.475),.040,G,n=16,bevel=.004); p.lathe([(0,.058),(.02,.058),(.02,.036)],G,M.Translation(V((-1.02,-2.08,1.352))),n=18,caps=False); p.tube([(-1.02,-2.08,1.47),(-1.05,-2.08,1.515),(-1.10,-2.08,1.525),(-1.16,-2.08,1.527)],.043,G,n=12,sub=3); p.tube([(-1.15,-2.08,1.527),(-1.34,-2.09,1.532),(-1.52,-2.10,1.515),(-1.60,-2.105,1.455),(-1.625,-2.11,1.37)],.034,'rubber',n=12,sub=5); p.cyl((-1.185,-2.08,1.527),(-1.20,-2.08,1.528),.039,'steel',n=14)
     for x,y in((1.30,-.98),(1.30,-1.62),(-1.36,-1.70)): p.lathe([(0,.085),(.018,.085),(.026,.075),(.026,0)],G,M.Translation(V((x,y,1.612))),n=22,caps=False)
     return p
 def fittings():
@@ -30,22 +32,29 @@ def fittings():
     p.box((1.36,2.56,1.54),(.16,.22,.10),G,bevel=.012); p.cyl((1.46,2.60,1.42),(1.46,2.60,1.60),.030,G,n=14,bevel=.004)
     p.mirror(g)
     p.box((.02,2.55,1.515),(.95,.09,.10),G,bevel=.010); bolts(p,row((-.40,2.596,1.515),(.44,2.596,1.515),5),SY,.010,.010); handle(p,(-.16,2.532,1.28),(.10,2.532,1.32),SY,.05,.010)
-    # foot of the travel lock on the nose
-    for x in(-.17,.05,.27): p.plate([(-2.96,1.225),(-3.055,1.17),(-3.055,1.00),(-3.17,1.10),(-3.335,1.39),(-3.325,1.465),(-3.255,1.465),(-3.17,1.33)],.028,G,YZ(x),bevel=.004)
-    p.plate([(-.27,1.04),(.37,1.04),(.30,1.36),(-.20,1.36)],.022,G,T_((0,-3.215,0),SX,V((0,-.33,1)).normalized()) if 0 else XZ(-3.062),bevel=.004)
+    # foot of the travel lock on the nose: three gussets, a big trapezoid plate, five fingers on a pin, cheeks of the pivot
+    for x in(-.17,.05,.27): p.plate([(-3.045,1.17),(-3.30,1.12),(-3.325,1.03),(-3.10,.75),(-3.03,.75)],.026,G,YZ(x),bevel=.004)
+    p.beam((-.17,-3.19,.905),(.27,-3.19,.905),.030,.050,G,bevel=.004)
+    p.plate([(-.275,1.06),(.375,1.06),(.375,1.10),(.175,1.40),(-.075,1.40),(-.275,1.10)],.022,G,XZ(-3.348),bevel=.004)
+    for x in(-.17,-.06,.05,.16,.27): p.beam((x,-3.352,1.115),(x,-3.346,.935),.030,.024,G,bevel=.005)
+    p.cyl((-.32,-3.338,1.015),(.42,-3.338,1.015),.013,'steel',n=12); [p.box((x,-3.338,1.015),(.018,.045,.045),'steel',bevel=.004) for x in(-.315,.415)]
+    for x in(-.065,.165): p.plate([(-3.345,1.40),(-3.345,1.10),(-3.05,1.14),(-3.035,1.20),(-3.19,1.34)],.022,G,YZ(x),bevel=.004)
+    for s in(-1,1): p.plate([(-3.35,1.33),(-3.24,1.33),(-3.235,1.44),(-3.26,1.475),(-3.32,1.475),(-3.35,1.44)],.026,G,YZ(.05+s*.200),bevel=.005); p.box((.05+s*.315,-3.285,1.372),(.21,.060,.026),G,bevel=.005)
     p.cyl((-.21,-3.29,1.425),(.31,-3.29,1.425),.022,'steel',n=14)
     for s in(-1,1):      # springs of the lock
         a=.05+s*.24; p.tube([(a+s*(.17*i/54),-3.29+.034*math.cos(i*pi/4),1.425+.034*math.sin(i*pi/4)) for i in range(55)],.0065,'steel',n=5,sub=1); p.box((a+s*.185,-3.275,1.415),(.022,.08,.10),G,bevel=.004)
     return p
 LOCK=V((.05,-3.29,1.425))
 def lock():
-    """travel lock standing up, folds forward and hangs in front of the nose"""
+    """travel lock standing up; folds back and lies over the glacis on its own short prop, as on the photos of vehicles ready to fire"""
     p=Part(H.PFX+'Lock'); y=LOCK.y; ax=TRUN.z+(TRUN.y-y)*math.tan(math.radians(GR)); r=.145; x0=TRUN.x
     for s in(-1,1): p.plate([(s*.045,1.40),(s*.125,1.40),(s*.150,1.52),(s*.145,1.78),(s*.195,2.02),(s*.205,ax+.03),(s*.165,ax+.05),(s*r,ax+.03)]+[(s*r*math.cos(a),ax-r*math.sin(a)) for a in [math.radians(q) for q in(20,40,60,78)]]+[(s*.030,ax-r-.055),(s*.085,1.95),(s*.075,1.62)],.055,G,T_((x0-.0,y,0),SX,SZ),bevel=.006)
     p.box((x0,y,1.80),(.26,.12,.17),G,bevel=.012); p.box((x0,y,1.545),(.30,.10,.085),G,bevel=.010); p.cyl((x0,y-.02,1.88),(x0,y-.02,ax-r-.03),.036,G,n=14); p.box((x0,y,ax-r-.045),(.20,.075,.045),G,bevel=.008)
     p.cyl((x0-.16,y,1.425),(x0+.16,y,1.425),.040,G,n=16,bevel=.005)
     for s in(-1,1): p.bolt((x0+s*.10,y-.062,1.845),(0,-1,0),.012,.012,G); p.bolt((x0+s*.10,y-.062,1.755),(0,-1,0),.012,.012,G)
     p.tube([(x0-.13,y-.06,1.60),(x0-.22,y-.09,1.60),(x0-.26,y-.09,1.66)],.012,'steel',n=8,sub=1)
+    # prop: points to the rear while the lock stands, rests on the engine cover when it lies
+    p.plate([(y+.02,2.02),(y+.02,2.12),(y+.235,2.085),(y+.235,2.055)],.030,G,YZ(x0),bevel=.004); p.cyl((x0,y+.225,2.07),(x0,y+.250,2.07),.026,'rubber',n=12)
     return p
 def body():
     """turret body as one closed block with the gun opening cut into its front"""
@@ -187,7 +196,7 @@ def gun():
     """shield that moves with the tube: drum in the opening, bolted front cover, fixed collar"""
     p=Part(H.PFX+'Gun'); x0,x1=-.352,.512; q=[]
     # rounded cover of the opening: turns with the gun, its rear part goes under the roof when the tube is raised
-    ar=[(TRUN.y-.60*math.cos(t),TRUN.z+.60*math.sin(t)) for t in [math.radians(-32+160*i/24) for i in range(25)]]; p.plate([(TRUN.y,TRUN.z),*ar],x1-x0-.02,'bare',YZ((x0+x1)/2),bevel=.006)
+    ar=[(TRUN.y-.60*math.cos(t),TRUN.z+.60*math.sin(t)) for t in [math.radians(-32+160*i/24) for i in range(25)]]; p.plate([(TRUN.y,TRUN.z),*ar],x1-x0-.02,G,YZ((x0+x1)/2),bevel=.006)
     o=[(-.352,1.80),(-.27,1.735),(.512,1.735),(.512,2.42),(.44,2.50),(.06,2.50),(-.12,2.42),(-.352,2.02)]; vs=[]
     for y,k in((-.52,0),(-.92,0),(-1.10,1)): vs+=[(x,y+(z-2.08)*(.16 if k else 0)*1.0,z) for x,z in o]
     n=len(o); p._add(vs,[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in(0,1) for i in range(n)]+[tuple(range(n)),tuple(range(2*n,3*n))],G,bevel=.012,ang=.3)
@@ -202,13 +211,19 @@ def gun():
 def barrel():
     """plain tube with bore evacuator and slotted muzzle brake, slides back when firing"""
     p=Part(H.PFX+'Barrel'); A=M.Translation(V((TRUN.x,0,TRUN.z)))@frame((0,-1,0)).to_4x4()
-    p.lathe([(.56,.126),(1.60,.126),(3.29,.120),(3.355,.120),(3.38,.176),(3.395,.186),(4.04,.186),(4.06,.176),(4.085,.118),(4.12,.106),(4.63,.099),(4.64,.112),(4.73,.116),(4.83,.116)],G,A,n=48,caps=False)
+    p.lathe([(.56,.126),(1.60,.126),(3.29,.120),(3.355,.120),(3.38,.176),(3.395,.186),(4.04,.186),(4.06,.176),(4.085,.118),(4.12,.106),(4.625,.099),(4.632,.126),(4.645,.137),(4.70,.137),(4.704,.131),(4.716,.131),(4.720,.137),(4.775,.137),(4.788,.124),(4.83,.118)],G,A,n=48,caps=False)
     for z in(3.475,3.96): p.lathe([(z,.1862),(z+.004,.190),(z+.026,.190),(z+.030,.1862)],G,A,n=48,caps=False)
     n=48; sec=[(4.83,.112,.112),(4.89,.150,.150),(4.99,.190,.180),(5.15,.225,.190),(5.45,.235,.190),(5.53,.225,.182),(5.55,.205,.165)]; se=lambda a,b,t:(a*math.copysign(abs(math.cos(t))**.78,math.cos(t)),b*math.copysign(abs(math.sin(t))**.86,math.sin(t)))
     vs=[(TRUN.x+x,-y,TRUN.z+z) for y,a,b in sec for x,z in [se(a,b,2*pi*i/n) for i in range(n)]]; k=len(sec); q=Part('tmp_m'); q._add(vs,[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(k-1) for i in range(n)]+[tuple(range(n)),tuple(range((k-1)*n,k*n))],G); o=q.obj(); C=[]
     def cut(f): c=Part('tmp_k'); f(c); C.append(c.obj()); d=o.modifiers.new('b','BOOLEAN'); d.operation='DIFFERENCE'; d.solver='EXACT'; d.object=C[-1]
     cut(lambda c:c.cyl((TRUN.x,-5.63,TRUN.z),(TRUN.x,-4.73,TRUN.z),.088,G,n=32))
-    for y0,y1,h in((5.015,5.185,.098),(5.265,5.445,.112)): cut(lambda c:c.box((TRUN.x,-(y0+y1)/2,TRUN.z),(.70,y1-y0,2*h),G,bevel=.045,seg=3))
+    # two windows on each side, seen from the side: the rear one widens to the front, the front one is big and almost square
+    def window(q,r,k=5):
+        o=[]; n=len(q)
+        for i in range(n):
+            a,b,c=(V((*q[j%n],0)) for j in(i-1,i,i+1)); u,v=(a-b).normalized(),(c-b).normalized(); o+=[tuple((b+u*r*(1-t)**2+v*r*t*t)[:2]) for t in [m/k for m in range(k+1)]]
+        return o
+    for q,r in(([(4.925,.040),(4.925,-.040),(5.105,-.122),(5.105,.122)],.030),([(5.195,.138),(5.195,-.138),(5.435,-.142),(5.435,.142)],.042)): cut(lambda c:c.plate([(-y,TRUN.z+z) for y,z in window(q,r)],.70,G,YZ(TRUN.x),bevel=0))
     bpy.context.view_layer.update(); b=bmesh.new(); b.from_object(o,bpy.context.evaluated_depsgraph_get()); bmesh.ops.triangulate(b,faces=b.faces[:],quad_method='BEAUTY',ngon_method='EAR_CLIP')
     for x in C+[o]: bpy.data.objects.remove(x)
     p.join(b,G); p.lathe([(4.75,0),(4.75,.0875)],'black',A,n=32,caps=False)      # the tube is closed right behind the brake

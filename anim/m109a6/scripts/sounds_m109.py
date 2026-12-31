@@ -4,7 +4,7 @@
 Приводы башни и ствола: записи «Патриота» из anim/sounds (тоже DVIDS)."""
 import os, sys, shutil, numpy as np, soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__)); AN = os.path.abspath(os.path.join(HERE, '..', '..')); sys.path[:0] = [os.path.join(AN, 'nike_ajax', 'scripts')]
-from sounds_nike import SR, flt, rms, loop, flat, play, rd, clunk, edge, seam, drive, save, clip_speed
+from sounds_nike import SR, flt, rms, loop, flat, play, rd, edge, seam, drive, save, clip_speed
 from scipy.signal import resample_poly, butter, sosfilt
 D = 'm109a6'; FIRE = 'fire' in sys.argv; Y = sf.read(os.environ['M109_SHOT'], always_2d=True)[0]
 lp = lambda y, f, o=2: sosfilt(butter(o, f, 'low', fs=SR, output='sos'), y, axis=0); hp = lambda y, f: sosfilt(butter(2, f, 'high', fs=SR, output='sos'), y, axis=0)
@@ -24,18 +24,19 @@ def shot(cut=None, low=1., crack=1., tail=0.):
     return lp(y, cut) if cut else y
 
 
-def gun():
-    """подъём ствола и стопор по скоростям клипа"""
-    az = rd('azimuth_near'); serv = loop(flat(az[int(.8 * SR):-int(.8 * SR)]), .5); gen = loop(rd('generator_idle'), .6); v = clip_speed(D, 'gun_up', ['gun']); y = drive(v / v.max(), serv, gen, .95, .40, 1.); y = y / rms(y) + clunk(len(y), len(y) / SR - .42, .6, (110, 250, 600), 36.); save(D, 'gun_up', edge(y, .03, .2), -23)
-    v, w = clip_speed(D, 'gun_deploy', ['gun']), clip_speed(D, 'gun_deploy', ['lock']); y = drive(v / v.max(), serv, gen, .95, .40, 1.) + drive(w / w.max(), serv, gen, .60, .25, .35); y = y / rms(y); t1 = 3.68
-    for t0, a, M in ((1.50, .8, (160, 380, 900, 1900)), (t1, 1.1, (90, 210, 520, 1300)), (t1 + .12, .5, (130, 330, 840))): y += clunk(len(y), t0, a, M, 32., int(t0 * 10))
-    save(D, 'gun_deploy', edge(y, .03, .2), -21)
+NOGEN = np.zeros((SR, 2))      # чужого гула генератора под приводом нет: у M109 слышен свой двигатель, engine_idle
+def servo(clip, ch, name, db, lo, hi, back=False):
+    """только привод и только пока деталь движется. Стуков и звука у походного стопора нет"""
+    az = rd('azimuth_near'); serv = loop(flat(az[int(.8 * SR):-int(.8 * SR)]), .5); v = clip_speed(D, clip, ch); y = drive(v / v.max(), serv, NOGEN, lo, hi, 1.); save(D, name, edge(y, .03, .2), db)
+
+
+def gun(): servo('gun_up', ['gun'], 'gun_up', -23, .95, .40); servo('gun_deploy', ['gun'], 'gun_deploy', -25, .95, .40); servo('gun_stow', ['gun'], 'gun_stow', -25, .95, .40)
 
 
 if __name__ == '__main__':
     save(D, 'fire_near', edge(shot(None, 1.1, 1., .20), .001, .8), -17); save(D, 'fire_rts', edge(shot(5200, 1.0, .9, .30), .001, .8), -19); save(D, 'fire_far', edge(shot(1100, .8, .8, .9), .002, .8), -22)
     if FIRE: sys.exit()
     gun(); [shutil.copy(os.path.join(AN, 'xm975', 'sounds', n + '.ogg'), os.path.join(AN, D, 'sounds')) for n in ('engine_idle', 'engine_drive', 'start_move', 'brake_stop')]
-    az = rd('azimuth_near'); serv = loop(flat(az[int(.8 * SR):-int(.8 * SR)]), .5); gen = loop(rd('generator_idle'), .6)
-    for nm, out in (('turret_180', 'turret_180'), ('turret_left', 'turret_90')): v = clip_speed(D, nm, ['az']); y = drive(v / v.max(), serv, gen, .75, .40, 1.); y = y / rms(y) + clunk(len(y), len(y) / SR - .42, .7, (80, 190, 440, 1000), 34.); save(D, out, edge(y, .03, .2), -22)
+    servo('turret_180', ['az'], 'turret_180', -22, .75, .40); servo('turret_left', ['az'], 'turret_90', -22, .75, .40)
+    az = rd('azimuth_near'); serv = loop(flat(az[int(.8 * SR):-int(.8 * SR)]), .5)
     save(D, 'turret_loop', seam(play(serv, np.full(int(3.6 * SR), 1.15))), -22, True)

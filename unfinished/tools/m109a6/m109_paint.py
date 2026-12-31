@@ -15,6 +15,15 @@ def run(X):
     P,ids=X['P'],X['ids']; s=step(X['n2'],.35,.65); g=ids['green']|ids['steel']; X['C']=np.where(g[...,None],mix(X['C'],lin(MUD),.22+.40*X['conc']*s),X['C'])
     X['C']=np.where((ids['rubber']|ids['pad'])[...,None],mix(X['C'],lin((118,108,92)),.20+.30*s*step(noise(P,30,41,2),.45,.7)),X['C'])
     t=ids['track']; X['C']=np.where(t[...,None],mix(X['C'],lin((120,96,72)),.25+.45*X['conc']),X['C']); e=step(X['ed']*(.4+1.2*X['n2']),.08,.26)*t; X['C']=mix(X['C'],lin((150,146,138)),e*.6); X['M']=np.maximum(X['M'],e*.8); X['R']=np.where(t,X['R']-e*.18+.15*X['conc'],X['R'])
+    turning(X)
+def turning(X):
+    """uneven dirt on wheels, idlers and sprockets: oil thrown from the hub, one side splashed with dried mud, a rubbed place on the tyre. Without it a clean disc looks as if it stood still"""
+    P,ids=X['P'],X['ids']; g=ids['green']|ids['steel']; tyre=ids['rubber']; x=P[...,0]
+    for i,(c,ro) in enumerate((((0.,.387),.305),((2.534,.568),.205),((-2.771,.595),.25))):
+        m=np.abs(x-(1.395+4*i))<.6; y,z=P[...,1]-c[0],P[...,2]-c[1]; r=np.hypot(y,z)/ro; t=np.degrees(np.arctan2(z,y)); D=lambda a:np.abs((t-a+180)%360-180); n=noise(P,26,71+i,3); w=noise(P,9,75+i,3)
+        f=noise(P,60,79+i,3); mud=(1-step(D(150)+50*(w-.5),30,95))*step(r+.25*(w-.5),.30,.75)*(.45+.55*step(.6*n+.4*f,.36,.62)); X['C']=np.where((g&m)[...,None],mix(X['C'],lin((118,98,72)),mud*.72),X['C']); X['R']=np.where(g&m,X['R']+mud*.12,X['R'])
+        for a,h,r1,k in((28,17,.80,.46),(283,9,.66,.38)): oil=(1-step(D(a)+34*(n-.5)*r+16*(w-.5),h*.2,h*1.7))*step(r,.20,.32)*(1-step(r+.45*(f-.5),r1*.45,r1))*(.5+.5*step(f,.3,.6)); X['C']=np.where((g&m)[...,None],mix(X['C'],lin((70,60,48)),oil*k),X['C']); X['R']=np.where(g&m,X['R']-oil*.14,X['R'])
+        rub=(1-step(D(205)+20*(w-.5),18,34)); X['C']=np.where((tyre&m)[...,None],mix(X['C'],lin((146,128,98)),rub*.55),X['C'])
 def turret(X):
     """soot at the slots of the muzzle brake, rain marks on the upright sides"""
     P,ids=X['P'],X['ids']; g=ids['green']; far=step(-P[...,1],5.35,6.05)*(P[...,0]>8); X['C']=np.where(g[...,None],mix(X['C'],lin((66,60,52)),far*(.35+.45*step(noise(P,9,61,3),.35,.7))),X['C'])
