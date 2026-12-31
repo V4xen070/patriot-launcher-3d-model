@@ -22,10 +22,11 @@ local LaunchFx = {}
 LaunchFx.StudsPerMeter = 1 / 0.28
 LaunchFx.Assets = { smoke = "", fire = "", eject = "", motor = "" }
 
--- метры и секунды. ign: через сколько зажигание, lean: когда начинает наклоняться
+-- метры и секунды. ign: через сколько зажигание, lean: когда начинает наклоняться,
+-- tilt: наклон от вертикали к моменту зажигания в градусах, 90 это совсем горизонтально
 LaunchFx.Kinds = {
-	TorM1 = { cold = true, ign = 0.75, lean = 0.36, up = 23, acc = 115, flame = 4.0, flameWidth = 1.1 },
-	TorM2 = { cold = true, ign = 0.60, lean = 0.26, up = 23, acc = 115, flame = 4.0, flameWidth = 1.1 },
+	TorM1 = { cold = true, ign = 0.75, lean = 0.30, tilt = 83, up = 23, acc = 115, flame = 4.0, flameWidth = 1.1 },
+	TorM2 = { cold = true, ign = 0.60, lean = 0.22, tilt = 83, up = 23, acc = 115, flame = 4.0, flameWidth = 1.1 },
 	BukM3 = { cold = false, ign = 0, acc = 115, tube = 5.3, flame = 9.0, flameWidth = 1.5 },
 }
 
@@ -75,13 +76,17 @@ local function pathOf(name)
 	local f, u, vf, vu, len = 0, -LENGTH / 2 - 0.1, 0, k.up or 0, 0
 	for i = 0, math.ceil((k.ign + BURN) / STEP) do
 		local t = i * STEP
-		local a = math.rad(50 * smooth(t, k.lean or 0, k.ign + 0.04) + 16 * smooth(t, k.ign + 0.05, k.ign + 1.2))
+		local a = math.rad(k.tilt * smooth(t, k.lean, k.ign + 0.02))
 		local df, du = math.sin(a), math.cos(a)
 		out[i] = { t = t, f = f - df * LENGTH / 2, u = u - du * LENGTH / 2, df = df, du = du, len = len }
 		if t >= k.ign then
-			vf = vf + df * k.acc * STEP
-			vu = vu + du * k.acc * STEP
+			-- скорость поперёк корпуса быстро гаснет, поэтому след ложится вдоль него
+			local along, fade = vf * df + vu * du, math.exp(-6 * STEP)
+			vf = df * (along + k.acc * STEP) + (vf - df * along) * fade
+			vu = du * (along + k.acc * STEP) + (vu - du * along) * fade
 			len = len + math.sqrt(vf * vf + vu * vu) * STEP
+		else
+			vu = vu - 9.8 * STEP
 		end
 		f = f + vf * STEP
 		u = u + vu * STEP
@@ -229,7 +234,7 @@ function LaunchFx.play(position, direction, name)
 				puff:Emit(9)
 			end)
 		end
-		-- зажигание: шар огня и столб белого дыма назад, до земли
+		-- зажигание: шар огня и струя белого дыма назад
 		local p, d = at(k.ign)
 		local where = point(p, -d)
 		local ball = fire(where, 2.6, 0.3, { 4, 34 }, 14)
@@ -240,7 +245,7 @@ function LaunchFx.play(position, direction, name)
 		for i = 0, 3 do
 			local t = k.ign + 0.03 + 0.09 * i
 			local q, e = at(t)
-			local reach = (p.Y - position.Y) / M + 3 -- столько метров вниз до земли у машины
+			local reach = (p.Y - position.Y) / M + 3 -- до земли по высоте, м
 			local far = math.min(28, reach / math.max(0.3, e.Y))
 			local column = smoke(point(q, -e), 1.2, 5.2, 5.8, { 0.12 * far * 2.6, far * 2.6 }, 3.4, 7, 0.85)
 			on(t, function()
