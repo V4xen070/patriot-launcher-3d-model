@@ -209,7 +209,7 @@ def sprocket(pitch):
     for s in(1,-1):
         p.plate(o,.024,G,YZ(s*.150),holes=[circle(.150,28)],bevel=.003)
         for k in range(NT): a=2*pi*(k+.5)/NT; p.bolt((s*.162,.188*math.cos(a),.188*math.sin(a)),(s,0,0),.012,.012,G,washer=False)
-    T=frame(SX).to_4x4(); p.lathe([(-.162,.150),(-.162,.165),(-.13,.170),(.13,.170),(.162,.165),(.162,.150),(.130,.135),(.105,.120),(.105,.085),(.120,.075),(.122,.040),(.122,0)],G,T,n=36,caps=False)
+    T=frame(SX).to_4x4(); p.lathe([(-.156,.150),(-.156,.165),(-.13,.170),(.13,.170),(.156,.165),(.156,.150),(.130,.135),(.105,.120),(.105,.085),(.120,.075),(.122,.040),(.122,0)],G,T,n=36,caps=False)
     for k in range(10): a=2*pi*k/10; p.bolt((.105,.103*math.cos(a),.103*math.sin(a)),SX,.009,.012,G,washer=False)
     return p
 def link(pitch):

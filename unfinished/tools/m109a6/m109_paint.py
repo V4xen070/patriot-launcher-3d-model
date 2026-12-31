@@ -1,5 +1,5 @@
 """m109_paint.py : paints the three texture sets of the M109A6 from the baked helper maps. Desert tan of the US vehicles on the DVIDS photos, soot on the muzzle brake and behind the exhaust, worn dusty running gear. No lettering"""
-import sys; sys.path.insert(0,'/root/work/src'); from texkit import *; from skin import wear; import m109_bake as BK
+import sys; sys.path.insert(0,'/root/work/src'); from texkit import *; from skin import wear, turning; import m109_bake as BK
 MATS=BK.MATS; OUT='/root/work/out/tex2k'
 BASE=dict(green=(167,143,109),tube=(172,172,162),band=(150,58,40),steel=(120,114,104),black=(36,35,33),rubber=(42,40,37),glass=(52,60,62),lamp=(210,208,198),red=(120,22,18),canvas=(112,98,72),radome=(142,123,93),track=(88,78,66),pad=(48,46,43),bare=(112,111,104))
 ROU=dict(green=.60,tube=.48,band=.55,steel=.42,black=.56,rubber=.82,glass=.14,lamp=.18,red=.25,canvas=.92,radome=.70,track=.62,pad=.86,bare=.55); MET=dict(steel=.75,track=.55,bare=.35)
@@ -14,14 +14,6 @@ def run(X):
     X['C']=np.where((ids['rubber']|ids['pad'])[...,None],mix(X['C'],lin((118,108,92)),.20+.30*s*step(noise(P,30,41,2),.45,.7)),X['C'])
     t=ids['track']; X['C']=np.where(t[...,None],mix(X['C'],lin((120,96,72)),.25+.45*X['conc']),X['C']); e=step(X['ed']*(.4+1.2*X['n2']),.08,.26)*t; X['C']=mix(X['C'],lin((150,146,138)),e*.6); X['M']=np.maximum(X['M'],e*.8); X['R']=np.where(t,X['R']-e*.18+.15*X['conc'],X['R'])
     turning(X)
-def turning(X):
-    """uneven dirt on wheels, idlers and sprockets: oil thrown from the hub, one side splashed with dried mud, a rubbed place on the tyre. Without it a clean disc looks as if it stood still"""
-    P,ids=X['P'],X['ids']; g=ids['green']|ids['steel']; tyre=ids['rubber']; x=P[...,0]
-    for i,(c,ro) in enumerate((((0.,.387),.305),((2.534,.568),.205),((-2.771,.595),.25))):
-        m=np.abs(x-(1.395+4*i))<.6; y,z=P[...,1]-c[0],P[...,2]-c[1]; r=np.hypot(y,z)/ro; t=np.degrees(np.arctan2(z,y)); D=lambda a:np.abs((t-a+180)%360-180); n=noise(P,26,71+i,3); w=noise(P,9,75+i,3)
-        f=noise(P,60,79+i,3); mud=(1-step(D(150)+46*(w-.5),42,78))*step(r+.25*(w-.5),.26,.58)*(.62+.38*step(.6*n+.4*f,.34,.58)); X['C']=np.where((g&m)[...,None],mix(X['C'],lin((72,55,38)),mud*.88),X['C']); X['R']=np.where(g&m,X['R']+mud*.12,X['R'])
-        for a,h,r1,k in((28,20,.92,.82),(283,10,.72,.62)): oil=(1-step(D(a)+34*(n-.5)*r+16*(w-.5),h*.2,h*1.7))*step(r,.20,.32)*(1-step(r+.45*(f-.5),r1*.45,r1))*(.5+.5*step(f,.3,.6)); X['C']=np.where((g&m)[...,None],mix(X['C'],lin((42,36,29)),oil*k),X['C']); X['R']=np.where(g&m,X['R']-oil*.14,X['R'])
-        rub=(1-step(D(205)+20*(w-.5),18,34)); X['C']=np.where((tyre&m)[...,None],mix(X['C'],lin((146,128,98)),rub*.55),X['C'])
 def turret(X):
     """muzzle brake black with soot, as on most photos; greasy and trodden places on the roof"""
     P,ids=X['P'],X['ids']; g=ids['green']; brl=P[...,0]>8.5; y=-P[...,1]; f=noise(P,7,61,4); k=brl*g*step(y+.22*(f-.5),4.66,4.90); X['C']=mix(X['C'],lin((58,53,47))*(.62+.85*X['n2'][...,None]),k*.90); wr=k*step(X['ed'],.010,.09)*step(X['n3']*.6+X['n2']*.4,.35,.6); X['C']=mix(X['C'],lin((118,110,98)),wr*.6); ds=k*step(noise(P,3.1,67,4),.50,.66); X['C']=mix(X['C'],lin((112,98,78)),ds*.38); X['R']=X['R']*(1-k*.8)+k*.8*(.56+.34*(X['n2']-.5)); fade=brl*g*step(y,3.6,4.8)*step(f,.42,.70)*(1-k); X['C']=mix(X['C'],lin((70,62,52)),fade*.45)

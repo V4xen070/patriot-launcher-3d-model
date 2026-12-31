@@ -4,6 +4,9 @@
 # Из источников (docs/SOURCES.md): скорость ракеты около 550 м/с, длина 2,4 м, подъём балок от -10 до 80 градусов.
 # Допущения: оборот антенны обзора за секунду, скорость башни и балок, разгон ракеты, раскрытие крыльев и разлёт крышек, путь и время перезарядки. Точных чисел в открытых источниках не нашлось.
 import common_buk as _cb
+# Скорость езды подобрана так, чтобы движение было видно. За кадр (1/30 с) гусеница проходит 0,37 звена. На прежних 4,53 м/с выходило 0,99 звена:
+# каждое звено вставало на место соседнего, и гусеница с катками казались неподвижными
+LOOP = 10; V0 = LOOP * TURN / 10.      # 10 оборотов ведущего колеса за 10 с, 1,68 м/с
 SPIN = 1.; OM = 360. / SPIN; WM, AM = 80., 110.; WE, AE = 45., 90.; READY = 22.; A0 = 250.; _WK = CFG.get('wing_rest', 1.)
 
 
@@ -70,6 +73,9 @@ def c_reload(sub=1):
     k['load'] = np.where(t < 4.4, 0., 1.); k['ant'] = -OM * t; return k
 
 
+def c_dl(sub=1): return turn(1, sub, 6., V0)
+def c_dr(sub=1): return turn(-1, sub, 6., V0)
+CLIPS.update(drive_turn_left=(c_dl, False), drive_turn_right=(c_dr, False))
 _D = {n: v for n, v in CLIPS.items() if n in ('drive_loop', 'start_move', 'brake_stop', 'drive_turn_left', 'drive_turn_right', 'turn_in_place_left', 'turn_in_place_right')}
 CLIPS = dict(_D, turret_left=(c_left, False), turret_right=(c_right, False), turret_180=(c_half, False), arms_up=(c_up, False), arms_down=(c_down, False), search_start=(c_spin_start, False), search_spin=(c_spin, True), search_stop=(c_spin_stop, False), track_target=(c_track, False), fire_left=(c_fire_l, False), fire_right=(c_fire_r, False), salvo=(c_salvo, False), reload=(c_reload, False))
 LAUNCH = dict(fire_left=[('Missile_L', .2, BURN)], fire_right=[('Missile_R', .2, BURN)], salvo=[('Missile_L', .2, BURN), ('Missile_R', 2.4, BURN)])

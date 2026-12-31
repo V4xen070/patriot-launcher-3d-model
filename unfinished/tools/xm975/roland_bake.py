@@ -1,5 +1,5 @@
 """roland_bake.py Hull|Turret|Run : unwraps and bakes the helper maps of one texture set of the XM975 Roland"""
-import sys; sys.path.insert(0,'/root/work/src'); from texkit import *; from cull import cull; import roland_make as K, roland_build as B
+import sys; sys.path.insert(0,'/root/work/src'); from texkit import *; from cull import cull; from skin import fine; import roland_make as K, roland_build as B
 SETS=dict(XM975_Hull=['Hull','Fittings','Casemate','Door_L','Door_R'],XM975_Turret=['Turret','Arm_L','Arm_R','Crank_L','Crank_R','Tube_L','Tube_R','Tracker','Search','Cap_L','Cap_R','CapRear_L','CapRear_R','Missile_L','Missile_R','Wings_L','Wings_R'],XM975_Run=['Wheel_L4','Idler_L','Sprocket_L','Link'])
 MATS=['green','tube','band','steel','black','rubber','glass','lamp','red','canvas','radome','track','pad','missile']
 if __name__=='__main__':
@@ -24,7 +24,7 @@ if __name__=='__main__':
     if k.endswith('Turret'):
         for i,n in enumerate(('Crank_L','Crank_R')): o=O['XM975_'+n]; mw=o.matrix_world.copy(); o.parent=None; mw.translation=V((-6-i,0,3)); o.matrix_world=mw
         bpy.context.view_layer.update()
-    R=bake(ob,MATS,ao=40,dist=.35 if run else .7); R['dens']=d; np.savez('/root/work/out/bake_%s.npz'%k,**R); swatches(ob,S,MATS)
+    R=bake(ob,MATS,ao=40,dist=.35 if run else .7,bev=.011); R.update(fine(ob,MATS,near=.03 if run else .05,rad=.005 if run else .010)); R['dens']=d; np.savez('/root/work/out/bake_%s.npz'%k,**R); swatches(ob,S,MATS)
     if run:
         for i,o in enumerate(ob): o.location.x-=4*i
     bpy.ops.wm.save_as_mainfile(filepath='/root/work/out/uv_%s.blend'%k)      # finish.py takes only the meshes of this file; print('DONE',k,flush=True)

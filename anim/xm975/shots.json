@@ -1,6 +1,7 @@
 {
- "pass": {"clip": "pass", "cam": "pass", "from": -1.8, "to": 5.4, "y": 0.0, "sub": 4, "file": "drive_side", "text": "Езда", "note": "16 км/ч, цикл без шва"},
- "turn": {"clip": "drive_turn_left", "cam": "xturn", "from": 0.0, "to": 7.1, "y": 3.0, "sub": 4, "file": "drive_turn_left_rts", "text": "Поворот налево", "note": "вид сверху, как в игре"},
+ "pass": {"clip": "pass", "cam": "pass", "from": -1.8, "to": 5.4, "y": -6.0, "sub": 4, "file": "drive_side", "text": "Езда", "note": "6 км/ч, цикл без шва"},
+ "close": {"clip": "pass", "cam": "xclose", "from": -2.6, "to": 3.0, "y": -1.4, "sub": 6, "file": "drive_close", "text": "Ходовая вблизи", "note": "катки и гусеницы крутятся вместе с ходом"},
+ "turn": {"clip": "drive_turn_left", "cam": "mturn", "from": 0.0, "to": 8.9, "y": 3.0, "sub": 4, "file": "drive_turn_left_rts", "text": "Поворот налево", "note": "вид сверху, как в игре"},
  "place": {"clip": "turn_in_place_right", "cam": "xrts", "from": 0.0, "to": 4.4, "sub": 4, "file": "turn_in_place_rts", "text": "Поворот на месте", "note": "гусеницы идут в разные стороны"},
  "stop": {"clip": "brake_stop", "cam": "xstop", "from": 0.0, "to": 4.2, "y": 0.0, "sub": 6, "file": "brake_stop_rear", "text": "Торможение", "note": "загораются стоп-сигналы"},
  "search": {"clip": "search_start", "cam": "xhero", "from": 0.0, "to": 5.5, "sub": 6, "file": "search_start", "text": "Антенна обзора", "note": "разгон до одного оборота в секунду"},
