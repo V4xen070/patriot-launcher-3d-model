@@ -419,7 +419,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ### Анимации M-SHORAD / Animations
 
-Пуска ракет в этом наборе нет.
+Пуска ракет в этом наборе нет. Начинайте с ролика [`presentation_MSHORAD.mp4`](mshorad/anim/video/presentation_MSHORAD.mp4).
 
 | Папка | Что внутри |
 |---|---|

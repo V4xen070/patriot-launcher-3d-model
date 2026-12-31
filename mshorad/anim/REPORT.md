@@ -2,6 +2,8 @@
 
 Источники: `docs/MSHORAD_REFERENCES.md`. Числа для игры: `TIMELINE.md`. Модель: `models/MSHORAD_Roblox.blend`.
 
+Начинать смотреть с `video/presentation_MSHORAD.mp4`.
+
 **Пуска ракет в этом наборе нет.** Есть езда, башня, люки и очередь пушки.
 
 ## Что где лежит
