@@ -17,15 +17,15 @@ def paint(v,part):
     base=mix(C,sat(Cs,.62),brown); ao=np.clip(ao,0,1); aos=np.clip(gaussian_filter(np.where(cov,aos,1),.6),0,1); dn=np.clip(Nn[...,2],-1,1); vert=step(1-np.abs(dn),.25,.8); up=step(dn,.35,.95); z=P[...,2]
     st_=lambda q,a=1.9:np.clip((q-.5)*a+.5,0,1); n1,n2,n3=st_(noise(P,.85,1+s,5)),st_(noise(P,5.5,2+s,5)),st_(noise(P,38,3+s,3)); st=st_(noise(P,11,4+s,4,st=(1,1,.07))); far=P[...,0]>3.2      # parts baked apart: wheels, shoes, missiles
     glas=metal*0+((R0<.30)&~pk)
-    mv=np.maximum.reduce([mis,box,white,dome]); f=np.where(pk,1-.70*mv,.45)*(1-glas); C=C*(1+((n1-.5)*.34+(n2-.5)*.20+(n3-.5)*.08)*f)[...,None]; C=mix(C,C*1.10+lin((142,146,122))*.15,pm*up*(.14+.36*n1)*(1-white)*(1-.6*mis))
-    dk=vert*step(st,.55,.84)*step(n2,.28,.60)*np.where(pk,.42,.20)*(1-glas)*(1-.55*mv)*(1-.45*dome); C=mix(C,lin((44,42,31)),dk); C=mix(C,lin((146,140,116)),vert*pm*step(st,.40,.16)*step(n1,.40,.65)*.24*(1-mv))
+    mv=np.maximum.reduce([mis,box,white,dome]); f=np.where(pk,1-.70*mv-.12*mis,.45)*(1-glas); C=C*(1+((n1-.5)*.34+(n2-.5)*.20+(n3-.5)*.08)*f)[...,None]; C=mix(C,C*1.10+lin((142,146,122))*.15,pm*up*(.14+.36*n1)*(1-white)*(1-.6*mis))
+    dk=vert*step(st,.55,.84)*step(n2,.28,.60)*np.where(pk,.42,.20)*(1-glas)*(1-.55*mv)*(1-.45*np.maximum(dome,mis)); C=mix(C,lin((44,42,31)),dk); C=mix(C,lin((146,140,116)),vert*pm*step(st,.40,.16)*step(n1,.40,.65)*.24*(1-mv))
     rs=vert*pm*step(st_(noise(P,16,5+s,2,st=(1,1,.05))),.86,.97)*step(noise(P,1.7,6+s,2),.60,.72); C=mix(C,lin((98,72,50)),rs*.38)
     e=step(ed,.012,.10)*step(aos,.60,.92); ch=n3*.60+n2*.45; scuff=pm*e*step(ch,.42,.66)*(1-white); C=mix(C,np.clip(base*1.16,0,1)*.70+lin((162,160,150))*.30,scuff*.55)
     cp=pm*np.maximum(step(e*ch,.50,.60),step(n3,.86,.93)*step(n2,.60,.78)*.75)*(1-white*.6)*(1-.85*dome); C=mix(C,lin((78,66,54))*(.80+.5*n2[...,None]),cp*.85)
     cav=(1-step(aos,.40,.96))*(.46+.42*step(n2,.25,.60)); C=mix(C,lin((38,34,26)),cav*np.where(pk,.66,.35)*(1-.6*glas))
     # dust: road mud on the lower hull, a grey-brown film on everything that lies flat, dried clods on the skirts
     f2=noise(P,17,81+s,3); low=1-step(z+.22*(n1-.5),.55,1.45); sp=step(n3*.45+f2*.40+n2*.20,.44,.66); lo=np.where(far,(.10+.20*sp)*(1-mv),low*(.16+.28*sp)); top=up*step(n1,.42,.78)*.17*(1-.5*mv); cor=up*(1-step(ao,.35,.85))*.34; du=np.maximum(lo,np.maximum(top,cor))*np.where(glas>0,.35,1.)*np.where(metal,.5,1.); C=mix(C,lin((116,108,82))*(.82+.34*n2[...,None]),du)
-    tread=pm*up*(z>1.2)*(~far)*step(noise(P,2.1,63+s,4),.52,.66)*step(n3,.25,.70)*(part=='hull'); C=mix(C,lin((48,48,38)),tread*.38)
+    tread=pm*up*(z>1.2)*(~far)*step(noise(P,2.1,63+s,4),.52,.66)*step(n3,.25,.70)*(part=='hull'); C=mix(C,lin((48,48,38)),tread*.38*(1-mv))
     hgt=(soft(P,2.6,s)-.5)*.0060*pm*(1-far)+(n3-.5)*.00030-cp*.00045; Rg=R0+(.07*olive+.05*mis+.05*box+.20*dome+.16*cover)+(n2-.5)*.20+(n3-.5)*.10*pm+dk*.20-scuff*.13-cp*.10-tread*.12; Rg=np.where(glas>0,R0,Rg); Rg=Rg*(1-du)+du*.93; Mt=np.maximum(M0*(1-.4*cav),cp*.35)*(1-du)
     if part=='hull': turning(D,P,C,Rg,pm,s,rubber)
     C=np.clip(C,0,1); Rg=np.clip(Rg,.10,1); N1=np.random.default_rng(17+s).normal(size=(res,res)).astype(np.float32); N1=gaussian_filter(N1,.7); N1/=N1.std(); hgt=hgt+N1*.020/dens*pm; nh=normal_from(np.where(cov,hgt,0),cov,dens); nh[distance_transform_edt(cov)<1.5]=(0,0,1); N=np.stack([N0[...,0]+nh[...,0],N0[...,1]+nh[...,1],np.maximum(N0[...,2],.05)],-1); N/=np.linalg.norm(N,axis=-1,keepdims=True)

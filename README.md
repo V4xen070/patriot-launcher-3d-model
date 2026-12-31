@@ -320,10 +320,10 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 | Файл | Что это | Размер |
 |---|---|---|
-| `lite/Buk_M1_lite.glb` | вся машина, подвижные узлы отдельными частями. **Начинайте с него** | 13 МБ |
-| `lite/Buk_M1_lite.blend` | Blender 5.3, текстуры внутри файла | 11 МБ |
-| `lite/Buk_M1_lite_iPad.usdz` | просмотр на iPad / iPhone | 13 МБ |
-| `lite/textures/BukM1_*` | карты Color, Normal, Roughness, Metalness, 2048 | 8,8 МБ |
+| `lite/Buk_M1_lite.glb` | вся машина, подвижные узлы отдельными частями. **Начинайте с него** | 11,4 МБ |
+| `lite/Buk_M1_lite.blend` | Blender 5.3, текстуры внутри файла | 9,8 МБ |
+| `lite/Buk_M1_lite_iPad.usdz` | просмотр на iPad / iPhone | 12,8 МБ |
+| `lite/textures/BukM1_*` | карты Color, Normal, Roughness, Metalness, 2048 | 8,5 МБ |
 | `lite/textures_1K/BukM1_*` | те же карты вдвое меньше, имена и UV одинаковые | 2,9 МБ |
 | `renders/buk_01_hero.jpg` … `buk_08_road.jpg` | восемь рендеров | |
 
@@ -363,7 +363,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 - Оливковый взят с [фото 2005 года](https://commons.wikimedia.org/wiki/File:Buk-M1-2_9A310M1-2.jpg), серый обтекателя с [музейной машины](https://commons.wikimedia.org/wiki/File:ZRK_BUK_M1_2005_G1.jpg). Вместе эти два цвета сведены по просьбе заказчика.
 - Не видны ни на одном фото и сделаны по смыслу: желоб между ящиками на башне, низ подъёмника, часть крыши.
 - Рисунок и шаг сетки над двигателем взяты с одного снимка.
-- Сколько грязи и потёртостей, решено на глаз.
+- Краска сделана по образцу наших С-400: потёки, сколы, пыль, матовое зерно, зелёный спокойнее. Узор грязи и потёртостей решён на глаз.
 - Если поднять балки высоко, хвост одной ракеты слегка заходит в мелкую деталь башни. Сверху этого не видно.
 - Переворачивать машину кверху дном нельзя: детали, которых камера сверху не видит, убраны.
 - В самой Roblox Studio файлы **не проверялись**.
@@ -377,7 +377,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | Файл | Что это |
 |---|---|
 | `anim/buk_m1/video/presentation_Buk_M1.mp4` | все анимации подряд, 1920×1080, без звука |
-| `anim/buk_m1/Buk_M1_anim.glb` | машина с текстурами и 16 клипами, гусеницы на костях. 20,2 МБ |
+| `anim/buk_m1/Buk_M1_anim.glb` | машина с текстурами и 16 клипами, гусеницы на костях. 18,0 МБ |
 | `anim/buk_m1/Buk_M1_track_phases.glb` | гусеницы без костей, четыре положения на борт. Для игры, где машин много |
 | `anim/buk_m1/roblox/BukTracks.lua` | скрипт, который переключает эти положения |
 | `anim/buk_m1/TIMELINE.md`, `timeline.json` | время событий и значения по кадрам |
