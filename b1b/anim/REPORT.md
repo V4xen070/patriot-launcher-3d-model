@@ -1,6 +1,6 @@
 # Отчёт: анимации B-1B
 
-Источники: `docs/B1B_REFERENCES.md`. Числа для игры: `TIMELINE.md`. Модель: `models/B1B_Roblox.blend`. Ролик ещё считается, появится в `video/`.
+Источники: `docs/B1B_REFERENCES.md`. Числа для игры: `TIMELINE.md`. Модель: `models/B1B_Roblox.blend`. Начинать смотреть с `video/presentation_B1B.mp4`.
 
 ## Что где лежит
 
