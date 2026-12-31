@@ -9,7 +9,9 @@ def thin(O, v, t):
 K.thin_cloud = thin; K.RELIEF = float(os.environ.get('RELIEF', 3.5)); K.GCOL = [.60, .27, .9] if MM else [.48, .14, 1.]; K.EMI = float(os.environ.get('EMI', 1.3 if MM else 7.)); CN = K.cone; NV = {}
 def cone(*a):
     """Край факела на роликах ровный: шум на нём втрое слабее, чем у С-300."""
-    q = NV.setdefault(id(a[13]), (.5 + (a[13] - .5) * .3).astype(C.F)); return CN(*a[:13], q, *a[14:])
+    q = NV.setdefault(id(a[13]), (.5 + (a[13] - .5) * .3).astype(C.F)); a = list(a); a[13] = q
+    if 'SEE' in os.environ: a[15] = (a[15] * C.SM((a[15] - .10) / .5)).astype(C.F)      # вблизи густая пыль закрывает огонь целиком
+    return CN(*a)
 K.cone = cone
 def colours(t, second=False): return (*C.TAN, *[a * (1.12 if MM else 1.) for a in C.TAN], 2., 9.)      # выше пыль чуть светлее
 
@@ -26,6 +28,7 @@ class VolI(C.Vol300):
         if t <= 0: return []
         n, ax = v.noz(t); r = min(1., t / .025); f = 1 + .05 * math.sin(t * 190) + .04 * math.sin(t * 331 + 1)
         v.SEE = (.02 + .33 * float(C.SM((t - .42) / .25))) if MM else .25 * max(0., 1 - t / .15) + .03 if t < T_TAIL else .3      # пока сопло внутри пыли, факел сквозь неё не виден
+        if 'SEE' in os.environ: v.SEE = float(os.environ['SEE'])      # вблизи факел виден только там, где дым и правда редкий
         if MM: h = float(n[2]); return [(n, -ax, min(1.2 + 11. * min(1., max(0., t - .02) / .55), max(h - 4.4 * min(1., t / .35), 1.6)) * f, float(os.environ.get('FL', 40)) * r, 1.45, .080)]
         if t < T_TAIL: return [(np.array((*TUBES[v.can], 1.72), C.F), np.array((0, 0, -1.), C.F), 1.7 * f, 13. * r * max(.25, 1 - .75 * t / .9), .95, .22)]
         q = t - T_TAIL; return [(n, -ax, (1.2 + 7.5 * min(1., q / .28)) * f, 14. * min(1., q / .04), .95, .085)]
