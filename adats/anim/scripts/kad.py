@@ -12,4 +12,4 @@ from common import *
 
 MODEL_BLEND = os.path.join(os.environ.get('ADA_MODELS', os.path.join(ROOT, 'models')), 'ADATS_Roblox.blend'); SRC_BLEND = os.path.join(CACHE, 'ad_scene.blend')
 X0 = 3.0; FPS = 60; WIND = (-1.6, 1.1, 0.)
-GUN = dict(rpm=200., recoil=.022)      # 25-мм пушка «Брэдли»: темп по звуку роликов DVIDS, откат ствола на глаз
+GUN = dict(rpm=214., recoil=.022)      # 25-мм пушка «Брэдли»: между выстрелами 0,28 с, снято со звука роликов DVIDS 843087 и 992384; откат ствола на глаз

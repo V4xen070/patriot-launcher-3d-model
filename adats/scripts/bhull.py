@@ -31,7 +31,7 @@ def shell(p, P, L, xf=None, zone='paint', inner='dark'):
     bm = bmesh.new(); lay = bm.faces.layers.int.new('zone'); R = [[bm.verts.new((*q, h)) for q in (inset(P, d) if d else P)] for d, h in L]; n = len(P)
     for a, b in zip(R, R[1:]):
         for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))[lay] = Z[zone]
-    bm.faces.new(R[-1])[lay] = Z[zone]; bm.faces.new(R[0][::-1])[lay] = Z[inner]; bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); p._take(bm, None, False, xf)
+    bm.faces.new(R[-1])[lay] = Z[zone]; bm.faces.new(R[0][::-1])[lay] = Z[inner]; bm.normal_update(); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); p._take(bm, None, False, xf)
 
 
 def yz(s, y=0.): return M(((1, 0, 0, 0), (0, 0, s, s * y), (0, 1, 0, 0), (0, 0, 0, 1)))     # (x, z, наружу) -> борт s
@@ -67,6 +67,7 @@ def tub(p):
     p.hull([(x, y * s, z) for x, z in [(1.040, 1.320), (1.020, 1.288), (.70, 1.25), (.60, 1.25), (.60, gz(.60)), (.70, gz(.70))] for y in (.930,) for s in (1, -1)], bev=.006)      # средняя часть до кромки
     p.bb((.80, -.92, 1.205), (.985, .92, 1.262), bev=0, zone='dark')                                                     # тень под кромкой
     p.hull([(x, s * y, z) for x, y, z in ((.02, 1.245, 1.797), (-.615, 1.0, ZR), (-.26, Y - .01, 1.797), (-.70, Y - .01, 1.797), (-.70, 1.0, ZR), (.02, 1.245, 1.3), (-.70, Y - .01, 1.3), (-.26, Y - .01, 1.3)) for s in (1, -1)], bev=.008)      # верхний лобовой лист со скулами
+    for s in (1, -1): p.hull([(x, s * y, z) for x, y in ((.05, 1.20), (.05, Y - .008), (-.30, Y - .008), (-.05, 1.20)) for z in (1.30, 1.778)], bev=.006)      # косынка в углу: закрывает щель между палубой, лобовым листом и экраном
     p.prism([(-.60, 1.25), (-.60, ZR), (XC, ZR - .015), (XC, 1.25)], 'y', -1.0, 1.0, bev=0); p.prism([(XC + .02, 1.905), (XC + .02, ZR - .015), (-4.96, ZR - .022), (-5.030, 1.985), (-5.030, 1.905)], 'y', -1.0, 1.0, bev=.008)
     for a, b in ((.705, 1.0), (-1.0, -.705)): p.prism([(XC + .02, 1.24), (XC + .02, 1.95), (-5.030, 1.95), (-5.030, 1.24)], 'y', a, b, bev=0)
     inside(p, XC)

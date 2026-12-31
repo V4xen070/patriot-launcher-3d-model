@@ -5,8 +5,8 @@ from scene300 import *
 XM = -11.0      # откуда машина стартует в клипах езды
 S.CAMS.update({
     'drive': dict(loc=(15.2, 6.6, 1.5), tgt=(2.2, -.1, 1.65), lens=40, shift=0),
-    'turn': dict(loc=(21.5, 24.5, 2.1), tgt=(2.0, 6.4, 1.9), lens=45, shift=0),
-    'turnrts': dict(loc=(25, 33, 30), tgt=(-1., 6., 0.), lens=43, shift=0),
+    'turn': dict(loc=(21.5, 24.5, 2.1), tgt=(3.0, 6.4, 1.9), lens=38, shift=0),
+    'turnrts': dict(loc=(25, 33, 30), tgt=(-.5, 7., 0.), lens=37, shift=0),
     'turret': dict(loc=(10.6, 9.0, 3.2), tgt=(1.1, 0, 2.25), lens=38, shift=0),
     'rtsd': dict(loc=(13.0, 15.0, 18.5), tgt=(1., 0, 1.3), lens=50, shift=0),
     'hatch': dict(loc=(-9.8, 6.6, 3.9), tgt=(.4, 0, 1.55), lens=36, shift=0),
