@@ -1515,7 +1515,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ### Анимации B-1B / Animations
 
-Ролик ещё считается и появится в `b1b/anim/video/`. Клипы, звуки и модуль уже готовы.
+Начинайте с ролика [`presentation_B1B.mp4`](b1b/anim/video/presentation_B1B.mp4).
 
 | Папка | Что внутри |
 |---|---|
