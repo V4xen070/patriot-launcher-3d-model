@@ -957,7 +957,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ### Анимации и звуки Т-72А / T-72A animations and sounds
 
-![Т-72А, выстрел](anim/t72a/storyboards/fire.jpg)
+![Т-72А, выстрел](anim/t72a/stills/t72a_fire.jpg)
 
 Двадцать клипов: езда, повороты, башня на 90° и 180°, слежение за целью, пушка вверх и вниз, выстрел с откатом, заряжание, три выстрела подряд, командирская башенка. Клипы, звуки и скрипты общие для обеих сторон. Башня поворачивается на 18° в секунду, выстрел раз в 7,6 секунды, как у настоящего.
 
@@ -970,6 +970,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `anim/roblox/TankFx.lua` | вспышка, дым, пыль и звук выстрела |
 | `anim/t72a/sounds/` | 11 звуков, описание в `SOUNDS.md` |
 | `anim/t72a/video/` | ролики 1080p со звуком, начинать с `presentation_T_72A.mp4` |
+| `anim/t72a/storyboards/`, `stills/` | раскадровки, кадры |
 
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/t72a/T_72A_RF_anim.glb
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/t72a/T_72A_Rebel_anim.glb

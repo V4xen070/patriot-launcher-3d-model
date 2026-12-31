@@ -12,7 +12,7 @@
 | `anim/roblox/TankFx.lua` | скрипт эффекта выстрела: вспышка, дым, пыль, звук |
 | `sounds/` | 11 звуков и `SOUNDS.md`: что это и когда включать |
 | `video/` | общий ролик и отдельные ролики со звуком, 1920×1080, 30 кадров в секунду |
-| `storyboards/` | раскадровки |
+| `storyboards/`, `stills/` | раскадровки и кадры |
 | `TIMELINE.md`, `timeline.json` | время событий и значения по кадрам |
 | `clips_own.py`, `cams_own.json`, `shots.json`, `vehicle.json` | клипы, камеры, планы и подвижные детали |
 | `scripts/sounds_t72.py`, `scripts/mix_t72.py` | как посчитаны звуки и как они вложены в ролики |
