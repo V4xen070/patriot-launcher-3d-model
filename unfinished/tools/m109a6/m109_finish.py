@@ -19,7 +19,11 @@ def assemble():
     for q in BK.SETS['M109A6_Turret']: clean(O[PRE+q].data,mt['M109A6_Turret'])
     half=M.Rotation(pi,4,'Z')      # the other side is the same part turned round, so the maps are not mirrored
     for nm,src,L,R in(('Wheel','Wheel_L4',['Wheel_L%d'%i for i in range(1,8)],['Wheel_R%d'%i for i in range(1,8)]),('Idler','Idler_L',['Idler_L'],['Idler_R']),('Sprocket','Sprocket_L',['Sprocket_L'],['Sprocket_R'])):
-        me=O[PRE+src].data; clean(me,mt['M109A6_Run']); mr=me.copy(); mr.transform(half)
+        me=O[PRE+src].data; clean(me,mt['M109A6_Run'])
+        if nm=='Sprocket':      # the hub edge lay in the very plane of the toothed ring and showed as a black band: sink it 6 mm. m109_hull.py has the new numbers, this line serves the maps baked before
+            q=[v for v in me.vertices if abs(abs(v.co.x)-.162)<4e-4 and (abs(math.hypot(v.co.y,v.co.z)-.150)<4e-4 or abs(math.hypot(v.co.y,v.co.z)-.165)<4e-4)]; print('HUB EDGE',len(q))
+            for v in q: v.co.x*=.156/.162
+        mr=me.copy(); mr.transform(half)
         for q in L: O[PRE+q].data=me
         for q in R: O[PRE+q].data=mr
         me.name=PRE+nm+'_L'; mr.name=PRE+nm+'_R'
