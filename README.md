@@ -23,6 +23,8 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 Новые **Искандер-М** и **Искандер-К** с анимациями и звуками, см. [ниже](#искандер-м-и-искандер-к--iskander-m-and-iskander-k-launchers).
 
+Новый **M-SHORAD** на «Страйкере» с анимациями и звуками, см. [ниже](#m-shorad-на-страйкере--m-shorad-stryker).
+
 ## Файлы PAC-2 / Files
 
 | Файл | Что это | Размер |
@@ -1203,6 +1205,44 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `iskander/anim/video/` | ролики |
 | `iskander/anim/TIMELINE.md` | время событий и числа для игры |
 | `iskander/anim/REPORT.md` | что подтверждено видео, а что принято на глаз |
+
+## M-SHORAD на «Страйкере» / M-SHORAD Stryker
+
+![M-SHORAD](renders/mshorad_01_combat.jpg)
+
+Лёгкая машина сразу под Roblox: корпус Stryker A1 8×8, башня с пушкой 30 мм, контейнер на четыре «Стингера» справа, две ракеты «Хеллфайр» слева, четыре радара. Без номеров частей и эмблем. Мелкий рельеф запечён в карты с подробной модели.
+
+88 815 треугольников, 33 детали, самая тяжёлая 15 377. Пять материалов.
+
+| Поход | Корма | Камера сверху |
+|---|---|---|
+| ![M-SHORAD](renders/mshorad_02_travel.jpg) | ![M-SHORAD](renders/mshorad_03_rear.jpg) | ![M-SHORAD](renders/mshorad_04_top.jpg) |
+
+| Файл | Что это |
+|---|---|
+| `models/MSHORAD_Roblox_deployed_2K.glb` | башня поднята к стрельбе, текстуры 2K. **Начинайте с него** |
+| `models/MSHORAD_Roblox_deployed_1K.glb` | то же, текстуры 1K |
+| `models/MSHORAD_Roblox_travel_2K.glb` | походное положение, текстуры 2K |
+| `models/MSHORAD_Roblox.blend` | Blender 5.3, сцены `Deployed` и `Travel`, текстуры внутри файла |
+| `textures/mshorad_roblox/2K`, `/1K` | отдельные карты: Color, Normal (OpenGL), Roughness, Metalness |
+| `renders/mshorad_*` | рендеры |
+| `mshorad/scripts/` | как модель построена |
+| `docs/MSHORAD_REFERENCES.md` | фото и видео, по которым сделано |
+
+- Метры, 1 единица = 1 м, вперёд по X. Один материал на сетку, UV у всех.
+- Башня, пушка, ствол, контейнер, левая пусковая, прицел, люки, аппарель и колёса стоят отдельными деталями с осями на своих шарнирах.
+- `StingerFins` в покое скрыта внутри трубы, показывать её не нужно.
+
+### Анимации M-SHORAD / Animations
+
+Пуска ракет в этом наборе нет.
+
+| Папка | Что внутри |
+|---|---|
+| `mshorad/anim/glb/MSHORAD/` | езда, повороты, торможение, холостой ход, башня, обзор, подъём пушки и пусковых, очередь, люки и аппарель |
+| `mshorad/anim/sounds/` | звуки из настоящих записей, OGG |
+| `mshorad/anim/TIMELINE.md` | время событий и числа для игры |
+| `mshorad/anim/REPORT.md` | что подтверждено видео, а что принято на глаз |
 
 ## Тягач отдельно
 
