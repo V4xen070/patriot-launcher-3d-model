@@ -4,7 +4,7 @@ check: открывает файлы заново и сверяет с расч�
 import sys, json, struct
 MODE = sys.argv.pop(1) if len(sys.argv) > 1 else 'export'
 import clips400 as C; from k400 import *
-WHO = dict(t2='5P85T2', p51='51P6', r92='92N6', m='9P78', k='9P701', ms='MSHORAD')[CAR]; OUT = os.path.join(ANIM, 'glb', WHO); P0 = C.rest(); W0 = min(n for n in P0 if n.startswith('Wheel'))
+WHO = dict(t2='5P85T2', p51='51P6', r92='92N6', m='9P78', k='9P701', ms='MSHORAD', ad='ADATS')[CAR]; OUT = os.path.join(ANIM, 'glb', WHO); P0 = C.rest(); W0 = min((n for n in P0 if n.startswith('Wheel')), default='Hull')
 
 
 def load():

@@ -25,6 +25,8 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 Новый **M-SHORAD** на «Страйкере» с анимациями и звуками, см. [ниже](#m-shorad-на-страйкере--m-shorad-stryker).
 
+Новый **ADATS** на «Брэдли» с анимациями и звуками, см. [ниже](#adats-на-брэдли--adats-bradley).
+
 ## Файлы PAC-2 / Files
 
 | Файл | Что это | Размер |
@@ -1248,6 +1250,45 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `mshorad/anim/TIMELINE.md` | время событий и числа для игры |
 | `mshorad/anim/REPORT.md` | что подтверждено видео, а что принято на глаз |
 
+## ADATS на «Брэдли» / ADATS Bradley
+
+![ADATS](renders/adats_01_combat.jpg)
+
+Опытная американская машина конца 1980-х: шасси M3 Bradley, два пакета по четыре трубы, прицельная головка, 25-мм пушка и вращающаяся антенна. Лёгкая, сразу под Roblox. Без номеров частей и эмблем. Мелкий рельеф запечён в карты с подробной модели.
+
+108 297 треугольников, 29 деталей, 4 материала, самая большая сетка 19 270.
+
+| Поход | Корма | Камера сверху |
+|---|---|---|
+| ![ADATS](renders/adats_02_travel.jpg) | ![ADATS](renders/adats_03_rear.jpg) | ![ADATS](renders/adats_04_top.jpg) |
+
+| Файл | Что это |
+|---|---|
+| `models/ADATS_Roblox_deployed_2K.glb` | башня повёрнута, пакеты подняты, текстуры 2K. **Начинайте с него** |
+| `models/ADATS_Roblox_deployed_1K.glb` | то же, текстуры 1K |
+| `models/ADATS_Roblox_travel_2K.glb` | походное положение, текстуры 2K |
+| `models/ADATS_track_phases.glb` | гусеницы в четырёх положениях, чтобы звенья бежали в игре |
+| `models/ADATS_Roblox.blend` | Blender 5.3, сцены `Deployed` и `Travel`, текстуры внутри файла |
+| `textures/adats_roblox/2K`, `/1K` | отдельные карты: Color, Normal (OpenGL), Roughness, Metalness |
+| `renders/adats_*` | рендеры |
+| `adats/scripts/` | как модель построена |
+| `docs/ADATS_REFERENCES.md` | фото и видео, по которым сделано |
+
+- Метры, 1 единица = 1 м, вперёд по X. Один материал на сетку, UV у всех.
+- Башня, пакеты, пушка, ствол, прицельная головка, антенна, люк водителя, аппарель, катки, звёздочки и ленивцы стоят отдельными деталями с осями на своих шарнирах.
+- Снимка этой машины сзади не нашлось: корма сделана по обычным «Брэдли».
+
+### Анимации ADATS / Animations
+
+Пуска ракет в этом наборе нет.
+
+| Папка | Что внутри |
+|---|---|
+| `adats/anim/glb/ADATS/` | езда, повороты, разворот на месте, торможение, холостой ход, антенна, башня, обзор, подъём пакетов, очередь пушки, люк и аппарель |
+| `adats/anim/sounds/` | звуки из настоящих записей «Брэдли», OGG |
+| `adats/anim/TIMELINE.md` | время событий, числа для игры и как крутить гусеницы |
+| `adats/anim/REPORT.md` | что подтверждено видео, а что принято на глаз |
+
 ## Тягач отдельно
 
 ![Tractor](renders/09_tractor.jpg)
@@ -1315,4 +1356,5 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 - С-300ПС, подробная и лёгкая, в Roblox Studio не проверялась. На бортах машины нет мелких белых трафаретов: на фото они неразборчивы.
 - С-400, все три машины, в Roblox Studio не проверялись. Что сделано по родственным машинам, а не по фото, перечислено в `s400/anim/REPORT.md`.
 - «Искандер», обе машины, в Roblox Studio не проверялся. Что принято на глаз, перечислено в `iskander/anim/REPORT.md`.
+- M-SHORAD и ADATS в Roblox Studio не проверялись. Что принято на глаз, перечислено в `mshorad/anim/REPORT.md` и `adats/anim/REPORT.md`.
 - 5Н63С в Roblox Studio не проверялась. Подробной версии с текстурами 4K пока нет.
