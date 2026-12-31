@@ -144,10 +144,12 @@ def root_body(k):
     n = len(k['t']); O = np.zeros(n); root = about(rot('z', k['yaw'] * D2), np.zeros(3), np.stack((k['x'], k['y'], O), -1)); c = CG if k['gear'][0] > .5 or k['gear'][-1] > .5 else np.array((0., 0., 3.0)); return root @ about(rot('y', -k['pitch'] * D2) @ rot('x', -k['lean'] * D2), c, np.stack((O, O, k['z']), -1))
 
 
+FOLD, FINF, FINAX = 60., 123., (.990557, 0., .137154)      # как в b1b/scripts/bmsl.py: угол складывания крыльев, киля и ось киля
 def missile(P, T=4.):
-    """Отдельная ракета сразу после сброса: крылья раскрываются с 0,5 до 1,1 с, нос опускается и поднимается. Путь и высоту даёт игра (B1BFlight.lua). P: положение деталей с раскрытыми крыльями."""
+    """Отдельная ракета сразу после сброса: сначала встаёт киль (0,58–0,90 с), затем раскрываются крылья (0,70–1,25 с), нос опускается и поднимается. Путь и высоту даёт игра (B1BFlight.lua). P: положение деталей с раскрытыми крыльями."""
     t = np.arange(int(T * FPSC) + 1) / FPSC; o = np.zeros(len(t)); p = 7 * np.sin(np.clip(t - .42, 0, 9) * 2.6) * np.exp(-np.clip(t - .42, 0, 9) * .35) * (1 - smooth((t - 1.2) / 1.2)) + 12 * (smooth((t - .9) / .9) - smooth((t - 2.2) / 1.6)) * -1; Z = np.zeros(3); F = lambda r: about(r, Z, np.zeros((len(t), 3))); B = F(rot('y', p * D2) @ rot('x', 3 * np.sin(t * 1.9) * (1 - smooth((t - 1.4) / 1.4)) * D2)); A = {'Missile_Body': B @ P['Missile_Body']}
-    for n, s in (('Missile_Wing_L', 1), ('Missile_Wing_R', -1)): f = 1 - ramp(t, .5 + .06 * (s < 0), 1.1 + .06 * (s < 0), .35); A[n] = B @ P[n] @ F(rot('z', s * 66 * f * D2))
+    for n, s in (('Missile_Wing_L', 1), ('Missile_Wing_R', -1)): f = 1 - ramp(t, .70 + .05 * (s < 0), 1.20 + .05 * (s < 0), .35); A[n] = B @ P[n] @ F(rot('z', s * FOLD * f * D2))
+    a = -FINF * D2 * (1 - ramp(t, .58, .90, .35)); u = np.array(FINAX); K_ = np.array([[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]]); R = np.tile(np.eye(4), (len(t), 1, 1)); R[:, :3, :3] += np.sin(a)[:, None, None] * K_ + (1 - np.cos(a))[:, None, None] * (K_ @ K_); A['Missile_Fin'] = B @ P['Missile_Fin'] @ R
     return A
 
 

@@ -1,5 +1,5 @@
 """Движение B-1B в GLB: python motionb1.py export | check | collide | missile. Общий код с С-400 (motion400.py): детали плоским списком под Root, одна анимация на файл, 30 к/с, без текстур (они в модели).
-missile: отдельная ракета с раскрытием крыльев, clip missile_start."""
+missile: отдельная ракета с раскрытием киля и крыльев, clip missile_start."""
 import sys
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'export'
 from kb1 import *

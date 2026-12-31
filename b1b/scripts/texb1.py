@@ -2,14 +2,16 @@
 Атласы: b1_fore нос, b1_mid центроплан, b1_tail хвост, b1_wing крыло, b1_eng гондолы и сопла. Шасси, створки и ракета: texgear.py."""
 import sys, os, math, time; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '../../mshorad/scripts'), os.path.join(HERE, '../../s400/scripts'), os.path.join(HERE, '../../s300/scripts')]
 import numpy as np, numba as nb; ARGS = sys.argv[1:]
-import tex, lib, b1b, surf as F, shape as H, ras
+import tex, lib, b1b, bmsl, surf as F, shape as H, ras; from skinfx import age, bare, segs, along
 from tex import bpy, M, V, arrays, to_mesh
 from b1b import OX, OZ, HP, Z, ZONES; from PIL import Image, ImageDraw, ImageFont
 SET = {'b1_fore': (['Body_F', 'Body_M'] + [f'{d}_Door_{s}' for d in ('Bay1', 'Bay2') for s in 'LR'] + ['NoseDoor_L', 'NoseDoor_R', 'NoseDoor_Aft'], []), 'b1_mid': (['Body_C'] + [f'{d}_{s}' for d in ('Bay3_Door', 'MainDoor', 'LegDoor') for s in 'LR'], ['Nacelle_L', 'Nacelle_R']), 'b1_tail': (['Body_R', 'Rudder', 'Stab_L', 'Stab_R'], ['Body_C']), 'b1_wing': (['Wing_L', 'Wing_R', 'Slats_L', 'Slats_R', 'Flaps_L', 'Flaps_R', 'Spoilers_L', 'Spoilers_R'], []), 'b1_eng': (['Nacelle_L', 'Nacelle_R'] + [f'Nozzle_{s}{i}' for s in 'LR' for i in (1, 2)], ['Body_C'])}
 AWAY = {'Rudder': (0, 12, 0), 'Stab_L': (0, 9, 0), 'Stab_R': (0, -9, 0), 'Slats_L': (0, 0, 9), 'Slats_R': (0, 0, 9), 'Flaps_L': (0, 0, -9), 'Flaps_R': (0, 0, -9), 'Spoilers_L': (0, 0, 18), 'Spoilers_R': (0, 0, 18)}      # подвижное затеняется отдельно от соседей
+AWAY.update({'Missile_Wing_L': (0, 6, 0), 'Missile_Wing_R': (0, -6, 0), 'Missile_Fin': (0, 0, 9), 'Msl_20': (0, 0, -30)}); SET.update(b1_cm=(['Missile_Body', 'Missile_Wing_L', 'Missile_Wing_R', 'Missile_Fin'], []), b1_msl=(['Msl_20', 'Drum_2'], []))
 AWAY.update({k: (0, 0, -14 - 5 * i) for a in ('b1_fore', 'b1_mid') for i, k in enumerate(q for q in SET[a][0] if 'Door' in q)})                     # створки закрыты, но ниша печётся открытой
 S_ = lambda *c: (np.array(c) / 255.) ** 2.2; T0 = time.time(); log = lambda *a: print(A, *a, round(time.time() - T0), flush=True)
-MAT = dict(skin=(S_(74, 79, 85), .56, 0), radomeb=(S_(64, 66, 62), .52, 0), cover=(S_(214, 178, 96), .42, 0), metal=(S_(206, 208, 206), .34, .45), nozzle=(S_(86, 74, 63), .46, .75), nozzin=(S_(64, 55, 47), .6, .55), bay=(S_(196, 199, 192), .5, 0), white2=(S_(204, 206, 202), .45, 0), ducts=(S_(58, 60, 63), .6, 0), glassb=(S_(24, 25, 27), .07, 0), black=(S_(15, 15, 16), .75, 0), steel=(S_(150, 150, 148), .35, .8), lamp_r=(S_(170, 24, 20), .15, 0), lamp_g=(S_(20, 140, 60), .15, 0), lamp_w=(S_(225, 228, 220), .12, 0))
+MAT = dict(skin=(S_(75, 79, 83), .47, .20), radomeb=(S_(64, 66, 62), .62, 0), cover=(S_(208, 176, 104), .55, 0), metal=(S_(198, 200, 199), .27, .92), nozzle=(S_(112, 98, 86), .36, .92), nozzin=(S_(66, 56, 48), .62, .55), bay=(S_(190, 193, 186), .60, 0), white2=(S_(200, 202, 198), .58, 0), ducts=(S_(58, 60, 63), .66, 0), glassb=(S_(24, 25, 27), .06, 0), black=(S_(15, 15, 16), .80, 0), steel=(S_(150, 150, 148), .33, .88), lamp_r=(S_(180, 26, 24), .12, 0), lamp_g=(S_(26, 150, 70), .12, 0), lamp_w=(S_(226, 229, 222), .12, 0),
+           cove=(S_(58, 60, 62), .62, .10), rail=(S_(222, 210, 180), .46, 0), primer=(S_(150, 151, 122), .60, 0), missile=(S_(150, 156, 160), .52, .06), mslnose=(S_(44, 46, 48), .60, 0))
 
 
 @nb.njit(parallel=True, fastmath=True, cache=True)
@@ -110,7 +112,7 @@ class Look:
     def mix(s, a, c, m=None): a = (a * (m if m is not None else 1))[:, None]; s.col = s.col * (1 - a) + np.asarray(c, np.float32) * a
     def groove(s, d, depth, px, tone=.62, w=.015):
         """Стык: канавка в рельефе и тёмная линия."""
-        k = np.exp(-(np.maximum(d, 0) / w) ** 2) * s.paint; s.h -= depth * 1.8 * k; c = np.clip(.62 - d / px, 0, 1) * s.paint; s.col *= (1 - min(.62, (1 - tone) * 1.6) * c)[:, None]; e = np.exp(-(np.maximum(d - .035, 0) / .05) ** 2) * s.paint * .05; s.col *= (1 - e)[:, None]; s.rg += .10 * c
+        k = np.exp(-(np.maximum(d, 0) / w) ** 2) * s.paint; s.h -= depth * .75 * k; c = np.clip(.62 - d / px, 0, 1) * s.paint; s.col *= (1 - min(.62, (1 - tone) * 1.6) * c)[:, None]; e = np.exp(-(np.maximum(d - .035, 0) / .05) ** 2) * s.paint * .05; s.col *= (1 - e)[:, None]; s.rg += .10 * c
 
 
 def tint(sh, cuts_a, cuts_b, amp, seed):
@@ -121,13 +123,13 @@ def tint(sh, cuts_a, cuts_b, amp, seed):
 FR = [2.9, 4.2, 5.62, 7.05, 8.3, 10.0, 11.75, 13.3, 15.12, 16.9, 18.7, 20.4, 22.1, 23.9, 25.7, 27.5, 29.3, 31.1, 32.8, 34.6, 36.3, 38.0, 39.7, 41.5]
 def body(lk, px):
     s, t, d = st(lk.P); L = np.interp(s, F._S, F.LEN); sd = np.where(lk.P[:, 1] >= 0, 1, -1); sh = Sheet(s, t, L, sd, px); on = (d < .03) & lk.paint; y = np.abs(lk.P[:, 1]); TB = [.16, .32, .47, .62, .78, .9]
-    lk.col *= tint(sh, FR, TB, .035, 5)[:, None] ** lk.paint[:, None]; q = noise(lk.P, (.35, .9, .9), 4, 3); lk.col *= (1 + .16 * (q - .5) * lk.paint)[:, None]; stz = noise(np.stack([s * .22, t * L * 5.5, sd * 3.], 1), (1, 1, 1), 4, 9); lk.col *= (1 + .16 * (stz - .5) * lk.paint)[:, None]; lk.rg += (.16 * (stz - .5) + .10 * (q - .5)) * lk.paint
+    lk.col *= tint(sh, FR, TB, .048, 5)[:, None] ** lk.paint[:, None]; lk.rg += (tint(sh, FR, TB, .055, 15) - 1) * lk.paint; lk.me += (tint(sh, FR, TB, .05, 16) - 1) * lk.paint; q = noise(lk.P, (.35, .9, .9), 4, 3); lk.col *= (1 + .16 * (q - .5) * lk.paint)[:, None]; stz = noise(np.stack([s * .22, t * L * 5.5, sd * 3.], 1), (1, 1, 1), 4, 9); lk.col *= (1 + .16 * (stz - .5) * lk.paint)[:, None]; lk.rg += (.16 * (stz - .5) + .10 * (q - .5)) * lk.paint
     rng = np.random.default_rng(8); ring = [[(c, .0 if c > 7 else .1), (c, 1.)] for c in FR]; lon = [[(a, b), (e, b + rng.uniform(-.004, .004))] for a, e in zip(FR[:-1], FR[1:]) for b in TB if rng.random() < .55 and a > 6.9]
     g_ = sh.line(ring + lon, .008); g_ = np.where(on, g_, 9.); lk.groove(g_, .0030, px, .74)
     # лючки
     box = lambda a, b, c, e: [(a, c), (b, c), (b, e), (a, e)]; hat = [box(5.80, 6.70, .012, .078), box(24.48, 25.47, .108, .182), box(10.40, 11.16, 0., .064), box(8.80, 9.35, .45, .52), box(12.2, 12.9, .30, .37), box(17.3, 18.2, .12, .19), box(22.87, 24.04, .36, .46), box(27.9, 28.7, .30, .36), box(34.9, 35.9, .28, .40), box(31.5, 32.4, .16, .24), box(37.2, 38.0, .30, .42), box(14.1, 14.9, .70, .78), box(20.9, 21.6, .06, .12)]
     r2 = np.random.default_rng(21); hat += [box(a, a + r2.uniform(.25, .6), b, b + r2.uniform(.03, .06)) for a, b in zip(r2.uniform(7, 41, 46), r2.uniform(.10, .92, 46))]
-    lk.groove(np.where(on, sh.line(hat, .006, close=True), 9.), .0026, px, .70)
+    lk.groove(np.where(on, sh.line(hat, .006, close=True), 9.), .0026, px, .70); age(lk, sh, px, on, ring + lon, hat, 200, noise, S_, n=110)
     lt = S_(146, 138, 112); tn = lambda P, w, c, a=1., side=0: lk.mix(sh.cov(np.where(on, sh.line(P, w, side), 9.)) * a, c)
     tn([[(21.3, .505), (19.5, .482), (17.6, .463), (16.68, .478), (15.1, .528), (15.1, .66)], [(18.0, .468), (17.95, .60)]], .024, lt, .8); tn([box(24.48, 25.47, .108, .182) + [(24.48, .108)], box(10.40, 11.16, 0., .064)[1:]], .016, S_(150, 152, 150), .7)
     k = [box(13.52, 15.08, .030, .098), box(13.52, 15.08, .110, .192)]; tn([q + [q[0]] for q in k], .035, S_(22, 23, 25))                      # чёрные рамки верхних люков
@@ -167,7 +169,7 @@ def wing(lk, px, sg):
     rng = np.random.default_rng(70); hat = []
     for k in range(26): y, x = rng.uniform(3, 16.5), 0; x = rng.uniform(bb(y) + .15, ff(y) - .45); w, h = rng.uniform(.18, .45), rng.uniform(.12, .30); hat.append([(y, x), (y + w, x), (y + w, x + h), (y, x + h)])
     lk.groove(np.where(on, sh.line(hat, .005, close=True), 9.), .002, px, .74)
-    n5 = noise(np.stack([X * 1.2, Y * 1.2, up * 5.], 1), (1, 1, 1), 4, 71); lk.mix(sm(n5, .60, .78) * .16 * on, S_(122, 124, 122)); te = sm(X, -.6, -2.2); lk.mix(te * sm(st_, .45, .75) * .35 * on, S_(48, 48, 48)); le = float(H.W_LE(9)) - X; lk.mix(sm(le, .18, .02) * .45 * sm(n5, .35, .65) * on, S_(136, 137, 134))
+    n5 = noise(np.stack([X * 1.2, Y * 1.2, up * 5.], 1), (1, 1, 1), 4, 71); lk.mix(sm(n5, .60, .78) * .16 * on, S_(122, 124, 122)); te = sm(X, -.6, -2.2); lk.mix(te * sm(st_, .45, .75) * .35 * on, S_(48, 48, 48)); le = float(H.W_LE(9)) - X; age(lk, sh, px, on, ribs + cho, hat, 300 + sg, noise, S_, aft=-1, n=60); bare(lk, sm(le, .10, .015) * sm(n5, .30, .62) * .8 * on, S_(150, 152, 151)); mt = lk.z == Z['metal']; br = noise(np.stack([X * 60., Y * 1.6, up * 2.], 1), (1, 1, 1), 3, 78); lk.rg += .22 * (br - .5) * mt; lk.col *= (1 + .22 * (br - .5) * mt)[:, None]; lk.mix(mt * sm(st_, .50, .80) * .35, S_(120, 118, 112)); cv = np.isin(lk.z, [Z['cove'], Z['primer'], Z['rail']]); lk.mix(cv * sm(q, .42, .75) * .42, S_(44, 40, 34)); lk.rg += .2 * (n5 - .5) * cv
     rt = sm(Y, 2.9, 1.9) * (up > 0); lk.mix(rt * sm(noise(np.stack([np.hypot(X, Y) * 7., np.arctan2(X, Y) * 1.2, 0 * X], 1), (1, 1, 1), 4, 77), .35, .7) * .22 * on, S_(126, 118, 104))                # полированный след у шарнира
     for y, w in ((5.6, .4), (9.9, .4), (14.2, .4)): lk.mix(sh.decal(word('NO STEP'), y, -.62 + (y - 5.6) * .1, w, 1, 1) * on * 1., S_(34, 36, 38), .7)
 
@@ -179,34 +181,48 @@ def tail(lk, px):
 def finpaint(lk, px, m, sh):
     on = lk.paint & m; q = noise(lk.P, (.5, .9, .5), 4, 80); st_ = noise(np.stack([sh.a * .3, sh.b * 5., sh.sd * 3.], 1), (1, 1, 1), 4, 81); lk.col *= (1 + (.14 * (q - .5) + .18 * (st_ - .5)) * on)[:, None]; lk.rg += .12 * (st_ - .5) * on
     le = lambda z: float(H.F_LE(z)); te = lambda z: float(H.F_TE(z)); L = [[(le(z) + .02, z), (te(z), z)] for z in (1.95, 3.0, 4.1, 5.1, 6.12)] + [[(le(2.9) + (te(2.9) - le(2.9)) * k, 2.9), (le(6.1) + (te(6.1) - le(6.1)) * k, 6.1)] for k in (.14, .42, .70)]
-    lk.groove(np.where(on, sh.line(L, .006), 9.), .0022, px, .72); lk.mix(sm(z_ := sh.b, 6.12, 6.16) * .35 * on, S_(64, 66, 66)); e = np.interp(sh.b, np.linspace(1, 6.7, 40), [le(v) for v in np.linspace(1, 6.7, 40)]); lk.mix(sm(sh.a - e, .16, .02) * .4 * on, S_(130, 131, 128))
+    lk.groove(np.where(on, sh.line(L, .006), 9.), .0022, px, .72); lk.mix(sm(z_ := sh.b, 6.12, 6.16) * .35 * on, S_(64, 66, 66)); e = np.interp(sh.b, np.linspace(1, 6.7, 40), [le(v) for v in np.linspace(1, 6.7, 40)]); age(lk, sh, px, on, L, [], 400, noise, S_, n=30); bare(lk, sm(sh.a - e, .09, .012) * sm(q, .34, .6) * .8 * on, S_(150, 151, 149))
 
 
 def stab(lk, px, sg):
     s, y = OX - lk.P[:, 0], np.abs(lk.P[:, 1]); up = np.where(lk.N[:, 2] > 0, 1, -1); sh = Sheet(y, s, 1., up, px); on = lk.paint; le, te = (lambda v: float(H.S_LE(v))), (lambda v: float(H.S_TE(v))); q = noise(lk.P, (.5, .9, .9), 4, 90); st_ = noise(np.stack([s * .3, y * 5., up * 3.], 1), (1, 1, 1), 4, 91); lk.col *= (1.03 + (.14 * (q - .5) + .20 * (st_ - .5)) * on)[:, None]; lk.rg += .12 * (st_ - .5) * on
     at = lambda v, k: (v, le(v) + (te(v) - le(v)) * k); lk.groove(np.where(on, sh.line([[at(v, .04), at(v, .97)] for v in (2.0, 3.4, 4.8, 6.1)] + [[at(.7, k), at(6.5, k)] for k in (.18, .60)], .006), 9.), .0022, px, .74); lk.mix(sh.cov(np.where(on, sh.line([[(.75, 38.55), (1.95, 39.75), (1.95, 41.2), (.75, 41.2)]], .035, close=True), 9.)), S_(20, 21, 23), .9)
-    e = np.interp(y, np.linspace(.2, 7, 40), [le(v) for v in np.linspace(.2, 7, 40)]); lk.mix(sm(s - e, .14, .02) * .5 * on, S_(132, 126, 108))
+    e = np.interp(y, np.linspace(.2, 7, 40), [le(v) for v in np.linspace(.2, 7, 40)]); age(lk, sh, px, on, [[at(v, .04), at(v, .97)] for v in (2.0, 3.4, 4.8, 6.1)] + [[at(.7, k), at(6.5, k)] for k in (.18, .60)], [], 420 + sg, noise, S_, aft=2, n=26); bare(lk, sm(s - e, .10, .015) * .85 * on, S_(158, 154, 140))
 
 
 def nacelle(lk, px, sg):
     s, y, z = OX - lk.P[:, 0], lk.P[:, 1] * sg, lk.P[:, 2] - OZ; an = np.arctan2(y - 3.7, z + 1.3) / (2 * math.pi) + .5; R_ = 6.6; sh = Sheet(s, an, R_, np.full(len(s), sg), px); on = lk.paint & (s < 32.2); q = noise(lk.P, (.4, .9, .9), 4, 100); st_ = noise(np.stack([s * .25, an * 34., 0 * s + sg], 1), (1, 1, 1), 4, 101)
     lk.col *= (1 + (.14 * (q - .5) + .20 * (st_ - .5)) * on)[:, None]; lk.rg += .14 * (st_ - .5) * on; cs = [22.6, 24.3, 26.0, 27.6, 29.2, 30.7]; lk.col *= (tint(sh, cs, [.25, .5, .75], .03, 7 + sg))[:, None] ** on[:, None]
-    lk.groove(np.where(on, sh.line([[(c, .02), (c, .98)] for c in cs] + [[(22.6, b), (31.2, b)] for b in (.08, .27, .50, .73, .92)], .006), 9.), .0026, px, .72); r = np.random.default_rng(31); hat = [(lambda a, b, w, h: [(a, b), (a + w, b), (a + w, b + h), (a, b + h)])(r.uniform(22.8, 30.4), r.uniform(.05, .9), r.uniform(.25, .6), r.uniform(.03, .06)) for _ in range(22)]; lk.groove(np.where(on, sh.line(hat, .005, close=True), 9.), .0022, px, .72)
+    lk.groove(np.where(on, sh.line([[(c, .02), (c, .98)] for c in cs] + [[(22.6, b), (31.2, b)] for b in (.08, .27, .50, .73, .92)], .006), 9.), .0026, px, .72); r = np.random.default_rng(31); hat = [(lambda a, b, w, h: [(a, b), (a + w, b), (a + w, b + h), (a, b + h)])(r.uniform(22.8, 30.4), r.uniform(.05, .9), r.uniform(.25, .6), r.uniform(.03, .06)) for _ in range(22)]; lk.groove(np.where(on, sh.line(hat, .005, close=True), 9.), .0022, px, .72); age(lk, sh, px, on, [[(c, .02), (c, .98)] for c in cs] + [[(22.6, b), (31.2, b)] for b in (.08, .27, .50, .73, .92)], hat, 440 + sg, noise, S_, n=60)
     lk.mix(sm(s, 29.6, 32.) * sm(st_, .35, .7) * .5 * on, S_(48, 44, 40)); lk.mix(sm(noise(np.stack([s * .4, an * 26., 0 * s], 1), (1, 1, 1), 5, 104), .56, .80) * sm(z, -1.2, -1.9) * .5 * on, S_(34, 32, 30)); lk.mix(sh.decal(word('NO STEP'), 27., .27, .5, sg, sg) * on, S_(34, 36, 38), .7); f = OX - lk.P[:, 0]; rk = np.maximum(0, y - 2.3) * .55; lk.mix(sm(f - rk, 20.70, 20.60) * lk.paint * .55, S_(118, 121, 123))
     for i, e in enumerate(H.EY):                                                # сопла: 12 лепестков со щелями, побежалость, копоть
-        m = np.isin(lk.z, [Z['nozzle'], Z['nozzin']]) & (np.abs(y - e) < .90); th = (np.arctan2(y - e, z - H.EZ) / (2 * math.pi) * 12) % 1; g_ = np.minimum(th, 1 - th) * 2 * math.pi * .62 / 12; k = np.exp(-(g_ / .010) ** 2) * m; lk.h -= .010 * k; lk.col *= (1 - .7 * k)[:, None]; b = noise(np.stack([s * 3., th * 2. + np.floor(np.arctan2(y - e, z - H.EZ) * 2), 0 * s], 1), (1, 1, 1), 4, 110 + i); lk.mix(m * sm(s, 32.2, 33.2) * (.35 + .5 * b), S_(44, 38, 36)); lk.mix(m * np.exp(-((s - 32.35) / .16) ** 2) * .55 * b, S_(150, 122, 84)); lk.rg += .25 * (b - .5) * m
+        m = np.isin(lk.z, [Z['nozzle'], Z['nozzin']]) & (np.abs(y - e) < .90); th = (np.arctan2(y - e, z - H.EZ) / (2 * math.pi) * 12) % 1; g_ = np.minimum(th, 1 - th) * 2 * math.pi * .62 / 12; k = np.exp(-(g_ / .010) ** 2) * m; lk.h -= .010 * k; lk.col *= (1 - .7 * k)[:, None]; b = noise(np.stack([s * 3., th * 2. + np.floor(np.arctan2(y - e, z - H.EZ) * 2), 0 * s], 1), (1, 1, 1), 4, 110 + i); lk.mix(m * sm(s, 32.5, 33.4) * (.15 + .55 * b), S_(58, 47, 42)); [lk.mix(m * np.exp(-((s - c - .10 * (b - .5)) / w) ** 2) * a_, S_(*k_)) for c, w, a_, k_ in ((32.22, .10, .50, (168, 140, 92)), (32.44, .10, .45, (124, 84, 86)), (32.66, .12, .42, (78, 82, 108)), (32.95, .13, .30, (122, 104, 82)))]; lk.rg += (.34 * (b - .5) + .10 * sm(s, 32.8, 33.6)) * m; lk.me -= .35 * sm(b, .55, .8) * m
+
+
+def cruise(lk, px, xf=0.):
+    """Крылатая ракета по фотографиям: серая, чёрные пояса на стыках, жёлтое кольцо, ромб, метка центра тяжести, ряд крепежа у нижней кромки. Без названий и эмблем."""
+    P = lk.P; L2 = bmsl.L2; s = (L2 - P[:, 0]) / (2 * L2); y, z = P[:, 1], P[:, 2]; sd = np.where(y >= 0, 1, -1); zt = np.interp(s, *bmsl.TOP); zb = np.interp(s, *bmsl.LOW); on = lk.z == Z['missile']; lk.paint = on; an = np.arctan2(np.abs(y), z + .02) / math.pi; sh = Sheet(P[:, 0] * -1 + L2, an, .82, sd, px); K = lambda q: q * 2 * L2; hull = on & (np.abs(y) < np.interp(s, *bmsl.WID) + .004)
+    q = noise(P, (1.6, 3., 3.), 4, 500); st_ = noise(np.stack([sh.a * .8, an * 24., sd * 2.], 1), (1, 1, 1), 4, 501); lk.col *= (1 + (.10 * (q - .5) + .10 * (st_ - .5)) * on)[:, None]
+    ring = [[(K(c), .0), (K(c), 1.)] for c in (.072, .205, .287, .466, .62, .775, .885)]; lon = [[(K(.10), .60), (K(.287), .635)], [(K(.287), .635), (K(.345), .645)], [(K(.36), .66), (K(.93), .66)], [(K(.62), .30), (K(.885), .30)]]; bx = lambda a, b, c, e: [(K(a), c), (K(b), c), (K(b), e), (K(a), e)]; hat = [bx(.225, .270, .10, .24), bx(.38, .43, .36, .47), bx(.49, .545, .10, .22), bx(.655, .72, .42, .54), bx(.80, .845, .40, .50), bx(.31, .335, .82, .96), bx(.15, .19, .80, .95)]
+    lk.groove(np.where(hull, sh.line(ring + lon, .0028), 9.), .0008, px, .66, w=.005); lk.groove(np.where(hull, sh.line(hat, .0022, close=True), 9.), .0007, px, .68, w=.004)
+    age(lk, sh, px, hull, ring + lon, hat, 510, noise, S_, wave=.12, n=26, chip=.35, rivet=.62)
+    tn = lambda c, w, k, a=.95: lk.mix(np.clip(.5 + (w / 2 - np.abs(sh.a - K(c) - .016 * (an - .5))) / px, 0, 1) * a * hull, k); tn(.205, .040, S_(176, 146, 52), .88); tn(.287, .022, S_(24, 25, 27)); tn(.466, .022, S_(24, 25, 27))                                              # жёлтое кольцо и два чёрных пояса
+    fz = lambda c, w: sh.decal(c[0], K(c[1]), np.arctan2(.27, c[2] + .02) / math.pi, w, c[3], c[3]) * hull; dk = S_(30, 32, 34); dm = Image.new('L', (160, 96)); ImageDraw.Draw(dm).polygon([(80, 2), (158, 48), (80, 94), (2, 48)], 255); dm = np.asarray(dm, np.float32) / 255; cg = Image.new('L', (96, 96)); d = ImageDraw.Draw(cg); d.ellipse((2, 2, 93, 93), outline=255, width=6); d.pieslice((2, 2, 93, 93), 0, 90, 255); d.pieslice((2, 2, 93, 93), 180, 270, 255); cg = np.asarray(cg, np.float32) / 255
+    for g in (1, -1): [lk.mix(fz((im, a, b, g), w), dk, al) for im, a, b, w, al in ((dm, .586, .03, .125, .95), (cg, .432, -.01, .046, .95), (block(1, 41), .586, .105, .15, .8), (block(2, 42), .043, .012, .07, .7), (block(4, 43), .245, .02, .11, .65), (block(3, 44), .70, -.03, .12, .65), (block(3, 45), .90, .03, .10, .65), (word('NO STEP'), .815, .07, .12, .75))]
+    lk.mix(np.clip(.5 + (.0045 - np.abs(z + .176)) / px, 0, 1) * (s > .352) * (s < .88) * hull * (lk.N[:, 2] > -.75) * .9, S_(22, 23, 24)); lk.mix(sm(np.abs(an * .82 - .575) * -1, -.012, -.004) * (s > .012) * (s < .070) * hull * .8, S_(40, 42, 44)); lk.mix(sm(s, .80, 1.) * sm(st_, .40, .72) * .38 * on, S_(66, 60, 54)); w_ = on & ~hull; bl = noise(P, (22, 22, 22), 3, 520); lk.mix(w_ * sm(bl, .60, .72) * .25, S_(110, 113, 114)); lk.rg += .20 * (bl - .5) * w_; lk.mix(sm(z, -.05, -.22) * sm(q, .45, .72) * .20 * on, S_(74, 72, 68))
 
 
 # ---------- сборка ----------
 def model():
     """Собранная модель: {деталь: (вершины, грани, нормали, зоны, матрица, ось, родитель)}. Хранится в кэше до изменения скриптов."""
-    import hashlib, pickle, tempfile; k = hashlib.md5(b''.join(open(os.path.join(HERE, q + '.py'), 'rb').read() for q in ('shape', 'surf', 'bbody', 'bwing', 'bsys'))).hexdigest()[:12]; p = f'{tempfile.gettempdir()}/b1model_{k}.pkl'
+    import hashlib, pickle, tempfile; k = hashlib.md5(b''.join(open(os.path.join(HERE, q + '.py'), 'rb').read() for q in ('shape', 'surf', 'bbody', 'bwing', 'bsys', 'bmsl'))).hexdigest()[:12]; p = f'{tempfile.gettempdir()}/b1model_{k}.pkl'
     if not os.path.exists(p):
-        lib.PARTS.clear(); lib.LITE = True; b1b.build(); o = lib.finish(); bpy.context.view_layer.update(); D = {n: (*arrays([x])[:4], np.array(x.matrix_world), tuple(lib.PARTS[n].pivot), lib.PARTS[n].parent) for n, x in o.items()}; pickle.dump(D, open(p + f'.{os.getpid()}', 'wb')); os.replace(p + f'.{os.getpid()}', p)
+        lib.PARTS.clear(); lib.LITE = True; b1b.build(); bmsl.flying(); o = lib.finish(); bpy.context.view_layer.update(); D = {n: (*arrays([x])[:4], np.array(x.matrix_world), tuple(lib.PARTS[n].pivot), lib.PARTS[n].parent) for n, x in o.items()}; pickle.dump(D, open(p + f'.{os.getpid()}', 'wb')); os.replace(p + f'.{os.getpid()}', p)
         for x in list(bpy.data.objects): bpy.data.objects.remove(x)
     return pickle.load(open(p, 'rb'))
 
 
+lib_pivot = lambda D, n: D[n][5]
 def join(D, names):
     """Детали одним набором, как у tex.arrays."""
     r = [[], [], [], [], []]; k = 0
@@ -220,7 +236,7 @@ def raster(uv, n, res):
 
 
 def main(A_, RES, OUT):
-    global A; A = A_; names, near = SET[A]; tex.A = A; tex.LT = True; tex.RES = RES; os.makedirs(OUT, exist_ok=True); npz = f'{OUT}/{A}.npz'; D = model(); mw = np.array([D[k][4] for k in names]); lo = join(D, names); nr = [join(D, [k]) for k in near]; log('модель', len(lo[1]))
+    global A; A = A_; names, near = SET[A]; tex.A = A; tex.LT = True; tex.RES = RES; os.makedirs(OUT, exist_ok=True); npz = f'{OUT}/{A}.npz'; D0 = D = model(); mw = np.array([D[k][4] for k in names]); lo = join(D, names); nr = [join(D, [k]) for k in near]; log('модель', len(lo[1]))
     v, f, n, z, oi = lo; n = n.astype('f8')
     if A in ('b1_fore', 'b1_mid', 'b1_tail'):                                    # нормали обшивки из самой поверхности: стыки кусков не видны
         c = v[f].reshape(-1, 3).astype('f8'); s, t, d = st(c); q = F.nrm(s, t); q[:, 1] *= np.where(c[:, 1] >= -1e-6, 1, -1); fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); fn /= np.maximum(np.linalg.norm(fn, axis=1), 1e-12)[:, None]; ok = (d < .006) & np.repeat(np.isin(z, [Z['skin'], Z['radomeb'], Z['glassb']]), 3) & ((q * np.repeat(fn, 3, 0)).sum(1) > .80) & (s < H.END - .08) & np.repeat(np.isin(oi, [i for i, k in enumerate(names) if k.startswith('Body') or 'Door' in k]), 3); n = n.reshape(-1, 3); n[ok] = q[ok]; n = n.reshape(-1, 3, 3); log('нормали обшивки', int(ok.sum()))
@@ -239,8 +255,11 @@ def main(A_, RES, OUT):
         fz = (P[:, 2] - OZ > .75) & (np.abs(P[:, 1]) < .45) & (P[:, 0] < OX - 34.5); d_ = st(P)[2]; bd = part == 'Body_R'; on(bd & ~(fz & (d_ > .02)), body, px); on(bd & fz & (d_ > .02) | (part == 'Rudder'), fin, px); [on(part == 'Stab_' + s, stab, px, sg) for sg, s in ((1, 'L'), (-1, 'R'))]
     elif A == 'b1_wing': [on(np.char.endswith(part, '_' + s), wing, px, sg) for sg, s in ((1, 'L'), (-1, 'R'))]
     elif A == 'b1_eng': [on(P[:, 1] * sg > 0, nacelle, px, sg) for sg in (1, -1)]
+    elif A == 'b1_cm': on(np.ones(len(P), bool), cruise, px)
+    elif A == 'b1_msl':
+        P -= np.array(lib_pivot(D0, 'Msl_20')) * (part == 'Msl_20')[:, None]; on(part == 'Msl_20', cruise, px); dr = part == 'Drum_2'; gm = noise(P, (3, 3, 3), 4, 530); lk.mix(dr * sm(gm, .45, .75) * .30, S_(70, 64, 54)); lk.rg += .25 * (gm - .5) * dr
     else: on(np.ones(len(P), bool), body, px)
-    a = ao[m]; dirt = sm(a, .85, .30); lk.mix(dirt * .55 * ~np.isin(lk.z, [Z['glassb']]), S_(30, 29, 28)); lk.col *= (.62 + .38 * a)[:, None]; fl = noise(P, (9, 9, 9), 3, 120); lk.col *= (1 + .07 * (fl - .5))[:, None]; lk.rg += .08 * (fl - .5)
+    a = ao[m]; dirt = sm(a, .85, .30); lk.mix(dirt * .62 * ~np.isin(lk.z, [Z['glassb']]), S_(30, 29, 28)); lk.col *= (.62 + .38 * a)[:, None]; fl = noise(P, (9, 9, 9), 3, 120); lk.col *= (1 + .07 * (fl - .5))[:, None]; lk.rg += .08 * (fl - .5)
     h = np.zeros((RES, RES), np.float32); h[m] = lk.h; tri = np.where(m, ib, -9)
     def grad(ax):
         a_, b_ = np.roll(h, -1, ax), np.roll(h, 1, ax); ka, kb = np.roll(m, -1, ax), np.roll(m, 1, ax); r = np.where(ka & kb, (a_ - b_) / 2, np.where(ka, a_ - h, np.where(kb, h - b_, 0))); return r[m]
@@ -251,7 +270,7 @@ def main(A_, RES, OUT):
 def save(A, OUT, m, c, orm, nm, pad=8):
     """Край каждого острова растягивается наружу, фон не попадает в уменьшенные копии."""
     from scipy.ndimage import distance_transform_edt; d, (i, j) = distance_transform_edt(~m, return_indices=True); bg = {'color': S_(74, 79, 85) ** (1 / 2.2), 'orm': (1, .56, 0), 'normal': (.5, .5, 1)}
-    for k, x in (('color', c), ('orm', orm), ('normal', nm)): y = x[i, j]; y[d > 24] = bg[k]; Image.fromarray((np.clip(y[::-1], 0, 1) * 255 + .5).astype('u1')).save(f'{OUT}/{A}_{k}.png')
+    for k, x in (('color', c), ('orm', orm), ('normal', nm)): y = x[i, j]; y[d > 24] = bg[k]; y = y + (np.random.default_rng(1).random(y.shape) - .5) / 255 if k == 'normal' else y; Image.fromarray((np.clip(y[::-1], 0, 1) * 255 + .5).astype('u1')).save(f'{OUT}/{A}_{k}.png')
 
 
 def unwrap(ob, res):

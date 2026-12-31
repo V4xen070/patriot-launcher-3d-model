@@ -18,7 +18,7 @@ def dump(only=None):
             m = P[o.name]; q = np.array([v.co[:] for v in o.data.vertices]) @ m[:3, :3].T + m[:3, 3]; q = q[:, :2] / H + 512; [d.polygon([tuple(q[i]) for i in p.vertices], fill=255) for p in o.data.polygons]
         a = np.asarray(D, np.float32) / 255; np.save(os.path.join(WEB, 'occ.npy'), (.35 * gaussian_filter(a, .8 / H) + .40 * gaussian_filter(a, 2.2 / H) + .25 * gaussian_filter(a, 5 / H)).astype(np.float32))
         f = {}; bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(MODEL_BLEND), 'B1B_Missile_2K.glb'))
-        for n in ('Missile_Body', 'Missile_Wing_L', 'Missile_Wing_R'): f[n] = bpy.data.objects[n]; f[n].data.materials[0].name = 'M_B1B_Missile'
+        for n in ('Missile_Body', 'Missile_Wing_L', 'Missile_Wing_R', 'Missile_Fin'): f[n] = bpy.data.objects[n]; f[n].data.materials[0].name = 'M_B1B_Missile'
         for i in range(NF):
             for n, o in f.items(): q = o.copy(); q.name = f'F{i:02d}_{n[8:]}'; q.parent = None; q.matrix_world = Matrix(); sc.collection.objects.link(q)
         np.savez(os.path.join(WEB, 'mis.npz'), **{n: np.array(o.matrix_world) for n, o in f.items()}); [bpy.data.objects.remove(o) for o in list(sc.objects) if o.name in f or o.type != 'MESH']

@@ -41,12 +41,12 @@ def _track(s, i):
 def world(s, M0):
     q = SHOTS[s]; k = clip(q['clip']); A = C.load(q['clip']); p = path(s); n = len(p); N = sorted(A); W = np.tile(np.eye(4), (n, 1, 1)); c, e = np.cos(p[:, 3]), np.sin(p[:, 3]); W[:, 0, 0], W[:, 0, 1], W[:, 1, 0], W[:, 1, 1], W[:, :3, 3] = c, -e, e, c, p[:, :3]; M = {o: W @ np.asarray(A[o], float) for o in N}; t = k['t']; P = {a: M0[a] for a in M0}
     for i in range(NF):
-        for a in ('Body', 'Wing_L', 'Wing_R'): M[f'F{i:02d}_{a}'] = np.tile(FAR, (n, 1, 1))
+        for a in ('Body', 'Wing_L', 'Wing_R', 'Fin'): M[f'F{i:02d}_{a}'] = np.tile(FAR, (n, 1, 1))
     if k['drop']:
         B = K.missile(P, 40.)
         for i, (t0, b, j) in enumerate(k['drop']):
             f0, u, w = _track(s, i); on = t >= t0 + SWAP; M[f'Msl_{b}{j}'][on] = FAR; ix = np.minimum((np.arange(n) - f0).clip(0), len(B['Missile_Body']) - 1)
-            for a in ('Body', 'Wing_L', 'Wing_R'): T = np.tile(np.eye(4), (n, 1, 1)); T[:, :3, 3] = w; M[f'F{i:02d}_{a}'][on] = (T @ B['Missile_' + a][ix])[on]
+            for a in ('Body', 'Wing_L', 'Wing_R', 'Fin'): T = np.tile(np.eye(4), (n, 1, 1)); T[:, :3, 3] = w; M[f'F{i:02d}_{a}'][on] = (T @ B['Missile_' + a][ix])[on]
     N = sorted(M); b = np.stack([p[:, 0] + k['x'], p[:, 1] + k['y'], p[:, 2]], -1); r = np.random.default_rng(4); fl = np.array([q['fire'](x) for x in t]) if 'fire' in q else np.zeros(n); return N, np.stack([M[o] for o in N], 1), b, fl * r.uniform(.90, 1.06, n)
 
 

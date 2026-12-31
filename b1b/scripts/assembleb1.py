@@ -1,7 +1,7 @@
 """Готовый B-1B из запечённых карт: build(папка карт) -> объекты по именам. Позы: b1b.pose(объекты, sweep=…, gear=…, bay2=…)."""
 import sys, os, math; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '../../mshorad/scripts'), os.path.join(HERE, '../../s400/scripts'), os.path.join(HERE, '../../s300/scripts')]
 import bpy, numpy as np, types; from mathutils import Matrix as M, Vector as V
-ATL = dict(b1_fore='Fore', b1_mid='Mid', b1_tail='Tail', b1_wing='Wing', b1_eng='Engine', b1_gear='Gear', b1_msl='Missile')
+ATL = dict(b1_fore='Fore', b1_mid='Mid', b1_tail='Tail', b1_wing='Wing', b1_eng='Engine', b1_gear='Gear', b1_msl='Rack', b1_cm='Missile')
 
 
 def material(a, d):
@@ -10,7 +10,7 @@ def material(a, d):
 
 def parts():
     """Оси и родители деталей из кэша модели."""
-    a, sys.argv = sys.argv, ['x', 'model', '1', '/tmp']; import texb1; sys.argv = a; return {n: (V(q[5]), q[6]) for n, q in texb1.model().items()}
+    a, sys.argv = sys.argv, ['x', 'model', '1', '/tmp']; import texb1; sys.argv = a; return {n: (V(q[5]), q[6]) for n, q in texb1.model().items() if not n.startswith('Missile_')}
 
 
 def build(d, col='Model', skip=()):
@@ -31,4 +31,4 @@ def build(d, col='Model', skip=()):
         x.matrix_basis = M.Translation(p) @ (M.Rotation(2 * math.pi * int(n[-1]) / 8, 4, 'X') if n.startswith('Msl_') else M.Identity(4))
     for n, (p, par) in TR.items():
         if par: o[n].parent = o[par]; o[n].matrix_parent_inverse = M.Translation(-TR[par][0])
-    bpy.context.view_layer.update(); o['_fly'] = {n: me[n] for n in ('Missile_Body', 'Missile_Wing_L', 'Missile_Wing_R') if n in me}; return o
+    bpy.context.view_layer.update(); o['_fly'] = {n: me[n] for n in ('Missile_Body', 'Missile_Wing_L', 'Missile_Wing_R', 'Missile_Fin') if n in me}; return o

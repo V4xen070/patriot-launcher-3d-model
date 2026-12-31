@@ -3,7 +3,7 @@ import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] 
 import bpy, bmesh, math, numpy as np, lib, shape as H, surf as F
 from mathutils import Vector as V, Matrix as M; from mathutils.geometry import delaunay_2d_cdt
 from lib import Part, PARTS, Z, ZONES
-for z in ('skin', 'radomeb', 'cover', 'metal', 'nozzle', 'nozzin', 'bay', 'white2', 'ducts', 'cockpit', 'glassb', 'frame', 'lamp_g', 'missile', 'mslnose', 'black', 'tire', 'oleo'):
+for z in ('skin', 'radomeb', 'cover', 'metal', 'nozzle', 'nozzin', 'bay', 'white2', 'ducts', 'cockpit', 'glassb', 'frame', 'lamp_g', 'missile', 'mslnose', 'black', 'tire', 'oleo', 'cove', 'rail', 'primer'):
     if z not in Z: Z[z] = len(ZONES); ZONES.append(z)
 OX, OZ = 24.0, -H.GROUND; T0 = M.Translation((OX, 0, OZ))                       # начало координат модели: на земле под шарнирами крыла
 W3 = lambda p: V((p[0] + OX, p[1], p[2] + OZ))
