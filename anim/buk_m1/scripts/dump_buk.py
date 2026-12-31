@@ -10,18 +10,20 @@ WEB = os.path.join(CACHE, 'web')
 def chan(clip, t0, t1, hz):
     """Каналы клипа с шагом 1/hz. Цикл езды сам себя продолжает и двигает машину"""
     if clip == 'pass': t = np.arange(int(round((t1 - t0) * hz)) + 1) / hz + t0; k = C.clip(0); n = len(t); k = {a: np.zeros(n) + v[0] for a, v in k.items() if a != 'm'}; k.update(t=t, az=np.zeros(n) + C.TRAVEL, m=np.zeros((n, 8)), dl=t * C.V0, dr=t * C.V0, y=-t * C.V0, red=np.zeros(n) + .35); return k
-    k = C.CLIPS[clip][0](hz // FPS); a, b = int(round(t0 * hz)), int(round(t1 * hz)); b = min(b, len(k['t']) - 1); return {q: (v[a:b + 1] if isinstance(v, np.ndarray) else v) for q, v in k.items()}
+    k = {**C.CLIPS, **getattr(C, 'STILL', {})}[clip][0](hz // FPS); a, b = int(round(t0 * hz)), int(round(t1 * hz)); b = min(b, len(k['t']) - 1); return {q: (v[a:b + 1] if isinstance(v, np.ndarray) else v) for q, v in k.items()}
 
 
 def launches(clip, t0):
     """Время схода, точка сопла, направление и разгон каждой ракеты: от них считаются дым и пламя"""
     o = []
     for i, t, *q in getattr(C, 'LAUNCH', {}).get(clip, []):
+        if isinstance(i, dict):      # выброс вверх из закрытой установки: точка на детали и куда потом летит; ракеты в модели нет, это только эффект
+            k = C.CLIPS[clip][0](1); w = world(C.at(k, int(round(t * FPS))))[PRE + i['part']]; d = w[:3, :3] @ np.array(i['to'], float); d[2] = 0; d /= np.linalg.norm(d); o.append([t - t0, (w[:3, :3] @ np.array(i['at'], float) + w[:3, 3]).tolist(), d.tolist(), C.A0, dict(cold=1, **CFG.get('plume', {}))]); continue
         if isinstance(i, str):      # вертикальный старт с ускорителем: имя детали, время, сколько горит; путь берётся из самого клипа
             k = C.CLIPS[clip][0](1); a = int(round(t * FPS)); w, u = (world(C.at(k, a + j))[PRE + i] for j in (0, 3)); d = u[:3, 3] - w[:3, 3]; d /= np.linalg.norm(d); lo, hi = BOX[PRE + i]; m = int(np.argmax(hi - lo)); e = (lo + hi) / 2; E = []
             for v in (lo[m], hi[m]): e = e.copy(); e[m] = v; E.append(w[:3, :3] @ e + w[:3, 3])
             o.append([t - t0, min(E, key=lambda q: q @ d).tolist(), d.tolist(), C.A0, dict(burn=q[0], up=1, **CFG.get('plume', {}))]); continue
-        c = C.at(C.CLIPS[clip][0](1), 0); w = world(c); n = f'{PRE}Missile_{i}'; lo, hi = BOX[n]; k = int(np.argmax(hi - lo)); a = (lo + hi) / 2; b = a.copy(); a[k], b[k] = lo[k], hi[k]; m = np.array(c['m'], float); m = m.copy(); m[i - 1] = 1.; d = world({**c, 'm': m})[n][:3, 3] - w[n][:3, 3]; d /= np.linalg.norm(d); e = [w[n][:3, :3] @ q + w[n][:3, 3] for q in (a, b)]; o.append([t - t0, min(e, key=lambda q: q @ d).tolist(), d.tolist(), C.A0])
+        c = C.at({**C.CLIPS, **getattr(C, 'STILL', {})}[clip][0](1), 0); w = world(c); n = f'{PRE}Missile_{i}'; lo, hi = BOX[n]; k = int(np.argmax(hi - lo)); a = (lo + hi) / 2; b = a.copy(); a[k], b[k] = lo[k], hi[k]; m = np.array(c['m'], float); m = m.copy(); m[i - 1] = 1.; d = world({**c, 'm': m})[n][:3, 3] - w[n][:3, 3]; d /= np.linalg.norm(d); e = [w[n][:3, :3] @ q + w[n][:3, 3] for q in (a, b)]; r = dict(CFG.get('plume', {})); o.append([t - t0, min(e, key=lambda q: q @ d).tolist(), d.tolist(), C.A0, *([{**r, 'tube': float(hi[k] - lo[k])} if 'tube' in r else r] if r else [])])
     return o
 
 
