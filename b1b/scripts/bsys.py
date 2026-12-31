@@ -1,5 +1,6 @@
 """Корпус по кускам, гондолы, шасси, отсеки, барабан с ракетами."""
 from bwing import *
+import bmsl
 from lib import circle, rrect
 ALL = (1, -1)
 def z0(l, c): return 'glassb' if l in ('lob', 'bok', 'brow') else 'radomeb' if c[0] < 1.85 else 'skin'
@@ -25,7 +26,7 @@ def skins():
         a, c, w = BAYS[b]; top = min(float(F.X(x, F.t_y(x, w, False))[2]) for x in np.linspace(a, c, 9)) - .09; mid = min(float(F.X(x, F.t_y(x, .66, False))[2]) for x in np.linspace(a, c, 9)) - .10; full(p, a, c, w, top, 'bay', mid)
         for i in range(5):
             x = -(a + (c - a) * (i + .5) / 5)
-            for sg in ALL: p.bb(W3((x - .035, sg * (w - .005), -.38 if b != 'Bay3' else -.42)), W3((x + .035, sg * (w - .075), top - .06)), zone='bay', bev=0)
+            for sg in ALL: p.bb(W3((x - .035, sg * (w - .005), -.38 if b != 'Bay3' else -.42)), W3((x + .035, sg * (w - (.075 if b != 'Bay3' else .032)), top - .06)), zone='bay', bev=0)
             p.bb(W3((x - .035, -.60, mid - .07)), W3((x + .035, .60, mid - .005)), zone='bay', bev=0)
     full(N, a := NOSEBAY[0], NOSEBAY[2], NOSEBAY[3], .80, 'white2')
     for sg in ALL:
@@ -185,40 +186,18 @@ def bits():
 
 
 # ---------- барабан и ракеты ----------
-def missile_bm(p, xf, fold=True):
-    """Крылатая ракета, только наружная форма: гранёный корпус со скосами, сложенные или раскрытые крылья, один киль. Начало координат в середине корпуса."""
-    L = 4.27
-    def sec(x, w, ht, hb, k):
-        Q = [(w, 0), (w * k, ht), (-w * k, ht), (-w, 0), (-w * .72, -hb), (w * .72, -hb)]; o = []
-        for i in range(6):                                                      # каждый угол снят узкой фаской
-            a, b, c = (np.array(Q[j % 6]) for j in (i - 1, i, i + 1)); q = min(.030, w * .22) / np.linalg.norm(a - b), min(.030, w * .22) / np.linalg.norm(c - b); o += [b + (a - b) * min(.4, q[0]), b + (c - b) * min(.4, q[1])]
-        return [(x, *q) for q in o]
-    R = [sec(L / 2, .012, .008, .008, .7), sec(L / 2 - .05, .045, .032, .030, .7), sec(L / 2 - .18, .110, .078, .073, .7), sec(L / 2 - .50, .205, .143, .137, .72), sec(L / 2 - .95, .265, .19, .18, .74), sec(L / 2 - 1.5, .275, .205, .195, .74), sec(0, .275, .205, .195, .74), sec(-L / 2 + .75, .275, .205, .195, .74), sec(-L / 2 + .22, .235, .17, .17, .74), sec(-L / 2, .185, .13, .13, .74)]
-    loft(p, R, 'missile', xf_=xf, zf=lambda i, j: 'mslnose' if i < 3 else 'missile'); H_ = lambda P, z='missile': p.hull([xf @ V(q) for q in P], bev=0, zone=z)
-    H_([(-L / 2 + .55, .09, -.17), (-L / 2 + .55, -.09, -.17), (-L / 2 + 1.0, .075, -.17), (-L / 2 + 1.0, -.075, -.17), (-L / 2 + .95, .07, -.255), (-L / 2 + .95, -.07, -.255), (-L / 2 + .55, .085, -.225), (-L / 2 + .55, -.085, -.225)]); H_([(-L / 2 + .976, .058, -.20), (-L / 2 + .976, -.058, -.20), (-L / 2 + .962, .052, -.246), (-L / 2 + .962, -.052, -.246), (-L / 2 + .99, .052, -.21), (-L / 2 + .99, -.052, -.21)], 'black')
-    t = .22 if fold else .44; H_([(-L / 2 + .46, .012, .14), (-L / 2 + .46, -.012, .14), (-L / 2 + .05, .012, .11), (-L / 2 + .05, -.012, .11), (-L / 2 + .12, .007, t), (-L / 2 - .02, .007, t), (-L / 2 + .12, -.007, t), (-L / 2 - .02, -.007, t)]) if not fold else H_([(-L / 2 + .46, .0, .165), (-L / 2 + .05, .0, .135), (-L / 2 + .44, .20, .160), (-L / 2 + .02, .16, .140), (-L / 2 + .44, .20, .172), (-L / 2 + .05, .0, .160)])
-    for s in ALL:
-        if fold: H_([(.62, .02 * s, -.197), (.62, .10 * s, -.197), (-.62, .03 * s, -.197), (-.62, .15 * s, -.197), (.60, .03 * s, -.224), (.60, .09 * s, -.224), (-.62, .04 * s, -.224), (-.62, .14 * s, -.224)])
-        elif fold is False: H_([(.34, .10 * s, -.180), (-.10, .10 * s, -.180), (.32, .10 * s, -.222), (-.08, .10 * s, -.222), (-.30, 1.18 * s, -.190), (-.52, 1.20 * s, -.190), (-.32, 1.18 * s, -.206), (-.50, 1.20 * s, -.206)])
-    for x in (.38, -.38): H_([(x - .05, a, b) for a in (-.02, .02) for b in (.18, .232)] + [(x + .05, a, b) for a in (-.02, .02) for b in (.18, .232)], 'steel')
-
-
-DRUM = {'Bay1': (1, .565), 'Bay2': (2, .555), 'Bay3': (3, .47)}; RD = .745
+DRUM = {'Bay1': (1, .565), 'Bay2': (2, .555), 'Bay3': (3, .47)}; RD = .705
 
 
 def missiles():
     """Поворотные барабаны на восемь ракет во втором и третьем отсеках."""
     for b, (k, zc) in DRUM.items():
         a, c, w = BAYS[b]; o = V(W3((-(a + c) / 2, 0, zc))); d = Part(f'Drum_{k}', 'M_msl', {'Bay1': 'Body_F', 'Bay2': 'Body_M', 'Bay3': 'Body_C'}[b], o); d.cyl(o - V((2.16, 0, 0)), o + V((2.16, 0, 0)), .17, n=16, zone='steel'); at = M.Translation((0, o.y, o.z))
-        for x in (-1.75, -.38, .38, 1.75): d.prism(circle(0, 0, .30, 16), 'x', x - .05 + o.x, x + .05 + o.x, bev=0, zone='white2', xf=at)
+        for x in (-1.75, *bmsl.LUG[::-1], 1.75): d.prism(circle(0, 0, .30, 16), 'x', x - .05 + o.x, x + .05 + o.x, bev=0, zone='white2', xf=at)
         for i in range(8):
             t = 2 * math.pi * i / 8; r = M.Translation(o) @ M.Rotation(t, 4, 'X')
-            for x in (.38, -.38): d.hull([r @ V((x + q, y, z)) for q in (-.045, .045) for y, z in ((-.07, -.27), (.07, -.27), (-.05, -.525), (.05, -.525))], bev=0, zone='white2')
-            q = Part(f'Msl_{k}{i}', 'M_msl', d.name, o + V((0, math.sin(t), -math.cos(t))) * RD); missile_bm(q, r @ M.Translation((0, 0, -RD)))
+            for x in bmsl.LUG: d.hull([r @ V((x + q, y, z)) for q in (-.045, .045) for y, z in ((-.07, -.27), (.07, -.27), (-.05, -.485), (.05, -.485))], bev=0, zone='white2')
+            q = Part(f'Msl_{k}{i}', 'M_msl', d.name, o + V((0, math.sin(t), -math.cos(t))) * RD); bmsl.lod(q, r @ M.Translation((0, 0, -RD)))
 
 
-def flying():
-    """Отдельная ракета: корпус и два крыла на своих осях, крылья в раскрытом положении. Начало координат в середине корпуса."""
-    p = Part('Missile_Body', 'M_msl', None, (0, 0, 0)); missile_bm(p, M.Identity(4), None)
-    for s, n in ((1, 'L'), (-1, 'R')): Part('Missile_Wing_' + n, 'M_msl', 'Missile_Body', (.12, .10 * s, -.20)).hull([(.34, .10 * s, -.180), (-.10, .10 * s, -.180), (.32, .10 * s, -.222), (-.08, .10 * s, -.222), (-.30, 1.18 * s, -.190), (-.52, 1.20 * s, -.190), (-.32, 1.18 * s, -.206), (-.50, 1.20 * s, -.206)], bev=0, zone='missile')
-    return p
+flying = bmsl.flying

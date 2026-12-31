@@ -20,6 +20,18 @@
 | DVIDS [8682819](https://www.dvidshub.net/image/8682819) | главный снимок для верха и боков: панели, закрылки, окраска, общественное достояние |
 | DVIDS [8898648](https://www.dvidshub.net/image/8898648), [8088117](https://www.dvidshub.net/image/8088117), [9762139](https://www.dvidshub.net/image/9762139) | взлёт с выпущенным шасси, пробег, стоянка спереди, общественное достояние |
 | DVIDS [6469403](https://www.dvidshub.net/image/6469403), [8122337](https://www.dvidshub.net/image/8122337), [8122341](https://www.dvidshub.net/image/8122341) | самолёт сбоку и издалека в полёте, общественное достояние |
+| те же [8682819](https://www.dvidshub.net/image/8682819), [8088117](https://www.dvidshub.net/image/8088117), [8898648](https://www.dvidshub.net/image/8898648) | механизация крупно: семь секций предкрылка и полированная полоса под ним, шесть секций закрылка с парами светлых рельсов, четыре поднятые панели интерцепторов на каждом крыле |
+| DVIDS [4107818](https://www.dvidshub.net/image/4107818), [6448629](https://www.dvidshub.net/image/6448629) | обшивка вблизи: сатиновый отлив, ряды крепежа, потёки, стыки листов |
+
+### Крылатая ракета
+
+| Снимок | Что взято |
+|---|---|
+| [подборка на Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:AGM-158_JASSM), [вид сбоку, Радом 2023](https://commons.wikimedia.org/wiki/File:AGM-158A_JASSM_side_at_Radom-2023.JPG), [вид спереди](https://commons.wikimedia.org/wiki/File:Lockheed_Martin_AGM-158_JASSM_(8351604870).jpg) | силуэт, чёрные пояса, ромб, метка центра тяжести, сложенный киль |
+| [в полёте, GAO](https://commons.wikimedia.org/wiki/File:JASSM_in_flight_GAO.jpg), [испытания](https://commons.wikimedia.org/wiki/File:AGM-158_JASSM_during_tests.jpg), [сброс с B-1B](https://commons.wikimedia.org/wiki/File:B-1B_JASSM_Test.jpg) | поднятый киль, стреловидность раскрытых крыльев; после сброса киль встаёт раньше крыльев |
+| [NATO Days 2023](https://commons.wikimedia.org/wiki/File:AGM-158_JASSM_at_NATO_Days_2023.JPG), [макет](https://commons.wikimedia.org/wiki/File:JASSM_mockup_0048.jpg), [демонстратор](https://commons.wikimedia.org/wiki/File:AGM-158_JASSM_Demonstrator.jpg) | сечение носа, стык корпуса, крепёж у нижней кромки, сопло |
+
+Названий, эмблем и номеров на ракете нет. Настоящая синяя полоса означает учебную ракету, поэтому у модели полоса жёлтая.
 
 ## Видео и звук
 

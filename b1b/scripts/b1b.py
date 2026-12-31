@@ -18,13 +18,23 @@ def _look(a, b):
     return V(a).rotation_difference(V(b)).to_matrix().to_4x4()
 
 
+AF_, AX_ = math.degrees(AF), hinge()[1]
+FK = dict(e=.33, dz=-.12, ang=36., yaw=.75)                                       # ход закрылка: назад, вниз, угол, разворот из-за сужения ниши
+
+
+def flap(f, sg):
+    """Закрылок: сначала выезжает назад по рельсам, затем опускается вокруг линии щели."""
+    q = lambda a, b: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (f - a) / (b - a)))); e = FK['e'] * (.75 * q(0, .55) + .25 * f); t = FK['ang'] * (.85 * q(.12, 1.) + .15 * f)
+    return M.Translation((-e, 0, FK['dz'] * q(.05, 1.))) @ R4(-sg * (AF_ + FK['yaw'] * q(0, .7)), 'Z') @ R4(-t, 'Y') @ R4(sg * AF_, 'Z')
+
+
 def bases(sweep=15., slats=0., flaps=0., spoil=0., gear=1., gdoor=None, bay1=0., bay2=0., bay3=0., stab=0., roll=0., rudder=0., drum1=0., drum2=0., drum3=0., wheels=0., steer=0., squat=0., bog=0.):
     """Матрицы подвижных деталей. sweep угол крыла, градусы 15…67,5; slats, flaps, spoil 0…1; gear 1 выпущено, 0 убрано; gdoor открытие створок шасси (None: по положению стоек); bay1…3 створки отсеков 0…1; stab, rudder градусы; drum поворот барабана, градусы; wheels путь колёс, м; squat ход амортизаторов, м (плюс: колесо уходит вверх); оба числом или тройкой (нос, левая, правая); bog наклон тележек, градусы."""
     tri = lambda q: dict(zip('NLR', q)) if isinstance(q, (tuple, list)) else dict.fromkeys('NLR', q); wheels, squat = tri(wheels), tri(squat)
     B = {}; t = 1 - gear; sm = lambda a, b, x: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, (x - a) / (b - a))))
     for sg, s in ((1, 'L'), (-1, 'R')):
         B['Wing_' + s] = R4(sg * sweep, 'Z')
-        B['Slats_' + s] = M.Translation((.20 * slats, 0, -.10 * slats)) @ R4(sg * 2.2 * slats, 'Z') @ R4(12 * slats, 'Y'); B['Flaps_' + s] = M.Translation((-.36 * sm(0, .6, flaps), 0, -.12 * flaps)) @ R4(-32 * flaps, 'Y'); B['Spoilers_' + s] = R4(sg * 5.6, 'Z') @ R4((spoil if not isinstance(spoil, (tuple, list)) else spoil[s == 'R']) * 60, 'Y') @ R4(-sg * 5.6, 'Z')
+        B['Slats_' + s] = M.Translation((.31 * slats, 0, -.105 * slats ** 2)) @ R4(17 * slats * slats, 'Y'); B['Flaps_' + s] = flap(flaps, sg); B['Spoilers_' + s] = M.Rotation(math.radians((spoil if not isinstance(spoil, (tuple, list)) else spoil[s == 'R']) * 60), 4, V((AX_.x * sg, AX_.y, AX_.z * sg)))
         B['Stab_' + s] = R4(-stab - sg * roll, 'Y')
         for k, a in (('Bay1', bay1), ('Bay2', bay2), ('Bay3', bay3)): B[f'{k}_Door_{s}'] = R4(sg * 97 * a, 'X')
         u = sm(.05, .74, t); d0 = V((MW[0] - MG[0], (MW[1] - MG[1]) * sg, MW[2] - MG[2])); r = R4(92.1 * sm(.10, 1, u), 'Y') @ R4(-30.7 * sg * sm(0, .55, u), 'X'); k = sm(.08, .60, u); ln = d0.length; g = M.Translation((1.12 * k, 0, .20 * u)) @ r
