@@ -76,9 +76,9 @@ def clouds(out, O, R, f, W, H, C, V, sun, zb, zt, cover, seed):
             if abs(dz) > 1e-4:
                 t0, t1 = (zb - oz) / dz, (zt - oz) / dz
                 if t0 > t1: t0, t1 = t1, t0
-                t = max(0., t0); t1 = min(t1, 52000.); jt = 52.9829189 * ((.06711056 * i + .00583715 * j) % 1.); jt -= math.floor(jt); t += jt * max(22., .011 * t)
+                t = max(0., t0); t1 = min(t1, 52000.); jt = 52.9829189 * ((.06711056 * i + .00583715 * j) % 1.); jt -= math.floor(jt); t += jt * max(24., .0135 * t)
                 while t < t1 and tr > .015:
-                    ds = max(22., .011 * t); q = t; z0 = oz + dz * q; h = (z0 - zb) / th; x, y = ox + dx * q, oy + dy * q; p = rho(C, V, x, y, z0, h, cover, ds)
+                    ds = max(24., .0135 * t); q = t; z0 = oz + dz * q; h = (z0 - zb) / th; x, y = ox + dx * q, oy + dy * q; p = rho(C, V, x, y, z0, h, cover, ds)
                     if p > .003:
                         al = 1 - math.exp(-p * ds * .0125); s = rho(C, V, x + sx * 70., y + sy * 70., z0 + sz * 70., h + sz * 70. / th, cover, max(ds, 40.)) * .6 + rho(C, V, x + sx * 210., y + sy * 210., z0 + sz * 210., h + sz * 210. / th, cover, max(ds, 80.)) * .9; li = math.exp(-1.35 * s); am = .34 + .34 * max(0., h); cr, cg, cb = am * .74 + .70 * li, am * .90 + .655 * li, am * 1.12 + .575 * li
                         z = 1 - math.exp(-q / 21000.); cr, cg, cb = cr * (1 - z) + .47 * z, cg * (1 - z) + .60 * z, cb * (1 - z) + .76 * z; w = tr * al * ss(52000., 30000., q); r += w * cr; g += w * cg; b += w * cb; tr -= w
@@ -128,7 +128,8 @@ def draw(out, O, RR, f, W, H, C, G, sun, mode, zb, zt, cover, occ, body, hz, cl)
             u, v = (i + .5 - W / 2) / W / f, (H / 2 - j - .5) / W / f; R = RR[0]; dx, dy, dz = R[0, 0] * u + R[0, 1] * v + R[0, 2], R[1, 0] * u + R[1, 1] * v + R[1, 2], R[2, 0] * u + R[2, 1] * v + R[2, 2]; n = 1 / math.sqrt(dx * dx + dy * dy + dz * dz); dx *= n; dy *= n; dz *= n; sr = sg = sb = 0.
             vx = 0.
             if ns > 1 and RR.shape[0] > 1: vx = (abs(RR[ns - 1][0, 2] - RR[0][0, 2]) + abs(RR[ns - 1][1, 2] - RR[0][1, 2])) / (ns - 1) * 1.3
-            for q in range(ns):
+            m = ns if dz < .03 else 1      # небо почти не смазывается
+            for q in range(m):
                 if q > 0 and RR.shape[0] > 1: R = RR[q]; dx, dy, dz = R[0, 0] * u + R[0, 1] * v + R[0, 2], R[1, 0] * u + R[1, 1] * v + R[1, 2], R[2, 0] * u + R[2, 1] * v + R[2, 2]; n = 1 / math.sqrt(dx * dx + dy * dy + dz * dz); dx *= n; dy *= n; dz *= n
                 ox, oy, oz = O[q, 0], O[q, 1], O[q, 2]; tr = 1.; r = g = b = 0.; far = 1e9
                 if dz < -1e-5: far = -oz / dz
@@ -152,13 +153,13 @@ def draw(out, O, RR, f, W, H, C, G, sun, mode, zb, zt, cover, occ, body, hz, cl)
                             p, qg, s = p * (1 - a) + kr * a, qg * (1 - a) + kg * a, s * (1 - a) + kb * a
                     r += tr * p; g += tr * qg; b += tr * s
                 sr += r; sg += g; sb += b
-            out[j, i, 0], out[j, i, 1], out[j, i, 2] = sr / ns, sg / ns, sb / ns
+            out[j, i, 0], out[j, i, 1], out[j, i, 2] = sr / m, sg / m, sb / m
 
 
 OCC0 = np.zeros((4, 4), np.float32)
 def frame(O, R, f, W, H, sun, mode=0, zb=1450., zt=2150., cover=.35, occ=None, body=None, hz=9000.):
     o = np.empty((H, W, 3), np.float32); cl = np.empty((1, 1, 4), np.float32); O = np.atleast_2d(np.asarray(O, float)); R = np.asarray(R, float).reshape(-1, 3, 3)
-    if cover > -5: import cv2; w, h = W // 2, H // 2; q = np.empty((h, w, 4), np.float32); clouds(q, O[len(O) // 2], R[len(R) // 2], float(f), w, h, CL, V3, np.asarray(sun, float), zb, zt, cover, 0); cl = cv2.resize(cv2.GaussianBlur(q, (0, 0), 1.25), (W, H), interpolation=cv2.INTER_CUBIC)      # облака мягкие: половинного размера хватает
+    if cover > -5: import cv2; w, h = W // 3, H // 3; q = np.empty((h, w, 4), np.float32); clouds(q, O[len(O) // 2], R[len(R) // 2], float(f), w, h, CL, V3, np.asarray(sun, float), zb, zt, cover, 0); cl = cv2.resize(cv2.GaussianBlur(q, (0, 0), .95), (W, H), interpolation=cv2.INTER_CUBIC)      # облака мягкие: трети размера хватает
     draw(o, O, R, float(f), W, H, CL, GR, np.asarray(sun, float), mode, zb, zt, cover, OCC0 if occ is None else occ, np.asarray(body if body is not None else (0, 0, 0, 1, 0), float), hz, cl); return o
 
 

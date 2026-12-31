@@ -49,7 +49,7 @@ def compose(s, W, raw, out, want, once=False):
             if all(os.path.exists(os.path.join(out, f'{i:04d}.png')) for i in want): break
             time.sleep(.4); continue
         for f in F:
-            n = os.path.basename(f)[:-4]; x = np.fromfile(f, np.uint16).reshape(H, W, 4)[::-1].astype(np.float32); al = x[..., 3] / 65535; im = x[..., :3] / 8191; i = int(n) * m; L = [V.cam(s, i + j / 5 * m * .5) for j in range(5)]; w, yaw = V.body(s, i)
+            n = os.path.basename(f)[:-4]; x = np.fromfile(f, np.uint16).reshape(H, W, 4)[::-1].astype(np.float32); al = x[..., 3] / 65535; im = x[..., :3] / 8191; i = int(n) * m; L = [V.cam(s, i + j / 4 * m * .5) for j in range(4)]; w, yaw = V.body(s, i)
             B = skyb1.frame([c[0] for c in L], [c[1] for c in L], L[0][2], W, H, SUN, mode=mode, cover=q.get('cover', .42), occ=occ, body=(w[0], w[1], yaw, V.OCC, .72 * math.exp(-w[2] / 5) if mode else 0.), hz=5200. if mode else 9000., **({} if mode else dict(zb=q.get('zb', 1450.), zt=q.get('zt', 2150.)))); im = pf.draw(im + B * (1 - al[..., None]), al, i / 30, L[0])
             im = grade(im, exposure=.4); p = f[:-4] + '.png'; cv2.imwrite(p, (im[..., ::-1] * 255 + np.random.default_rng(int(n)).random(im.shape)).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 2]); os.replace(p, os.path.join(out, n + '.png')); os.remove(f)
         if once: break

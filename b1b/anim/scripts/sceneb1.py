@@ -59,9 +59,9 @@ def chase(a, b, O0, O1, A0, A1, l0, l1=None, roll=0.):
     """Камера летит рядом: смещение от самолёта O, куда смотрит A, фокусное l. Поворачивает вместе с курсом, но не кренится."""
     def g(s, f, t): p = at(s, f); c, e = math.cos(p[3]), math.sin(p[3]); R = np.array(((c, -e, 0), (e, c, 0), (0, 0, 1))); o = p[:3] + R @ mix(t, a, b, O0, O1); o[2] = max(o[2], 1.3) if p[2] < 500 else o[2]; return o, p[:3] + R @ mix(t, a, b, A0, A1), float(mix(t, a, b, l0, l1 or l0)), roll
     return g
-def fixed(o, l0, l1, a, b, up=3.5, lag=0., lead=0.):
-    """Оператор стоит на земле и ведёт самолёт."""
-    def g(s, f, t): w, y = body(s, f - lag * 30); O = o(s) if callable(o) else o; return O, w + (lead * math.cos(y), lead * math.sin(y), up), float(mix(t, a, b, l0, l1)), 0.
+def fixed(o, l0, l1, a, b, up=3.5, lag=0., lead=0., near=0.):
+    """Оператор стоит на земле и ведёт самолёт. near: на этом расстоянии объектив как задан, издалека он приближает."""
+    def g(s, f, t): w, y = body(s, f - lag * 30); O = o(s) if callable(o) else o; return O, w + (lead * math.cos(y), lead * math.sin(y), up), float(mix(t, a, b, l0, l1)) * (max(1., np.linalg.norm(w - O) / near) ** .8 if near else 1.), 0.
     return g
 def xat(s, t): return at(s, t * 30)[0]
 def follow(s, f, t): f0, u, w = _track(s, 0); i = np.arange(len(w)); m = np.array([np.interp(f, i, w[:, j]) for j in range(3)]); o = m + mix(t, 3., 7.6, (9.5, -8.5, -1.2), (-10.5, -5.5, 2.6)); return o, m + mix(t, 2.9, 4.6, (0, 0, 1.7), (1.2, 0, .1)), float(mix(t, 3, 6, 30, 34)), 0.
@@ -73,17 +73,17 @@ SHOTS = dict(
     taxi_top=dict(clip='taxi_left', a=30, b=300, mode=2, hand=.0004, cam=lambda s, f, t: (np.array((-30., 8., 78.)), np.array((14., 14., 0.)), 29., 0.)),
     controls=dict(clip='controls_check', a=6, b=450, mode=2, cam=chase(0, 15, (-37, -25, 7.5), (-31, -33, 9.5), (-7, -2, 3.8), (-5, -3, 3.6), 30, 28)),
     run=dict(clip='takeoff', a=36, b=330, mode=1, fire=BURN, cam=chase(2, 10.5, (39, -30, 2.0), (-2, -47, 2.4), (5, 0, 4.2), (-1, 0, 4.0), 27, 31)),
-    lift=dict(clip='takeoff', a=342, b=585, mode=1, fire=BURN, cam=fixed(lambda s: np.array((xat(s, 15.8) + 45, -88., 1.9)), 44, 62, 12, 19, up=4.5)),
+    lift=dict(clip='takeoff', a=342, b=585, mode=1, fire=BURN, cam=fixed(lambda s: np.array((xat(s, 15.8) + 45, -88., 1.9)), 44, 56, 12, 19, up=4.5, near=100.)),
     gear=dict(clip='takeoff', a=522, b=861, mode=1, fire=BURN, cam=chase(17.5, 28.5, (24, -40, -7), (6, -48, -9), (1, 0, 2.6), (-2, 0, 3.), 36, 33)),
     to_top=dict(clip='takeoff', a=372, b=630, mode=1, fire=BURN, hand=.0004, cam=chase(12, 21, (-72, -14, 92), (-72, -14, 92), (10, 0, 0), (10, 0, 0), 32)),
     sweep=dict(clip='sweep_back', a=0, b=270, mode=0, v=190, cam=chase(0, 9, (-33, -40, 20), (-24, -26, 37), (0, 0, 2), (-3, 0, 1), 28, 27)),
     turn=dict(clip='turn_fast_right', a=0, b=240, mode=0, v=270, rate=7.5, fire=lambda t: 1., cam=chase(0, 8, (-46, -27, 11), (-52, -20, 15), (2, 0, 2.5), (4, 0, 2.5), 32, 34)),
-    flyby=dict(clip='flight_fast', a=0, b=180, mode=1, v=262, z=58., x0=-760., fire=lambda t: 1., cam=fixed((0., -150., 2.0), 50, 58, 0, 5.5, up=3.)),
+    flyby=dict(clip='flight_fast', a=0, b=180, mode=1, v=262, z=58., x0=-760., fire=lambda t: 1., cam=fixed((0., -150., 2.0), 50, 58, 0, 5.5, up=3., near=175.)),
     launch=dict(clip='launch_three', a=0, b=276, mode=0, v=190, cam=chase(0, 9, (27, -25, -9.5), (12, -34, -11), (3, 0, -.6), (0, 0, -3.6), 28, 25)),
     missile=dict(clip='launch_one', a=82, b=238, mode=0, v=190, cam=follow),
     salvo=dict(clip='launch_salvo', a=45, b=510, mode=0, v=190, hand=.0004, cam=chase(1, 17, (-52, -10, 80), (-46, 10, 88), (20, 0, 0), (28, 0, 0), 31, 28)),
     approach=dict(clip='approach', a=15, b=345, mode=1, cam=chase(0, 11, (46, -36, -9), (30, -44, -13), (0, 0, 2.6), (0, 0, 2.6), 33, 33)),
-    land=dict(clip='landing', a=45, b=270, mode=1, cam=fixed(lambda s: np.array((xat(s, 5.0) + 70, -86., 1.9)), 56, 46, 2, 7, up=3.6)),
+    land=dict(clip='landing', a=45, b=270, mode=1, cam=fixed(lambda s: np.array((xat(s, 5.0) + 70, -86., 1.9)), 50, 46, 2, 7, up=3.6, near=100.)),
     land_side=dict(clip='landing', a=186, b=420, mode=1, cam=chase(6, 14, (-34, -40, 3.2), (6, -44, 2.4), (-2, 0, 4), (0, 0, 4), 31, 29)),
 )
 
