@@ -31,6 +31,8 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 Новый бомбардировщик **B-1B Lancer** с анимациями, сбросом крылатых ракет и звуками, см. [ниже](#b-1b-lancer).
 
+Новый танк **Т-72А** в двух окрасках, РФ и повстанцы, с анимациями, звуками и настоящими характеристиками, см. [ниже](#т-72а-две-окраски--t-72a-tank-two-factions).
+
 ## Файлы PAC-2 / Files
 
 | Файл | Что это | Размер |
@@ -934,7 +936,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | Поворот башни | до 18° в секунду, в полуавтоматическом режиме до 20°, полный оборот примерно за 20 с | [Tankograd](https://thesovietarmourblog.blogspot.com/2015/05/t-72-soviet-progeny.html) |
 | Наклон пушки | от −6° до +14°, скорость 3,5° в секунду | [Википедия](https://ru.wikipedia.org/wiki/Т-72), [Tankograd](https://thesovietarmourblog.blogspot.com/2015/05/t-72-soviet-progeny.html) |
 | Пушка | 125 мм, гладкоствольная | [Карпенко](https://tech.wikireading.ru/7576) |
-| Темп стрельбы | 7–8 выстрелов в минуту, это выстрел каждые 7–8 с. С ручным заряжанием около 2 | [Tankograd](https://thesovietarmourblog.blogspot.com/2015/05/t-72-soviet-progeny.html), [Army Recognition](https://www.armyrecognition.com/military-products/army/main-battle-tanks/main-battle-tanks/t-72a-russia-uk) |
+| Темп стрельбы | 7–8 выстрелов в минуту, это выстрел каждые 7–8 с. С ручным заряжанием около 2 | [Tankograd](https://thesovietarmourblog.blogspot.com/2015/05/t-72-soviet-progeny.html), [Army Recognition](https://www.armyrecognition.com/military-products/army/main-battle-tanks/main-battle-tanks/t-72a-russia-uk), [GlobalSecurity](https://www.globalsecurity.org/military/world/russia/t-72-design-2.htm) |
 | Боекомплект | 44, из них 22 в автомате заряжания. У Army Recognition 39, это число для более раннего Т-72 | [Карпенко](https://tech.wikireading.ru/7576), [Tankograd](https://thesovietarmourblog.blogspot.com/2015/05/t-72-soviet-progeny.html) |
 | Дальность прямого выстрела и предельная | до 4 км кумулятивным, 9,4 км осколочным с закрытой позиции | [Army Recognition](https://www.armyrecognition.com/military-products/army/main-battle-tanks/main-battle-tanks/t-72a-russia-uk) |
 | Пулемёты | 7,62 мм в башне, 2000 патронов; 12,7 мм на крыше, 300 патронов. Из верхнего стреляют только с открытым люком | [Карпенко](https://tech.wikireading.ru/7576), [Википедия](https://ru.wikipedia.org/wiki/Т-72) |
