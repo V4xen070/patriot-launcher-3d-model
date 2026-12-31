@@ -22,20 +22,28 @@ def skins():
     # отсеки: белые внутри, рёбра шпангоутов
     B, C, N = PARTS['Body_M'], PARTS['Body_C'], PARTS['Body_F']
     for b, p in (('Bay1', B), ('Bay2', B), ('Bay3', C)):
-        a, c, w = BAYS[b]; top = min(float(F.X(x, F.t_y(x, w, False))[2]) for x in np.linspace(a, c, 9)) - .09; full(p, a, c, w, top, 'bay')
+        a, c, w = BAYS[b]; top = min(float(F.X(x, F.t_y(x, w, False))[2]) for x in np.linspace(a, c, 9)) - .09; mid = min(float(F.X(x, F.t_y(x, .66, False))[2]) for x in np.linspace(a, c, 9)) - .10; full(p, a, c, w, top, 'bay', mid)
         for i in range(5):
             x = -(a + (c - a) * (i + .5) / 5)
             for sg in ALL: p.bb(W3((x - .035, sg * (w - .005), -.38 if b != 'Bay3' else -.42)), W3((x + .035, sg * (w - .075), top - .06)), zone='bay', bev=0)
-            p.bb(W3((x - .035, -w + .08, top - .09)), W3((x + .035, w - .08, top - .01)), zone='bay', bev=0)
+            p.bb(W3((x - .035, -.60, mid - .07)), W3((x + .035, .60, mid - .005)), zone='bay', bev=0)
     full(N, a := NOSEBAY[0], NOSEBAY[2], NOSEBAY[3], .80, 'white2')
     for sg in ALL:
         mainwell(C, sg); slotin(C, sg)
     pod(); bits()
 
 
-def full(p, a, c, w, top, zone):
-    """Отсек во всю ширину: стенки от кромки выреза вверх."""
-    P = [F.X(*q) for q in belly(a, c, 0, w)]; P = [q for q in P if q[1] > 1e-4]; P = P + [q * (1, -1, 1) for q in P[::-1]]; walls(p, P, top, zone)
+def full(p, a, c, w, top, zone, mid=None, y1=.62):
+    """Отсек во всю ширину: стенки от кромки выреза вверх, потолок посередине выше (mid)."""
+    mid = top if mid is None else mid; ce = lambda y: float(np.interp(abs(y), [y1, w], [mid, top])) if w > y1 else top; H_ = [F.X(*q) for q in belly(a, c, 0, w)]; A = [q for q in H_ if abs(q[0] + c) < 1e-3 and q[1] < w - .01]; A.sort(key=lambda q: q[1]); C = sorted([q for q in H_ if abs(q[0] + a) < 1e-3 and q[1] < w - .01], key=lambda q: q[1]); S = sorted([q for q in H_ if q[1] >= w - .01], key=lambda q: q[0])
+    L = A[1:] + S + C[1:][::-1]; P = L + [C[0]] + [q * (1, -1, 1) for q in L[::-1]] + [A[0]]; bm = bmesh.new(); lo = [bm.verts.new(W3(q)) for q in P]; up = [bm.verts.new(W3((q[0], q[1], ce(q[1])))) for q in P]; n = len(P)
+    for i in range(n): bm.faces.new((lo[i], lo[(i + 1) % n], up[(i + 1) % n], up[i]))
+    ys = sorted({round(q[1], 4) for q in P if q[0] < -c + 1e-3}); ys = [y for y in ys] ; e = [[bm.verts.new(W3((-x, y, ce(y)))) for y in ys] for x in (c, a)]
+    for j in range(len(ys) - 1): bm.faces.new((e[0][j], e[0][j + 1], e[1][j + 1], e[1][j]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-3); bm.normal_update(); m = V(W3((-(a + c) / 2, 0, (top + float(A[0][2])) / 2)))
+    for f in bm.faces:
+        if f.normal.dot(m - f.calc_center_median()) < 0: f.normal_flip()
+    p._take(bm, zone, False)
 
 
 def mainwell(p, sg):
@@ -100,7 +108,7 @@ def _fr(c, x, y, z, r, slope):
 
 
 # ---------- шасси ----------
-NG = (-7.95, -.10); NW = (-7.83, H.GROUND + .435); MG = (-25.36, 1.86, .05); MW = (-25.36, 2.25, H.GROUND + .585)
+NG = (-7.95, -.10); NW = (-7.83, H.GROUND + .435); MG = (-25.36, 1.86, .05); MW = (-25.36, 2.25, H.GROUND + .585); BF = ((-24.35, 1.16, -.34), (-25.22, 2.02, -1.50)); BA = ((-26.75, 1.47, -.25), (-25.53, 1.99, -1.32))      # подкосы: ось на корпусе, точка на стойке
 
 
 def wheelset(name, c, par, R, W, y, sg=1, hub='white2', holes=10):
@@ -133,12 +141,12 @@ def gear():
         p.cyl(at(-.02), at(.80), .165, .155, n=20, zone=w, bev=.012); p.cyl(at(.80), at(.90), .20, n=20, zone=w, bev=.015); p.cyl(at(.90), mid + V((0, 0, -.62)), .115, n=18, zone='oleo'); p.cyl(mid + V((0, 0, -.55)), b + V((0, 0, -.12)), .15, .14, n=16, zone=w, bev=.012)
         p.cyl(a - V((.62, 0, 0)), a + V((.62, 0, 0)), .085, n=12, zone=w)
         # складывающийся подкос вперёд и к оси, боковой раскос, тёмные щитки на них
-        A, E, G_ = q(-24.35, 1.16, -.34), q(-24.80, 1.58, -.92), q(-25.22, 2.02, -1.50); p.pipe([A, E], .085, n=12, zone=w); p.pipe([E, G_], .075, n=12, zone=w); p.cyl(E - V((.10, 0, 0)), E + V((.10, 0, 0)), .13, n=14, zone=w, bev=.01)
-        p.pipe([q(-26.75, 1.62, -.25), q(-25.52, 2.02, -1.30)], .055, n=10, zone=w); p.pipe([q(-26.75, 1.32, -.25), q(-25.55, 1.96, -1.34)], .038, n=8, zone=w)
+        A, E, G_ = q(*BF[0]), q(-24.80, 1.58, -.92), q(*BF[1]); k = Part('BraceF_' + s, 'M_gear', 'Body_C', A); k.pipe([A, E], .085, n=12, zone=w); k.pipe([E, G_], .075, n=12, zone=w); k.cyl(E - V((.10, 0, 0)), E + V((.10, 0, 0)), .13, n=14, zone=w, bev=.01)
+        pl = lambda a, b, k0, k1, y: k.hull([a + V((k0, 0, y)), a + V((k1, 0, y)), b + V((k0, 0, y)), b + V((k1, 0, y)), a + V((k0, 0, y - .035)), a + V((k1, 0, y - .035)), b + V((k0, 0, y - .035)), b + V((k1, 0, y - .035))], bev=0, zone='skin')
+        pl(A.lerp(E, .02), E.lerp(A, .06), -.20, .24, -.13); pl(E.lerp(G_, .02), G_.lerp(E, -.12), -.30, .30, -.15)
+        k = Part('BraceA_' + s, 'M_gear', 'Body_C', q(*BA[0])); k.pipe([q(-26.75, 1.62, -.25), q(-25.52, 2.02, -1.30)], .055, n=10, zone=w); k.pipe([q(-26.75, 1.32, -.25), q(-25.55, 1.96, -1.34)], .038, n=8, zone=w); k.cyl(q(-26.75, 1.28, -.25), q(-26.75, 1.66, -.25), .05, n=10, zone=w)
         for x in (-25.02, -25.70): p.pipe([q(x, 1.42, -.10), q(-25.36 + (x + 25.36) * .55, 1.94, -1.18)], .058, n=10, zone=w)
         p.pipe([q(-25.02, 1.42, -.10), q(-25.36, 1.68, -.62), q(-25.70, 1.42, -.10)], .040, n=8, zone=w); p.pipe([q(-25.17, 1.94, -1.18), q(-25.36, 1.68, -.62), q(-25.55, 1.94, -1.18)], .036, n=8, zone=w)
-        pl = lambda a, b, k0, k1, y: p.hull([a + V((k0, 0, y)), a + V((k1, 0, y)), b + V((k0, 0, y)), b + V((k1, 0, y)), a + V((k0, 0, y - .035)), a + V((k1, 0, y - .035)), b + V((k0, 0, y - .035)), b + V((k1, 0, y - .035))], bev=0, zone='skin')
-        pl(A.lerp(E, .02), E.lerp(A, .06), -.20, .24, -.13); pl(E.lerp(G_, .02), G_.lerp(E, -.12), -.30, .30, -.15)
         p.box(q(-25.36, 2.10, -1.38), (.52, .22, .24), bev=.02, zone=w); p.cyl(q(-25.72, 2.12, -1.38), q(-25.0, 2.12, -1.38), .075, n=12, zone=w); p.pipe([mid + V((-.19, 0, -.05)), mid + V((-.46, 0, -.52)), b + V((-.14, 0, .14))], .045, n=8, zone=w)
         for i in range(4): p.pipe([a + V((.17, .05 * i - .1, -.2)), at(.5) + V((.18, .05 * i - .1, 0)), mid + V((.17, .04 * i - .08, -.25)), b + V((.2, .1 * i - .2, .15))], .010, n=5, zone='black', hi=True, smooth=2)
         g = Part('Bogie_' + s, 'M_gear', 'MainGear_' + s, b); g.cyl(b - V((.62, 0, 0)), b + V((.62, 0, 0)), .125, n=16, zone=w, bev=.012); g.cyl(b - V((0, .19, 0)), b + V((0, .19, 0)), .15, n=16, zone=w, bev=.012)
@@ -166,31 +174,49 @@ def bits():
     for sg in ALL:                                                              # изогнутые приёмники давления по бокам носа
         for s, t in ((2.62, .335), (2.80, .50), (3.02, .655)):
             o, n = V(W3(F.X(s, t) * (1, sg, 1))), V(F.nrm(s, t) * (1, sg, 1)); b.pipe([o - n * .02, o + n * .13, o + n * .145 + V((.09, 0, 0))], .013, n=5, zone='steel')
-    # крышка приёмника топлива и смотровые башенки антенн сверху
-    for s, l, w, z in ((8.0, .62, .19, 'cover'), (10.05, .5, .2, 'cover')): pass
+    for p, q in ((b, 7.64), (m, 12.44)):                                         # жёлтые обтекатели спутниковой связи на хребте
+        o, n = V(W3(F.X(q, 0))), V(F.nrm(q, 0)); p.rev([(-.03, .25), (.015, .245), (.045, .225), (.075, .16), (.09, .07), (.093, 0)], o, n, n=24, zone='cover')
+    blade(m, 16.12, 0, .16, .34); blade(b, 9.62, 0, .12, .12)
+    for sg in ALL:
+        blade(m, 16.40, .32, .27, .46, sg, .16); blade(c, 21.95, .115, .22, .30, sg); blade(c, 27.4, .10, .12, .16, sg)
+        for q in (28.95, 29.24):                                                # два коротких патрубка за крылом
+            o, n = V(W3(F.X(q, .345) * (1, sg, 1))), V(F.nrm(q, .345) * (1, sg, 1)); w = n.cross(V((-1, 0, 0))).normalized(); x = V((-1, 0, 0)); H_ = [o + x * i + w * j + n * k for i, k in ((-.10, .16), (.10, .19), (-.10, -.05), (.10, -.05)) for j in (-.17, .17)]; c.hull(H_, bev=.01, zone='skin'); c.hull([o + x * .101 + w * j + n * k for j in (-.14, .14) for k in (.02, .165)] + [o + x * .106 + w * j + n * k for j in (-.13, .13) for k in (.03, .155)], bev=0, zone='black')
     lib.FINE = f
 
 
 # ---------- барабан и ракеты ----------
-def missile_bm(p, o, xf, fold=True, det=True):
-    """Крылатая ракета, только наружная форма: гранёный корпус, сложенные крылья и киль. o: центр, xf: поворот."""
-    L = 4.27; sec = lambda x, w, ht, hb, k: [(x, w, 0), (x, w * k, ht), (x, -w * k, ht), (x, -w, 0), (x, -w * .72, -hb), (x, w * .72, -hb)]
-    R = [sec(L / 2, .02, .012, .012, .7), sec(L / 2 - .18, .105, .075, .07, .7), sec(L / 2 - .50, .20, .14, .135, .72), sec(L / 2 - .95, .265, .19, .18, .74), sec(L / 2 - 1.5, .275, .205, .195, .74), sec(-L / 2 + .75, .275, .205, .195, .74), sec(-L / 2 + .22, .235, .17, .17, .74), sec(-L / 2, .185, .13, .13, .74)]
-    m = M.Translation(o) @ xf; loft(p, R, 'missile', xf_=m, zf=lambda i, j: 'mslnose' if i < 2 else 'missile')
-    p.hull([m @ V(q) for q in ((.72, .02, -.196), (.72, -.02, -.196), (-.95, .16, -.196), (-.95, -.16, -.196), (.6, .02, -.222), (.6, -.02, -.222), (-.95, .15, -.222), (-.95, -.15, -.222))], bev=0, zone='missile') if fold else None
-    p.hull([m @ V((x, y, z)) for x, y, z in ((-L / 2 + .42, .012, .16), (-L / 2 + .42, -.012, .16), (-L / 2 + .06, .012, .13), (-L / 2 + .06, -.012, .13), (-L / 2 + .10, .008, .40 if not fold else .22), (-L / 2 - .02, .008, .40 if not fold else .22), (-L / 2 + .10, -.008, .40 if not fold else .22))], bev=0, zone='missile')
-    if not fold:
-        for s in ALL: p.hull([m @ V(q) for q in ((.30, .16 * s, -.185), (-.12, .16 * s, -.185), (.10, .16 * s, -.215), (-.30, 1.18 * s, -.196), (-.52, 1.20 * s, -.196), (-.38, 1.18 * s, -.212))], bev=0, zone='missile')
+def missile_bm(p, xf, fold=True):
+    """Крылатая ракета, только наружная форма: гранёный корпус со скосами, сложенные или раскрытые крылья, один киль. Начало координат в середине корпуса."""
+    L = 4.27
+    def sec(x, w, ht, hb, k):
+        Q = [(w, 0), (w * k, ht), (-w * k, ht), (-w, 0), (-w * .72, -hb), (w * .72, -hb)]; o = []
+        for i in range(6):                                                      # каждый угол снят узкой фаской
+            a, b, c = (np.array(Q[j % 6]) for j in (i - 1, i, i + 1)); q = min(.030, w * .22) / np.linalg.norm(a - b), min(.030, w * .22) / np.linalg.norm(c - b); o += [b + (a - b) * min(.4, q[0]), b + (c - b) * min(.4, q[1])]
+        return [(x, *q) for q in o]
+    R = [sec(L / 2, .012, .008, .008, .7), sec(L / 2 - .05, .045, .032, .030, .7), sec(L / 2 - .18, .110, .078, .073, .7), sec(L / 2 - .50, .205, .143, .137, .72), sec(L / 2 - .95, .265, .19, .18, .74), sec(L / 2 - 1.5, .275, .205, .195, .74), sec(0, .275, .205, .195, .74), sec(-L / 2 + .75, .275, .205, .195, .74), sec(-L / 2 + .22, .235, .17, .17, .74), sec(-L / 2, .185, .13, .13, .74)]
+    loft(p, R, 'missile', xf_=xf, zf=lambda i, j: 'mslnose' if i < 3 else 'missile'); H_ = lambda P, z='missile': p.hull([xf @ V(q) for q in P], bev=0, zone=z)
+    H_([(-L / 2 + .55, .09, -.17), (-L / 2 + .55, -.09, -.17), (-L / 2 + 1.0, .075, -.17), (-L / 2 + 1.0, -.075, -.17), (-L / 2 + .95, .07, -.255), (-L / 2 + .95, -.07, -.255), (-L / 2 + .55, .085, -.225), (-L / 2 + .55, -.085, -.225)]); H_([(-L / 2 + .976, .058, -.20), (-L / 2 + .976, -.058, -.20), (-L / 2 + .962, .052, -.246), (-L / 2 + .962, -.052, -.246), (-L / 2 + .99, .052, -.21), (-L / 2 + .99, -.052, -.21)], 'black')
+    t = .22 if fold else .44; H_([(-L / 2 + .46, .012, .14), (-L / 2 + .46, -.012, .14), (-L / 2 + .05, .012, .11), (-L / 2 + .05, -.012, .11), (-L / 2 + .12, .007, t), (-L / 2 - .02, .007, t), (-L / 2 + .12, -.007, t), (-L / 2 - .02, -.007, t)]) if not fold else H_([(-L / 2 + .46, .0, .165), (-L / 2 + .05, .0, .135), (-L / 2 + .44, .20, .160), (-L / 2 + .02, .16, .140), (-L / 2 + .44, .20, .172), (-L / 2 + .05, .0, .160)])
+    for s in ALL:
+        if fold: H_([(.62, .02 * s, -.197), (.62, .10 * s, -.197), (-.62, .03 * s, -.197), (-.62, .15 * s, -.197), (.60, .03 * s, -.224), (.60, .09 * s, -.224), (-.62, .04 * s, -.224), (-.62, .14 * s, -.224)])
+        else: H_([(.34, .10 * s, -.180), (-.10, .10 * s, -.180), (.32, .10 * s, -.222), (-.08, .10 * s, -.222), (-.30, 1.18 * s, -.190), (-.52, 1.20 * s, -.190), (-.32, 1.18 * s, -.206), (-.50, 1.20 * s, -.206)])
+    for x in (.38, -.38): H_([(x - .05, a, b) for a in (-.02, .02) for b in (.18, .232)] + [(x + .05, a, b) for a in (-.02, .02) for b in (.18, .232)], 'steel')
 
 
-def launcher(b, k):
-    """Поворотный барабан на восемь ракет, все места по кругу."""
-    a, c, w = BAYS[b]; x = -(a + c) / 2; o = V(W3((x, 0, .42 if b != 'Bay3' else .30))); p = Part(f'Drum_{k}', 'M_msl', 'Body_M' if b != 'Bay3' else 'Body_C', o); r = .62; p.cyl(o - V((2.12, 0, 0)), o + V((2.12, 0, 0)), .20, n=16, zone='steel'); return o
+DRUM = {'Bay2': (2, .555), 'Bay3': (3, .47)}; RD = .76
 
 
 def missiles():
-    for b, k in (('Bay2', 2), ('Bay3', 3)):
-        o = launcher(b, k); d = PARTS[f'Drum_{k}']; r = .60
-        for x in (-1.25, .85): d.prism(circle(0, 0, .33, 16), 'x', x - .05 + o.x, x + .05 + o.x, bev=0, zone='steel', xf=M.Translation((0, o.y, o.z)))
+    """Поворотные барабаны на восемь ракет во втором и третьем отсеках."""
+    for b, (k, zc) in DRUM.items():
+        a, c, w = BAYS[b]; o = V(W3((-(a + c) / 2, 0, zc))); d = Part(f'Drum_{k}', 'M_msl', 'Body_M' if b != 'Bay3' else 'Body_C', o); d.cyl(o - V((2.16, 0, 0)), o + V((2.16, 0, 0)), .17, n=16, zone='steel'); at = M.Translation((0, o.y, o.z))
+        for x in (-1.75, -.38, .38, 1.75): d.prism(circle(0, 0, .30, 16), 'x', x - .05 + o.x, x + .05 + o.x, bev=0, zone='white2', xf=at)
         for i in range(8):
-            t = 2 * math.pi * i / 8; u = V((0, math.sin(t), -math.cos(t))); q = Part(f'Msl_{k}{i}', 'M_msl', d.name, o + u * r); missile_bm(q, o + u * r, M.Rotation(t, 4, 'X') @ M.Rotation(0, 4, 'Z'))
+            t = 2 * math.pi * i / 8; r = M.Translation(o) @ M.Rotation(t, 4, 'X')
+            for x in (.38, -.38): d.hull([r @ V((x + q, y, z)) for q in (-.045, .045) for y, z in ((-.07, -.27), (.07, -.27), (-.05, -.525), (.05, -.525))], bev=0, zone='white2')
+            q = Part(f'Msl_{k}{i}', 'M_msl', d.name, o + V((0, math.sin(t), -math.cos(t))) * RD); missile_bm(q, r @ M.Translation((0, 0, -RD)))
+
+
+def flying():
+    """Отдельная ракета с раскрытыми крыльями, начало координат в середине корпуса."""
+    p = Part('Missile_Fly', 'M_msl', None, (0, 0, 0)); missile_bm(p, M.Identity(4), False); return p

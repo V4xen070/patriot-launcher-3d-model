@@ -58,6 +58,8 @@ def wing(sg, s):
         a = SPOIL[0] + (SPOIL[1] - SPOIL[0]) / 3 * i + .012; b = a + (SPOIL[1] - SPOIL[0]) / 3 - .024; R = []
         for y in (a, (a + b) / 2, b): le, c, tc = _w(y); u0, u1 = (le - xb(y) + .06) / c, (le - xf(y) - .015) / c; U = [(le - q * c, zs(0, q, tc, True) * c + .010) for q in np.linspace(u0, u1, 3)]; R.append(P3(U + [(x, z - .035) for x, z in U[::-1]], y))
         loft(sp, R, 'skin', sg)
+    for y in np.linspace(5.35, 14.35, 6):                                        # кронштейны закрылка: видны только при выпущенном
+        x = float(xf(y)); w.hull([(HP.x + x + a, (HP.y + y + k) * sg, HP.z - .055 + z) for a, z in ((.10, .035), (.10, -.045), (-.30, .012), (-.30, -.030), (-.12, -.045)) for k in (-.035, .035)], bev=0, zone='cover')
     le, c, tc = _w(18.0); w.hull([(HP.x + le - q, (HP.y + 18.35 + r) * sg, HP.z + z) for q, r, z in ((.34, .02, -.03), (.34, .02, .03), (.62, .30, -.02), (.62, .30, .02), (.75, .28, 0), (.38, -.05, 0))], bev=0, zone='lamp_r' if sg > 0 else 'lamp_g')
 
 

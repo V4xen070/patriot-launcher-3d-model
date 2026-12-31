@@ -79,11 +79,11 @@ def tris(fine=False):
             p = np.array(q(s, t)); u = np.clip(((p - A) * D).sum(1) / DD, 0, 1); r = np.sqrt((((A + D * u[:, None]) - p) ** 2).sum(1).min())
             if r > min(.42 * d, .12): pts.append((s, t)); tag.append(0)
     co, ed, fs, *_ = delaunay_2d_cdt([V(q(*p)) for p in pts], edges, [], 0, 1e-6)
-    P = np.array([(c[0], c[1]) for c in co]); ST = np.stack([P[:, 0], np.clip(P[:, 1] / np.maximum(F.length(P[:, 0]), 1e-6), 0, 1)], 1); Lq = {k: [q(*p) for p in v] for k, v in L.items()}; out = []; lab = []
+    P = np.array([(c[0], c[1]) for c in co]); ST = np.stack([P[:, 0], np.clip(P[:, 1] / np.maximum(F.length(P[:, 0]), 1e-6), 0, 1)], 1); Lq = {k: [q(*p) for p in v] for k, v in L.items()}; BB = {k: (min(p[0] for p in v), max(p[0] for p in v), min(p[1] for p in v), max(p[1] for p in v)) for k, v in Lq.items()}; out = []; lab = []
     for f in fs:
         c = P[list(f)].mean(0); a, b, d = P[f[0]], P[f[1]], P[f[2]]; ar = abs((b[0]-a[0])*(d[1]-a[1]) - (b[1]-a[1])*(d[0]-a[0]))
         if ar < 1e-7 or c[1] > float(F.length(c[0])) - 1e-6 and ST[list(f), 1].min() > 1 - 1e-6: continue
-        out.append(list(f)); lab.append(next((k for k, v in Lq.items() if inside(c, v)), ''))
+        out.append(list(f)); lab.append(next((k for k, v in Lq.items() if BB[k][0] <= c[0] <= BB[k][1] and BB[k][2] <= c[1] <= BB[k][3] and inside(c, v)), ''))
     return ST, np.array(out), np.array(lab)
 
 
