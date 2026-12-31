@@ -7,5 +7,7 @@
  "track": {"clip": "track_target", "cam": "xrts", "from": 0.0, "to": 9.0, "sub": 6, "file": "track_target_rts", "text": "Слежение за целью", "note": "башня и балки доворачиваются за ней"},
  "fire": {"clip": "fire_left", "cam": "xfire", "from": 0.0, "to": 2.6, "sub": 6, "file": "fire_wide", "text": "Пуск", "note": "крышки контейнера разлетаются"},
  "salvo": {"clip": "salvo", "cam": "xhero", "from": 0.0, "to": 5.0, "sub": 6, "file": "salvo_close", "text": "Две ракеты подряд", "note": "антенна обзора крутится"},
+ "reload": {"clip": "reload", "cam": "xload", "from": 0.0, "to": 9.0, "sub": 6, "file": "reload", "text": "Перезарядка", "note": "балки опускаются в крышу и поднимаются с новыми контейнерами"},
+ "reloadrts": {"clip": "reload", "cam": "xrts", "from": 0.0, "to": 9.0, "sub": 4, "file": "reload_rts", "text": "Перезарядка, вид сверху", "note": "как в игре"},
  "firerts": {"clip": "fire_right", "cam": "xrts", "from": 0.0, "to": 2.6, "sub": 6, "file": "fire_rts", "text": "Пуск, вид сверху", "note": "как в игре"}
 }

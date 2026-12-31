@@ -14,7 +14,7 @@ def turret():
     p.plate(ck,.13,G,YZ(.665),bevel=.012)
     bolts(p,[(.731,y,z) for y,z in((-.22,.55),(.10,.55),(.45,.55),(.80,.55),(1.15,.55),(1.29,.42),(1.25,.24),(1.02,.10),(.60,.10),(.10,.10))],SX,.011,.010)
     # trunnion housings that carry the arms
-    p.plate([(.40,.60),(1.02,.60),(.94,1.02),(.80,1.20),(.56,1.20),(.44,1.02)],.16,G,YZ(.66),bevel=.012); p.cyl((.73,PIVOT.y,PIVOT.z),(.80,PIVOT.y,PIVOT.z),.150,G,n=32,bevel=.008)
+    p.plate([(.40,.60),(1.02,.60),(.94,1.02),(.80,1.20),(.56,1.20),(.44,1.02)],.16,G,YZ(.66),bevel=.012); p.cyl((.73,PIVOT.y,PIVOT.z),(.80,PIVOT.y,PIVOT.z),.150,G,n=32,bevel=.008); p.cyl((.73,AX.y,AX.z),(.798,AX.y,AX.z),.115,G,n=28,bevel=.006)
     p.mirror(g)
     # left side: round sight housing, louvre box, stowage box with bag
     p.cyl((.15,-.23,.60),(.70,-.23,.60),.17,G,n=32,bevel=.010); p.lathe([(0,.172),(.02,.172),(.045,.14),(.055,.06),(.056,0)],G,M.Translation(V((.70,-.23,.60)))@frame(SX).to_4x4(),n=32,caps=False)
@@ -34,6 +34,13 @@ def turret():
     p.plate([(-.42,.50),(.06,.50),(.06,.98),(-.24,1.06),(-.42,.98)],.30,G,YZ(DRUM.x),bevel=.012)
     p.cyl((0,1.17,.80),(0,1.17,1.16),.17,G,n=32,bevel=.008); p.cyl((0,1.17,1.16),(0,1.17,1.20),.205,G,n=36,bevel=.006); bolts(p,[(.185*math.cos(a),1.17+.185*math.sin(a),1.20) for a in [2*pi*k/10 for k in range(10)]],SZ,.009,.008)
     p.tube([(.10,.98,.99),(.20,1.03,1.05),(.18,1.10,1.10)],.014,'rubber',n=8,sub=4)
+    return p
+AX=V((0,.99,.66)); SHIFT=.08      # lower axis of the lever that carries the arm down to the roof
+def crank(s):
+    """plain lever between the turret and the arm, hidden behind the container when the arm is up"""
+    p=Part(PFX+('Crank_L' if s>0 else 'Crank_R')); a,b=AX,PIVOT; d=(b-a).normalized(); n=V((0,-d.z,d.y)); r=.085; o=[]
+    for c,k in((a,-1),(b,1)): o+=[(c+n*(r*math.cos(t)*-k)+d*(r*math.sin(t)*k)) for t in [pi*i/8 for i in range(9)]]
+    p.plate([(q.y,q.z) for q in o],.058,G,YZ(s*.838),bevel=.005); p.cyl((s*.70,a.y,a.z),(s*.81,a.y,a.z),.070,'steel',n=24); p.cyl((s*.80,b.y,b.z),(s*.96,b.y,b.z),.070,'steel',n=24)
     return p
 def arm(s):
     """arm above one tube; frame of the turret, pivot on the trunnion axis"""

@@ -21,6 +21,7 @@ def track(name):
     elif 'turn' in c and 'turret' not in c: v = np.maximum(vel('dl', D.C.V0), vel('dr', D.C.V0)); y = idle * (1 - .5 * v)[:, None] + S.play(rd('engine_drive'), .85 + .15 * v) * (v ** .6)[:, None]
     else:
         a = np.clip(vel('az', 80.) + .5 * vel('arm', 45.), 0, 1); y = idle * .55 + S.play(rd('turret_loop'), .6 + .4 * a) * (a ** .8 * .8)[:, None]; w = vel('ant', 360.); y += S.play(rd('antenna_loop'), np.maximum(.05, w)) * (w ** 1.2 * 1.3)[:, None]
+        if c == 'reload': y = idle * .5 + once('reload', N, t0) * 1.1
         for _, q, *_r in D.C.LAUNCH.get(c, []): y += once('launch_rts' if name in ('firerts', 'fire') else 'launch_near', N, q + t0) * 1.2
     return y * near * np.minimum(1, np.minimum(t / .06, (N / SR - t) / .15))[:, None]
 

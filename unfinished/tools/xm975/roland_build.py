@@ -98,12 +98,37 @@ def front():
     # smooth small box and first-aid shaped cover on the left fender, stowage on the right
     p.box((1.20,-2.35,1.40),(.02,.02,.02),G,bevel=0)
     return p
+BAY=(.94,1.265,-.53,2.405,.61)      # roof opening of one side: x0,x1,y0,y1, depth of the dark recess
+def body_with_bays(vs,fs):
+    """casemate body with two plain recesses under the roof covers"""
+    q=Part('tmp_body'); q._add(vs,fs,G,bevel=.012,ang=.3); o=q.obj(); C=[]
+    for s in(-1,1):
+        c=Part('tmp_cut'); c.box((s*(BAY[0]+BAY[1])/2,(BAY[2]+BAY[3])/2,ROOF-BAY[4]/2+.1),(BAY[1]-BAY[0],BAY[3]-BAY[2],BAY[4]+.2),G,bevel=0); C.append(c.obj()); d=o.modifiers.new('b','BOOLEAN'); d.operation='DIFFERENCE'; d.solver='EXACT'; d.object=C[-1]
+    bpy.context.view_layer.update(); b=bmesh.new(); b.from_object(o,bpy.context.evaluated_depsgraph_get())
+    bmesh.ops.triangulate(b,faces=b.faces[:],quad_method='BEAUTY',ngon_method='EAR_CLIP'); bmesh.ops.join_triangles(b,faces=b.faces[:],angle_face_threshold=.001,angle_shape_threshold=.6) if 0 else None
+    for x in C+[o]: bpy.data.objects.remove(x)
+    return b
+def door(s):
+    """cover over one long roof opening, hinged on the outer edge"""
+    p=Part(PFX+('Door_L' if s>0 else 'Door_R')); x0,x1,y0,y1,_=BAY; z=ROOF+.013; xm=s*(x0+x1)/2; w=x1-x0+.02; l=y1-y0+.02
+    p.box((xm,(y0+y1)/2,z),(w,l,.020),G,bevel=.004); p.box((xm,(y0+y1)/2,z+.012),(w-.10,l-.12,.008),G,bevel=.003)
+    bolts(p,row((s*(x0+.02),y0+.06,z+.010),(s*(x0+.02),y1-.06,z+.010),11),SZ,.008,.008)
+    for y in(y0+.25,(y0+y1)/2,y1-.25): p.cyl((s*(x1+.012),y-.09,z+.006),(s*(x1+.012),y+.09,z+.006),.013,G,n=12)
+    for y in(y0+.60,y1-.60): p.tube([(xm,y-.07,z+.014),(xm,y-.07,z+.046),(xm,y+.07,z+.046),(xm,y+.07,z+.014)],.008,G,n=6,sub=1)
+    return p
 def casemate():
     p=Part(PFX+'Casemate'); W=lambda z:1.475+(1.325-1.475)*(z-1.60)/(2.23-1.60)
     # body: straight front, sides lean in
     y0,y1=-.62,2.44; z0,z1=1.60,ROOF; e=.045; vs=[]
     for y in(y0,y1): vs+=[(-W(z0),y,z0),(W(z0),y,z0),(W(z1-e),y,z1-e),(W(z1)-e,y,z1),(-W(z1)+e,y,z1),(-W(z1-e),y,z1-e)]
-    p._add(vs,[(0,1,2,3,4,5),(6,11,10,9,8,7)]+[(i,6+i,6+(i+1)%6,(i+1)%6) for i in range(6)],G,bevel=.012,ang=.3)
+    p.join(body_with_bays(vs,[(0,1,2,3,4,5),(6,11,10,9,8,7)]+[(i,6+i,6+(i+1)%6,(i+1)%6) for i in range(6)]),G)
+    a,b,c0,c1,dp=BAY; e_=.004
+    for s in(-1,1):      # dark lining, nothing inside
+        q=[V((s*x,y,z)) for z in(ROOF-dp+e_,ROOF-.014) for x,y in((a+e_,c0+e_),(b-e_,c0+e_),(b-e_,c1-e_),(a+e_,c1-e_))]; bb=bmesh.new(); vv=[bb.verts.new(t) for t in q]; mid=V((s*(a+b)/2,(c0+c1)/2,ROOF-dp/2))
+        for f in((0,1,2,3),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)):
+            t=bb.faces.new([vv[i] for i in f]); t.normal_update()
+            if t.normal.dot(mid-t.calc_center_median())<0: t.normal_flip()
+        p.join(bb,'black')
     g=p.g; n=V((.965,0,.264)).normalized(); sd=lambda y,z,h=0:V((W(z),y,z))+n*h
     # straight strip over the deck edge, bars at the front corner
     p.plate([(1.44,1.60),(1.505,1.60),(1.505,1.755),(1.425,1.775)],2.42,G,XZ(.585),bevel=.004)
@@ -149,14 +174,12 @@ def casemate():
     for x,z,h in((-.812,2.12,.0),(.444,2.215,.10),(.784,2.10,0)): q=V((x,y0,z)); ring(p,q+V((0,-.045,.02+h)),SX,.020,.043,.022,'steel',14); p.box(q+V((0,-.02,-.01+h*.5)),(.045,.045,.07+h),'black',bevel=.006)
     p.beam((.15,y0-.03,2.19),(.17,y0-.03,2.41),.025,.03,'black',up=SY); p.cyl((.17,y0-.03,2.40),(.175,y0-.03,2.44),.022,G,n=10)
     # roof: weld strips, turret ring, covers over the two long roof openings, antenna foot
-    for y in(-.48,1.62,2.40): p.box((0,y,ROOF+.003),(2.46,.022,.010),G,bevel=.002)
+    for y in(-.48,1.62,2.36): p.box((0,y,ROOF+.003),(1.84,.022,.010),G,bevel=.002)
     for s in(-1,1):
-        p.plate([(s*1.19-.12,-.40),(s*1.19+.12,-.40),(s*1.19+.12,1.54),(s*1.19-.12,1.54)],.018,G,XY(ROOF+.009),bevel=.004); bolts(p,row((s*1.09,-.34,ROOF+.018),(s*1.09,1.48,ROOF+.018),9)+row((s*1.29,-.34,ROOF+.018),(s*1.29,1.48,ROOF+.018),9),SZ,.008,.008)
-        p.tube([(s*1.19,-.10,ROOF+.018),(s*1.19,-.10,ROOF+.05),(s*1.19,.05,ROOF+.05),(s*1.19,.05,ROOF+.018)],.008,G,n=6,sub=1)
         c=V((s*.62,2.06,ROOF)); ring(p,c,SZ,.20,.265,.030,G,28); p.lathe([(.024,0),(.040,.05),(.042,.17),(.034,.205),(.01,.21)],G,M.Translation(c),n=28,caps=False); p.box(c+V((0,.235,.030)),(.16,.05,.045),G,bevel=.006); p.tube([c+V((-.05,-.05,.036)),c+V((-.05,-.05,.07)),c+V((.05,-.05,.07)),c+V((.05,-.05,.036))],.008,G,n=6,sub=1)
-        for y in(-.52,2.95): ring(p,V((s*1.02,y,ROOF-.004 if y<0 else 2.215)),SZ,.018,.040,.020,'steel',12)
-    ring(p,(0,.42,ROOF-.002),SZ,.86,.955,.032,G,56); bolts(p,[(.93*math.cos(a),.42+.93*math.sin(a),ROOF+.030) for a in [2*pi*(k+.5)/30 for k in range(30)]],SZ,.012,.010)
-    q=V((-1.26,1.40,ROOF)); p.box(q+V((0,0,.02)),(.10,.13,.05),'black',bevel=.006); p.cyl(q+V((0,0,.04)),q+V((0,0,.11)),.030,'black',n=14,bevel=.004); p.cyl(q+V((0,0,.11)),q+V((0,.0,1.75)),.0085,'black',r1=.004,n=6)
+        for y in(-.52,2.95): ring(p,V((s*(.84 if y<0 else 1.02),y,ROOF-.004 if y<0 else 2.215)),SZ,.018,.040,.020,'steel',12)
+    ring(p,(0,.42,ROOF-.002),SZ,.86,.925,.032,G,56); bolts(p,[(.893*math.cos(a),.42+.893*math.sin(a),ROOF+.030) for a in [2*pi*(k+.5)/30 for k in range(30)]],SZ,.012,.010)
+    q=V((-1.26,2.62,2.232)); p.box(q+V((0,0,.02)),(.10,.13,.05),'black',bevel=.006); p.cyl(q+V((0,0,.04)),q+V((0,0,.11)),.030,'black',n=14,bevel=.004); p.cyl(q+V((0,0,.11)),q+V((0,.0,1.75)),.0085,'black',r1=.004,n=6)
     return p
 def road_wheel():
     p=Part(PFX+'Wheel'); T=frame(SX).to_4x4(); r=WR; TT='rubber'

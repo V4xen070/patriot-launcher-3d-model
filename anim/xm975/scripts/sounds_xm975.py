@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); AN = os.path.abspath(os.path.
 import sounds_nike as S
 from sounds_nike import SR, flt, rms, loop, flat, read, play, rd, clunk, edge, seam, drive, save, clip_speed
 from scipy.signal import resample_poly
-D = 'xm975'; X = sf.read(os.environ['M109_WAV'], always_2d=True)[0]; cut = lambda a, b: X[int(a * SR):int(b * SR)]
+D = 'xm975'; ONLY = 'reload' in sys.argv; X = None if ONLY else sf.read(os.environ['M109_WAV'], always_2d=True)[0]; cut = lambda a, b: X[int(a * SR):int(b * SR)]
 
 
 def launch(dur, x0, low=None, up=1.2):
@@ -19,7 +19,18 @@ def ride(v, idle, run):
     v = np.clip(v, 0, 1); g = np.clip(v / .35, 0, 1) ** .7; return play(idle, .92 + .22 * v) * (1 - .55 * g)[:, None] + play(run, .80 + .20 * v) * (g * (.55 + .45 * v))[:, None]
 
 
+def reload():
+    """перезарядка: привод створок, рычагов и контейнеров по скоростям клипа, стук на упорах"""
+    az = rd('azimuth_near'); serv = loop(flat(az[int(.8 * SR):-int(.8 * SR)]), .5); gen = loop(rd('generator_idle'), .6); n = 0; P = []
+    for ch, lo, hi, g in ((['arm'], .85, .55, .5), (['door'], 1.05, .35, .35), (['swing'], .70, .50, 1.), (['drop'], .95, .30, .45)): v = clip_speed(D, 'reload', ch); P.append(drive(v / v.max(), serv, gen, lo, hi, g))
+    y = sum(P); y = y / rms(y)
+    for t0, a, M in ((.32, .5, (180, 420, 960, 2100)), (1.38, .45, (120, 290, 700)), (3.24, 1.0, (70, 160, 390, 900)), (4.18, .8, (85, 200, 470, 1100)), (4.62, .6, (110, 260, 640)), (5.46, 1.0, (75, 175, 420, 1000)), (7.55, .7, (90, 210, 500)), (8.36, .7, (150, 340, 800, 1700)), (8.76, .4, (96, 220, 510))): y += clunk(len(y), t0, a, M, 34., int(t0 * 10))
+    save(D, 'reload', edge(y, .03, .2), -20)
+
+
 if __name__ == '__main__':
+    reload()
+    if ONLY: sys.exit()
     idle = loop(flat(cut(138.6, 146.0)), .8); run = loop(flat(cut(126.4, 134.4)), 1.0)
     n = 8 * SR; save(D, 'engine_idle', seam(play(idle, np.full(int(8.6 * SR), 1.))), -21, True); save(D, 'engine_drive', seam(ride(np.ones(int(8.6 * SR)), idle, run)), -18, True)
     for nm, f in (('start_move', lambda t: S_(t, .3, 3.6)), ('brake_stop', lambda t: 1 - S_(t, .6, 3.3))):

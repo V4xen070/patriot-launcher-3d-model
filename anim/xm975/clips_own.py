@@ -2,7 +2,7 @@
 # az    башня, 0 вперёд, налево плюс;  arm  балки с контейнерами;  drum  антенна слежения;  ant  антенна обзора, минус по часовой стрелке, если смотреть сверху
 # shot_l, shot_r  путь ракеты от её места, м;  tl, tr  сколько секунд прошло с пуска (крышки контейнера, крылья)
 # Из источников (docs/SOURCES.md): скорость ракеты около 550 м/с, длина 2,4 м, подъём балок от -10 до 80 градусов.
-# Допущения: оборот антенны обзора за секунду, скорость башни и балок, разгон ракеты, раскрытие крыльев и разлёт крышек. Точных чисел в открытых источниках не нашлось.
+# Допущения: оборот антенны обзора за секунду, скорость башни и балок, разгон ракеты, раскрытие крыльев и разлёт крышек, путь и время перезарядки. Точных чисел в открытых источниках не нашлось.
 import common_buk as _cb
 SPIN = 1.; OM = 360. / SPIN; WM, AM = 80., 110.; WE, AE = 45., 90.; READY = 22.; A0 = 250.; _WK = CFG.get('wing_rest', 1.)
 
@@ -20,8 +20,14 @@ def pose_own(c, o):
         e = min(t, 1.3); el = math.radians(c['arm'])
         for n, y in (('Cap_', -1), ('CapRear_', 1)):      # мировая тяжесть в осях контейнера, который поднят на угол el
             f = 4.9 * e * e; M = REST[PRE + n + s].copy(); M[:3, 3] += (sg * .9 * e, y * 7. * e + f * math.sin(el), -f * math.cos(el)); o[PRE + n + s] = M @ rot('X', y * 520. * e)
+        if c['swing'] > 0:      # рычаг уносит балку назад и вниз, она остаётся ровной
+            a = -math.radians(c['swing']); hy, hz = R_['hub']; g = min(1., c['swing'] / 25.); M = o[PRE + 'Arm_' + s].copy(); M[:3, 3] += (sg * R_['out'] * g * g * (3 - 2 * g), hy * math.cos(a) - hz * math.sin(a) - hy, hy * math.sin(a) + hz * math.cos(a) - hz); o[PRE + 'Arm_' + s] = M
+        if c['drop'] > 0: o[PRE + 'Tube_' + s] = T((0, 0, -R_['drop'] * c['drop'])) @ REST[PRE + 'Tube_' + s]
+        if c['load'] < .5:      # пустой контейнер: ракета и крышки уже улетели
+            for n in ('Missile_', 'Cap_', 'CapRear_'): o[PRE + n + s] = REST[PRE + n + s] @ np.diag((1e-4, 1e-4, 1e-4, 1.))
 
 
+R_ = CFG['reload']
 _cb.HOOK.append(pose_own)
 def zero(k): k['tl'] = 0 * k['t']; k['tr'] = 0 * k['t']; return k
 def ready(k): k['arm'] = k['arm'] * 0 + READY; k['drum'] = k['drum'] * 0 + READY; return k
@@ -56,6 +62,14 @@ def c_fire_r(sub=1): return go(ready(zero(clip(2.6, sub))), 'r', .2)
 def c_salvo(sub=1): k = ready(zero(clip(5., sub))); k['ant'] = -OM * k['t']; return go(go(k, 'l', .2), 'r', 2.4)
 
 
+
+def ramp(t, a, b): u = np.clip((t - a) / (b - a), 0, 1); return u * u * u * (u * (6 * u - 15) + 10)
+def c_reload(sub=1):
+    """после двух пусков: балки ложатся на крышу, пустые контейнеры уходят вниз, поднимаются новые. Начало и конец в боевом положении, башня прямо"""
+    k = ready(zero(clip(9., sub))); t = k['t']; k['arm'] = READY * (1 - ramp(t, .1, 1.2) + ramp(t, 7.7, 8.8)); k['door'] = 115. * (ramp(t, .3, 1.4) - ramp(t, 7.3, 8.4)); k['swing'] = 180. * (ramp(t, 1.2, 3.3) - ramp(t, 5.5, 7.6)); k['drop'] = ramp(t, 3.3, 4.2) - ramp(t, 4.6, 5.5)
+    k['load'] = np.where(t < 4.4, 0., 1.); k['ant'] = -OM * t; return k
+
+
 _D = {n: v for n, v in CLIPS.items() if n in ('drive_loop', 'start_move', 'brake_stop', 'drive_turn_left', 'drive_turn_right', 'turn_in_place_left', 'turn_in_place_right')}
-CLIPS = dict(_D, turret_left=(c_left, False), turret_right=(c_right, False), turret_180=(c_half, False), arms_up=(c_up, False), arms_down=(c_down, False), search_start=(c_spin_start, False), search_spin=(c_spin, True), search_stop=(c_spin_stop, False), track_target=(c_track, False), fire_left=(c_fire_l, False), fire_right=(c_fire_r, False), salvo=(c_salvo, False))
+CLIPS = dict(_D, turret_left=(c_left, False), turret_right=(c_right, False), turret_180=(c_half, False), arms_up=(c_up, False), arms_down=(c_down, False), search_start=(c_spin_start, False), search_spin=(c_spin, True), search_stop=(c_spin_stop, False), track_target=(c_track, False), fire_left=(c_fire_l, False), fire_right=(c_fire_r, False), salvo=(c_salvo, False), reload=(c_reload, False))
 LAUNCH = dict(fire_left=[('Missile_L', .2, BURN)], fire_right=[('Missile_R', .2, BURN)], salvo=[('Missile_L', .2, BURN), ('Missile_R', 2.4, BURN)])

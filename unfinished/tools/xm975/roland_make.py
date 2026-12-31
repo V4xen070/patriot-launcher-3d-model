@@ -40,6 +40,7 @@ def make(tracks=True):
     bpy.ops.wm.read_factory_settings(use_empty=True); root=bpy.data.objects.new(PFX+'Root',None); bpy.context.scene.collection.objects.link(root); O={}; T={}
     def put(p,o=(0,0,0),par=root): T[p.name]=p.tris(); O[p.name]=p.obj(o,par); return O[p.name]
     for f in(B.hull,B.front,B.casemate): p=f(); up(p); put(p)
+    for s in(1,-1): p=B.door(s); up(p); put(p,(s*(B.BAY[1]+.012),0,ROOF+.019+UPZ))
     L=V((0,0,UPZ)); parts=[('Wheel',B.road_wheel,[(y,WZ) for y in WY]),('Idler',B.idler,[IDL]),('Sprocket',lambda:B.sprocket(PITCH),[SPR])]
     for nm,f,at in parts:
         for sd,s in(('L',1),('R',-1)):
@@ -64,7 +65,7 @@ def make(tracks=True):
         for v in p.bm.verts: v.co=W0@v.co
         return put(p,W0@V(o),par)
     tu=tp(U.turret(),(0,.156,0),root)
-    for s,q in((1,'L'),(-1,'R')): a=tp(U.arm(s),PIVOT+V((s*.80,0,0)),tu); t=tp(U.tube(s),(s*1.021,-.029,.70),a); tp(U.cap(s),(s*1.021,U.TY0,.70),t); tp(U.cap(s,True),(s*1.021,U.TY0+U.TLEN,.70),t); m=tp(U.missile(s),(s*1.021,-.076,.70),t); tp(U.wings(s),(s*1.021,-.076,.70),m)
+    for s,q in((1,'L'),(-1,'R')): tp(U.crank(s),(0,U.AX.y,U.AX.z),tu); a=tp(U.arm(s),PIVOT+V((s*.80,0,0)),tu); t=tp(U.tube(s),(s*1.021,-.029,.70),a); tp(U.cap(s),(s*1.021,U.TY0,.70),t); tp(U.cap(s,True),(s*1.021,U.TY0+U.TLEN,.70),t); m=tp(U.missile(s),(s*1.021,-.076,.70),t); tp(U.wings(s),(s*1.021,-.076,.70),m)
     tp(U.drum(),DRUM,tu); tp(U.search(),SAX,tu); return root,O,T,dict(n=n,sag=sag,pins=pins)
 if __name__=='__main__':
     r,O,T,K=make(); print(T,'TOTAL',sum(T.values()),'max',max(T.values())); bpy.ops.wm.save_as_mainfile(filepath='/root/work/out/roland_raw.blend')

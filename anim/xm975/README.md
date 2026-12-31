@@ -1,6 +1,6 @@
 # Анимации XM975 Roland: прочитать до переноса в Roblox
 
-> ⚠️ **Пять правил**
+> ⚠️ **Шесть правил**
 >
 > 1. **Балки и антенну слежения крутить отдельно.** `XM975_Arm_L`, `XM975_Arm_R` и `XM975_Tracker` висят на башне, каждая на своей оси. Чтобы они смотрели в одну цель, давать им одинаковый угол.
 > 2. **Подъём балок и антенны слежения от −5° до 80°.** В этих пределах они ничего не задевают.
@@ -8,13 +8,15 @@
 > 4. **После пуска скрыть ракету с крыльями и обе крышки** (`XM975_Cap_*`, `XM975_CapRear_*`). Перед новым пуском вернуть их на место и показать.
 > 5. **Гусеницу не крутить целиком.** В `XM975_Roland_anim.glb` она на костях. Для Roblox проще взять `XM975_Roland_track_phases.glb`: четыре положения внутри одного звена, показывать по очереди (`anim/buk_m1/roblox/BukTracks.lua`).
 >
-> *IMPORTANT for Roblox: give the arms and the tracking antenna the same elevation; keep it within −5…80°; the wings grow after launch (resize the part); hide the missile and the covers after firing; use the track phases for the tracks.*
+> 6. **Перезарядка только при башне прямо (0).** `reload` начинается сразу после `salvo`, когда балки подняты на 22° и контейнеры пустые. Порядок менять нельзя: балки на 0, створки открыть, потом опускать.
+>
+> *IMPORTANT for Roblox: play `reload` only with the turret at 0; give the arms and the tracking antenna the same elevation; keep it within −5…80°; the wings grow after launch (resize the part); hide the missile and the covers after firing; use the track phases for the tracks.*
 
 ## Порядок клипов
 
 `search_start` → `search_spin` по кругу → `arms_up` → `fire_left` или `fire_right` → скрыть ракету и крышки → `arms_down` → `search_stop`
 
-`salvo` это две ракеты подряд, балки в нём уже подняты. `arms_up` нужно играть до него.
+`salvo` это две ракеты подряд, балки в нём уже подняты. `arms_up` нужно играть до него. После него играют `reload`, и машина снова готова к пуску: `salvo` → `reload` → `salvo`.
 
 ## Подвижные детали
 
@@ -22,6 +24,9 @@
 |---|---|
 | `XM975_Turret` | башня, крутится вокруг вертикали без ограничений |
 | `XM975_Arm_L`, `XM975_Arm_R` | балки с контейнерами, подъём |
+| `XM975_Door_L`, `XM975_Door_R` | створки на крыше, открываются наружу на 115° |
+| `XM975_Crank_L`, `XM975_Crank_R` | рычаги, на которых балки уходят назад и вниз |
+| `XM975_Tube_L`, `XM975_Tube_R` | контейнеры, при перезарядке уходят в нишу и поднимаются |
 | `XM975_Tracker` | овальная антенна слежения, подъём |
 | `XM975_Search` | антенна обзора, вращается без остановки, один оборот в секунду |
 | `XM975_Missile_L`, `XM975_Missile_R` | ракеты, выходят вдоль контейнера |
