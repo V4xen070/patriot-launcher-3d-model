@@ -756,6 +756,10 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `anim/tor_m1/REPORT.md` | что подтверждено источниками, что допущение |
 | `anim/tor_m1/video/`, `storyboards/`, `stills/` | отдельные ролики, раскадровки, кадры |
 
+![Тор-М1, пуск](anim/tor_m1/stills/tor_m1_fire.jpg)
+
+Пуск отдельно: [`fire.mp4`](anim/tor_m1/video/fire.mp4), серия из четырёх: [`salvo_rts.mp4`](anim/tor_m1/video/salvo_rts.mp4).
+
 Прямые ссылки / Direct downloads:
 
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/tor_m1/video/presentation_Tor_M1.mp4
@@ -835,6 +839,10 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `anim/tor_m2/TIMELINE.md`, `timeline.json` | время событий и значения по кадрам |
 | `anim/tor_m2/REPORT.md` | что подтверждено источниками, что допущение |
 | `anim/tor_m2/video/`, `storyboards/`, `stills/` | отдельные ролики, раскадровки, кадры |
+
+![Тор-М2, пуск](anim/tor_m2/stills/tor_m2_fire.jpg)
+
+Пуск отдельно: [`fire.mp4`](anim/tor_m2/video/fire.mp4), серия из четырёх: [`salvo_rts.mp4`](anim/tor_m2/video/salvo_rts.mp4).
 
 Прямые ссылки / Direct downloads:
 
