@@ -16,7 +16,11 @@ def chan(clip, t0, t1, hz):
 def launches(clip, t0):
     """Время схода, точка сопла, направление и разгон каждой ракеты: от них считаются дым и пламя"""
     o = []
-    for i, t in getattr(C, 'LAUNCH', {}).get(clip, []):
+    for i, t, *q in getattr(C, 'LAUNCH', {}).get(clip, []):
+        if isinstance(i, str):      # вертикальный старт с ускорителем: имя детали, время, сколько горит; путь берётся из самого клипа
+            k = C.CLIPS[clip][0](1); a = int(round(t * FPS)); w, u = (world(C.at(k, a + j))[PRE + i] for j in (0, 3)); d = u[:3, 3] - w[:3, 3]; d /= np.linalg.norm(d); lo, hi = BOX[PRE + i]; m = int(np.argmax(hi - lo)); e = (lo + hi) / 2; E = []
+            for v in (lo[m], hi[m]): e = e.copy(); e[m] = v; E.append(w[:3, :3] @ e + w[:3, 3])
+            o.append([t - t0, min(E, key=lambda q: q @ d).tolist(), d.tolist(), C.A0, dict(burn=q[0], up=1, **CFG.get('plume', {}))]); continue
         c = C.at(C.CLIPS[clip][0](1), 0); w = world(c); n = f'{PRE}Missile_{i}'; lo, hi = BOX[n]; k = int(np.argmax(hi - lo)); a = (lo + hi) / 2; b = a.copy(); a[k], b[k] = lo[k], hi[k]; m = np.array(c['m'], float); m = m.copy(); m[i - 1] = 1.; d = world({**c, 'm': m})[n][:3, 3] - w[n][:3, 3]; d /= np.linalg.norm(d); e = [w[n][:3, :3] @ q + w[n][:3, 3] for q in (a, b)]; o.append([t - t0, min(e, key=lambda q: q @ d).tolist(), d.tolist(), C.A0])
     return o
 
@@ -32,7 +36,7 @@ def dump(name, W, fps, sub):
         c = PAN[s['cam']]; y = np.interp(np.arange(int((s['to'] - s['from']) * 240) + 1) / 240, k['t'] - k['t'][0], k['y']); x = np.interp(np.arange(len(y)) / 240, k['t'] - k['t'][0], k['x']); R = pan_rot(s['cam'], np.c_[x, y + s.get('lead', 0.)]); tt = (k['t'] - k['t'][0])[I] * 240; R = R[np.clip(np.round(tt).astype(int), 0, len(R) - 1)]; loc, lens = c['loc'], c['lens']
     else: c = CAMS[s['cam']]; R = np.broadcast_to(look(c['loc'], c['tgt']), (n, sub, 3, 3)); loc, lens = c['loc'], c['lens']
     M = np.tile(np.eye(4), (n, sub, 1, 1)); M[:, :, :3, :3] = R; M[:, :, :3, 3] = loc
-    json.dump(dict(names=names, links=NL, frames=n, sub=sub, fps=fps, W=W, H=H, P=proj(lens, W, H).T.ravel().tolist(), cam=M.transpose(0, 1, 3, 2).reshape(n, sub, 16).round(7).tolist(), t=(k['t'][J] - s['from']).tolist(), x=k['x'][J].tolist(), y=k['y'][J].tolist(), yaw=k['yaw'][J].tolist(), red=k['red'][J].tolist(), head=k['head'][J].tolist(), sun=list(TO_SUN), sunE=SUN_E, lamps=CFG['lamps'], pre=PRE, launch=launches(s['clip'], s['from']), **CFG.get('view', {})), open(os.path.join(WEB, name + '.json'), 'w')); print(name, 'кадров', n, round(A.nbytes / 1e6), 'МБ', flush=True)
+    json.dump(dict(names=names, links=NL, frames=n, sub=sub, fps=fps, W=W, H=H, P=proj(lens, W, H).T.ravel().tolist(), cam=M.transpose(0, 1, 3, 2).reshape(n, sub, 16).round(7).tolist(), t=(k['t'][J] - s['from']).tolist(), x=k['x'][J].tolist(), y=k['y'][J].tolist(), yaw=k['yaw'][J].tolist(), red=k['red'][J].tolist(), head=k['head'][J].tolist(), sun=list(TO_SUN), sunE=SUN_E, lamps=CFG['lamps'], pre=PRE, hide=[PRE + q for q in s.get('hide', [])], launch=launches(s['clip'], s['from']), **CFG.get('view', {})), open(os.path.join(WEB, name + '.json'), 'w')); print(name, 'кадров', n, round(A.nbytes / 1e6), 'МБ', flush=True)
 
 
 if __name__ == '__main__': dump(sys.argv[1], *[int(a) for a in sys.argv[2:5]])

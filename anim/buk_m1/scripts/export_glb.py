@@ -1,7 +1,7 @@
 """Все клипы одним файлом GLB: облегчённая модель с текстурами, гусеницы на костях (одно звено = одна кость).
 python export_glb.py <link.npz>  ->  <машина>_anim.glb и фазы гусениц <машина>_track_phases.glb. link.npz: одно звено, оси и развёртка модели."""
 from clips_buk import *
-LK = np.load(sys.argv[1]); PH = 4; NAME = os.path.basename(CFG['glb']).replace('_lite.glb', '')
+LK = np.load(sys.argv[1]) if NL else None; PH = 4; NAME = os.path.basename(CFG['glb']).replace('_lite.glb', '')
 OUT = os.path.join(ROOT, 'anim', os.path.basename(os.path.abspath(VEH)))
 
 
@@ -76,11 +76,14 @@ def build():
         if np.abs(t).max() > 1e-9: n['translation'] = [round(float(v), 6) for v in t]
         if abs(q[3]) < 1 - 1e-12: n['rotation'] = [float(v) for v in q]
         N.append(n); i = len(N) - 1; N[parent].setdefault('children', []).append(i); nm[name] = i; return i
-    for s in 'LR':
+    nt = 0
+    for s in 'LR' if NL else '':
         pr, nt = add_track(B, s, 0., True); g['meshes'][next(i for i, m in enumerate(g['meshes']) if m['name'] == f'{PRE}Track_{s}')]['primitives'] = [dict(pr, material=0)]; h = add(f'{PRE}Links_{s}'); M = link_m(s, 0.); J[s] = [add(f'{PRE}Link_{s}_{i:03d}', M[i], h) for i in range(NL)]
         ib = np.stack([(np.linalg.inv(YUP @ m @ ZUP)).T.ravel() for m in M]).astype(np.float32); g['skins'].append(dict(name=f'{PRE}Track_{s}', inverseBindMatrices=B.acc(ib, 'MAT4', 5126), joints=J[s], skeleton=h)); N[nm[f'{PRE}Track_{s}']]['skin'] = len(g['skins']) - 1
+    if not g['skins']: del g['skins']
     L = CFG['lamps']; Z = (1e-4,) * 3
     for n, pts, r, d, col in (('LampsRed', L['red'], L['red_r'], 1, (1, .05, .03)), ('LampsHead', L['head'], L['head_r'], -1, (1, .94, .80))):
+        if not pts: continue
         g['materials'].append(dict(name=PRE + n, pbrMetallicRoughness=dict(baseColorFactor=[*col, 1], metallicFactor=0, roughnessFactor=.4), emissiveFactor=list(col))); g['meshes'].append(dict(name=PRE + n, primitives=[dict(disc(B, pts, r, d), material=len(g['materials']) - 1)])); N[add(PRE + n, mesh=len(g['meshes']) - 1)]['scale'] = list(Z)
     g['animations'] = []; rep = []
     for cn, (fn, lp) in CLIPS.items():
@@ -99,7 +102,7 @@ def build():
             q = np.floor(d / PITCH).astype(int); F = np.stack([link_m(s, v) for v in d]); I = (np.arange(NL)[None] - q[:, None]) % NL
             for i in range(NL): put(J[s][i], F[np.arange(n), I[:, i]])
         for a, c in (('LampsRed', 'red'), ('LampsHead', 'head')):
-            if k[c].max() > 0: ch(nm[PRE + a], 'scale', np.repeat(np.maximum(k[c], 1e-4)[:, None] ** .5, 3, 1), 9.)
+            if k[c].max() > 0 and PRE + a in nm: ch(nm[PRE + a], 'scale', np.repeat(np.maximum(k[c], 1e-4)[:, None] ** .5, 3, 1), 9.)
         g['animations'].append(A); rep.append((cn, n, len(A['channels'])))
     write(g, B, os.path.join(OUT, NAME + '_anim.glb')); print('клипов', len(rep), 'треугольников в гусенице', nt)
 
@@ -112,4 +115,6 @@ def phases():
     write(g, B, os.path.join(OUT, NAME + '_track_phases.glb'))
 
 
-if __name__ == '__main__': build(); phases()
+if __name__ == '__main__':
+    build()
+    if NL: phases()

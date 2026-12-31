@@ -28,7 +28,8 @@ REST = {n['name']: ZUP @ _loc(n) @ YUP for n in G['nodes']}      # покой = 
 NAMES = [n['name'] for n in G['nodes'] if 'mesh' in n or n['name'] == PRE + 'Root']
 def _box(n): c = G['accessors'][G['meshes'][n['mesh']]['primitives'][0]['attributes']['POSITION']]; q = np.array((c['min'], c['max']), float) @ YUP[:3, :3]; return q.min(0), q.max(0)
 BOX = {n['name']: _box(n) for n in G['nodes'] if 'mesh' in n}      # габарит детали в её осях
-_tab = {k: np.array(v['pins']) for k, v in CFG['track'].items()}; PITCH = CFG['pitch']; NL = CFG['links']
+_tab = {k: np.array(v['pins']) for k, v in CFG.get('track', {}).items()}; PITCH = CFG.get('pitch', 1.); NL = CFG.get('links', 0)      # у неподвижных установок гусениц нет
+HOOK = []      # свои правила движения машины: функции (каналы, положения деталей), добавляются из clips_own.py
 
 
 def links(side, dist):
@@ -38,6 +39,7 @@ def links(side, dist):
 
 
 def link_m(side, dist):
+    if not NL: return np.zeros((0, 4, 4))
     p = links(side, dist); c, s = np.cos(p[:, 2]), np.sin(p[:, 2]); m = np.zeros((len(p), 4, 4)); m[:, 0, 0] = m[:, 3, 3] = 1; m[:, 1, 1] = c; m[:, 1, 2] = -s; m[:, 2, 1] = s; m[:, 2, 2] = c; m[:, 0, 3] = CFG['track'][side]['x']; m[:, 1, 3] = p[:, 0]; m[:, 2, 3] = p[:, 1]; return m
 
 
@@ -50,12 +52,12 @@ def lift(k, el): i = min(int(el), len(LIFT) - 2); a, b = LIFT[i, k], LIFT[i + 1,
 
 def local(c):
     """Положение каждой подвижной детали в осях родителя. c: значения каналов на один момент (см. clips_buk.py)"""
-    o = {PRE + 'Root': T((c['x'], c['y'], 0)) @ rot('Z', c['yaw'])}; R = CFG['roll']
+    o = {PRE + 'Root': T((c['x'], c['y'], 0)) @ rot('Z', c['yaw'])}; R = CFG.get('roll', {})
     for n in NAMES:
         s = n[len(PRE):]; k = s.split('_')[0]
         if k in R: a = math.degrees((c['dl'] if s.split('_')[1][0] == 'L' else c['dr']) / R[k] * c.get('k_' + k, 1.)); M = REST[n].copy(); M[:3, :3] = rot('X', a)[:3, :3] @ M[:3, :3]; o[n] = M
     def turn(n, ax, a): o[PRE + n] = REST[PRE + n] @ rot(ax, a)
-    turn(CFG['turret'].get('part', 'Turret'), 'Z', c['az'] - CFG['turret']['travel'])
+    if PRE + CFG['turret'].get('part', 'Turret') in REST: turn(CFG['turret'].get('part', 'Turret'), 'Z', c['az'] - CFG['turret']['travel'])
     if PRE + 'Launcher' in REST: turn('Launcher', 'X', -c['el'])
     for k in TAB: o[PRE + k] = tab(k, c)
     for k, v in CFG.get('spins', {}).items(): turn(k, v['axis'], v['sign'] * c[v['chan']])      # детали, которые крутятся без остановки
@@ -66,6 +68,7 @@ def local(c):
     for i in range(1, 9):
         n = f'{PRE}Missile_{i}'
         if n in REST: o[n] = REST[n] @ T((0, -float(c['m'][i - 1]), 0))
+    for f in HOOK: f(c, o)
     return o
 
 

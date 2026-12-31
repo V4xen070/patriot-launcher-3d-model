@@ -10,7 +10,7 @@ for o in D:
 print('треугольников', tris)
 # независимая сверка: точки неподвижной гусеницы из выложенной модели должны лежать на звеньях анимированной при нулевом ходе
 from scipy.spatial import cKDTree
-for s in 'LR':
+for s in 'LR' if NL else '':
     m = next(m for m in G['meshes'] if m['name'] == f'{PRE}Track_{s}'); c = G['accessors'][m['primitives'][0]['attributes']['POSITION']]; v = G['bufferViews'][c['bufferView']]; q = np.frombuffer(bytes(BIN), np.float32, c['count'] * 3, v.get('byteOffset', 0) + c.get('byteOffset', 0)).reshape(-1, 3) @ YUP[:3, :3]; d = cKDTree(X.track(s, 0., False)[0]).query(q)[0].max(); bad += d > 1.5e-3; print(f"гусеница {s}: до неподвижной не больше {d * 1e3:.2f} мм  {'ок' if d <= 1.5e-3 else 'ОШИБКА'}")
 for cn, (fn, lp) in CLIPS.items():
     k = fn(); n = len(k['t']); seen = 0
@@ -29,7 +29,7 @@ for cn, (fn, lp) in CLIPS.items():
         for nm, M in W.items():
             if '_Track_' in nm: continue
             e = max(e, np.abs(np.array(D[nm].evaluated_get(g).matrix_world)[:3] - M[:3]).max() / (1 + np.linalg.norm(M[:3, 3]) / 25))      # улетевшая ракета далеко, там же растёт и погрешность записи углов
-        for s, d in (('L', c['dl']), ('R', c['dr'])):
+        for s, d in (('L', c['dl']), ('R', c['dr'])) if NL else ():
             o = D[f'{PRE}Track_{s}'].evaluated_get(g); m = o.to_mesh(); v = np.empty(len(m.vertices) * 3, np.float32); m.vertices.foreach_get('co', v); v = v.reshape(-1, 3) @ np.array(o.matrix_world)[:3, :3].T + np.array(o.matrix_world)[:3, 3]; q = X.track(s, d, False)[0] @ W[PRE + 'Root'][:3, :3].T + W[PRE + 'Root'][:3, 3]; i = int(math.floor(d / PITCH)); v = v.reshape(NL, -1, 3); q = q.reshape(NL, -1, 3); et = max(et, np.abs(v - q[(np.arange(NL) - i) % NL]).max()); o.to_mesh_clear()
     ok = e < 1e-3 and et < 2e-3 and seen; bad += not ok; print(f"{cn:20s} кадров {n:4d}  детали {e * 1e3:.3f} мм  гусеницы {et * 1e3:.3f} мм  {'ок' if ok else 'ОШИБКА'}")
 print('ИТОГ', 'ок' if not bad else f'ошибок {bad}')

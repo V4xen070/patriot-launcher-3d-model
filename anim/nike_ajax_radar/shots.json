@@ -1,0 +1,42 @@
+{
+ "scan": {
+  "clip": "search_scan",
+  "cam": "nrback",
+  "from": 0.0,
+  "to": 6.0,
+  "sub": 3,
+  "file": "search_scan",
+  "text": "Поиск цели",
+  "note": "антенна ходит в секторе"
+ },
+ "slew": {
+  "clip": "slew_180",
+  "cam": "nrwork",
+  "from": 0.0,
+  "to": 5.6,
+  "sub": 4,
+  "file": "slew_180",
+  "text": "Поворот на 180 градусов",
+  "note": "39 градусов в секунду, как у настоящего"
+ },
+ "up": {
+  "clip": "antenna_up",
+  "cam": "nrwork",
+  "from": 0.0,
+  "to": 1.6,
+  "sub": 3,
+  "file": "antenna_up",
+  "text": "Подъём антенны",
+  "note": ""
+ },
+ "track": {
+  "clip": "track_target",
+  "cam": "nrrts",
+  "from": 0.0,
+  "to": 10.0,
+  "sub": 3,
+  "file": "track_target_rts",
+  "text": "Слежение за целью",
+  "note": "антенна ведёт самолёт"
+ }
+}

@@ -1,9 +1,9 @@
-# Patriot and Buk 3D models: PAC-2 and PAC-3 CRI launchers, AN/MPQ-53 radar, M985 GMT supply truck (MIM-104 / HEMTT), Buk-M1 (9A310M1, SA-11), Buk-M2 (9A317, SA-17), Buk-M3 (9A317M, SA-27), Kupol-M1 radar (9S18M1), Kupol radar for Buk-M3 (9S18M3), Tor-M1 (9A331, SA-15), Tor-M2 (9A331M, SA-15), S-300PS launcher (5P85S, SA-10), Flap Lid B radar (5N63S)
+# Patriot and Buk 3D models: PAC-2 and PAC-3 CRI launchers, AN/MPQ-53 radar, M985 GMT supply truck (MIM-104 / HEMTT), Buk-M1 (9A310M1, SA-11), Buk-M2 (9A317, SA-17), Buk-M3 (9A317M, SA-27), Kupol-M1 radar (9S18M1), Kupol radar for Buk-M3 (9S18M3), Tor-M1 (9A331, SA-15), Tor-M2 (9A331M, SA-15), Nike Ajax launcher and radar (MIM-3), S-300PS launcher (5P85S, SA-10), Flap Lid B radar (5N63S)
 
-Статичные декоративные 3D-модели: тягач с прицепом-пусковой установкой, тот же тягач с радаром, грузовик снабжения на том же шасси, гусеничные Бук-М1, Бук-М2 и Бук-М3, радары «Купол-М1» и 9С18М3 «Купол», боевые машины «Тор-М1» и «Тор-М2», пусковая С-300ПС и станция 5Н63С на МАЗ-543М. PBR-текстуры до 4K.
+Статичные декоративные 3D-модели: тягач с прицепом-пусковой установкой, тот же тягач с радаром, грузовик снабжения на том же шасси, гусеничные Бук-М1, Бук-М2 и Бук-М3, радары «Купол-М1» и 9С18М3 «Купол», боевые машины «Тор-М1» и «Тор-М2», пусковая Nike Ajax с радаром, пусковая С-300ПС и станция 5Н63С на МАЗ-543М. PBR-текстуры до 4K.
 Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell only: no weapon internals, no functional simulation, not prepared for 3D printing.
 
-Две пусковые на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К обеим готовы анимации, см. ниже. Третья машина: **радар AN/MPQ-53** с тем же тягачом. Четвёртая: **M985 GMT**, грузовик с краном, который возит и перегружает контейнеры. Пятая: **Бук-М1** на гусеницах, сразу в облегчённом виде для Roblox, с анимациями. Шестая: **Бук-М2**, тоже облегчённый и с анимациями. Седьмая: **радар «Купол-М1»** к Бук-М1 и Бук-М2, облегчённый, с анимациями. Восьмая: **Бук-М3** с шестью закрытыми контейнерами, облегчённый, с анимациями. Девятая: **радар 9С18М3 «Купол»** к Бук-М3, облегчённый, с анимациями. Десятая: **«Тор-М1»**, облегчённый, с анимациями и звуками. Одиннадцатая: **«Тор-М2»** на гусеницах, тоже с анимациями и звуками. Отдельно лежит советская **С-300ПС (5П85С)**, см. [ниже](#с-300пс-пусковая-5п85с-на-маз-543м--s-300ps-launcher-5p85s), и её станция наведения **5Н63С** с антенной 30Н6, см. [ниже](#5н63с-станция-подсвета-и-наведения--flap-lid-b-radar): обе с лёгкой моделью для Roblox и анимациями.
+Две пусковые на одном шасси: **PAC-2** (4 одиночных контейнера) и **PAC-3 CRI** (4 блока по 4 ракеты, всего 16). К обеим готовы анимации, см. ниже. Третья машина: **радар AN/MPQ-53** с тем же тягачом. Четвёртая: **M985 GMT**, грузовик с краном, который возит и перегружает контейнеры. Пятая: **Бук-М1** на гусеницах, сразу в облегчённом виде для Roblox, с анимациями. Шестая: **Бук-М2**, тоже облегчённый и с анимациями. Седьмая: **радар «Купол-М1»** к Бук-М1 и Бук-М2, облегчённый, с анимациями. Восьмая: **Бук-М3** с шестью закрытыми контейнерами, облегчённый, с анимациями. Девятая: **радар 9С18М3 «Купол»** к Бук-М3, облегчённый, с анимациями. Десятая: **«Тор-М1»**, облегчённый, с анимациями и звуками. Одиннадцатая: **«Тор-М2»** на гусеницах, тоже с анимациями и звуками. Двенадцатая: американская **Nike Ajax**, пусковая с ракетой и её радар, с анимациями и звуками. Отдельно лежит советская **С-300ПС (5П85С)**, см. [ниже](#с-300пс-пусковая-5п85с-на-маз-543м--s-300ps-launcher-5p85s), и её станция наведения **5Н63С** с антенной 30Н6, см. [ниже](#5н63с-станция-подсвета-и-наведения--flap-lid-b-radar): обе с лёгкой моделью для Roblox и анимациями.
 
 **Что ещё не доделано и как продолжить / Unfinished work, handoff notes:** [unfinished/README.md](unfinished/README.md)
 
@@ -16,8 +16,8 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | ![Купол-М1](renders/kupol_m1_01_hero.jpg) | ![Бук-М3](renders/buk_m3_01_hero.jpg) | ![9С18М3](renders/kupol_m3_01_hero.jpg) |
 | **С-300ПС (5П85С)** | **Станция 5Н63С** | **Тор-М1** |
 | ![С-300ПС](renders/s300ps_01_hero.jpg) | ![5Н63С](renders/5n63s_01_hero.jpg) | ![Тор-М1](renders/tor_m1_01_hero.jpg) |
-| **Тор-М2** | | |
-| ![Тор-М2](renders/tor_m2_01_hero.jpg) | | |
+| **Тор-М2** | **Nike Ajax** | **Радар Nike Ajax** |
+| ![Тор-М2](renders/tor_m2_01_hero.jpg) | ![Nike Ajax](renders/nike_ajax_01_hero.jpg) | ![Радар Nike Ajax](renders/nike_ajax_radar_01_hero.jpg) |
 
 Новая **С-400**: две пусковые и станция 92Н6 с анимациями и звуками, см. [ниже](#с-400-пусковые-5п85т2-и-51п6-станция-92н6--s-400-launchers-and-grave-stone-radar).
 
@@ -838,6 +838,129 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/tor_m2/video/presentation_Tor_M2.mp4
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/tor_m2/Tor_M2_anim.glb
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/tor_m2/Tor_M2_track_phases.glb
+
+## Nike Ajax / Nike Ajax launcher (MIM-3)
+
+![Nike Ajax](renders/nike_ajax_01_hero.jpg)
+
+Американская пусковая 1950-х годов с ракетой Nike Ajax: рама на земле, балка с направляющей, ракета с ускорителем. Лежит горизонтально, поднимается почти вертикально. Окраска белая и серая, как у восстановленной батареи NY-56 в Форт-Хэнкок. Есть анимации и звуки. Радар этой ракеты описан [ниже](#радар-nike-ajax--nike-ajax-tracking-radar).
+
+Это внешняя оболочка для игры: ракета сплошная снаружи, внутри пусто, механизм подъёма показан простыми формами.
+
+| Файл | Что это | Размер |
+|---|---|---|
+| `lite/Nike_Ajax_lite.glb` | пусковая с ракетой, подвижные узлы отдельными частями. **Начинайте с него** | 9,6 МБ |
+| `lite/Nike_Ajax_lite.blend` | Blender 5.3, текстуры внутри файла | 5,1 МБ |
+| `lite/Nike_Ajax_lite_iPad.usdz` | просмотр на iPad / iPhone | 8,3 МБ |
+| `lite/textures/NikeAjax_*` | карты Color, Normal, Roughness, Metalness, 2048 | |
+| `lite/textures_1K/NikeAjax_*` | те же карты вдвое меньше, имена и UV одинаковые | |
+| `renders/nike_ajax_01_hero.jpg` … `nike_ajax_08_raise.jpg` | восемь рендеров | |
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/Nike_Ajax_lite.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/Nike_Ajax_lite.blend
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/Nike_Ajax_lite_iPad.usdz
+
+| | Nike Ajax с пусковой |
+|---|---|
+| Треугольники | 107,2 тыс. |
+| Частей | 11 |
+| Самый большой меш | 17 579 |
+| Наборы текстур | 2 по 2K: `NikeAjax_Launcher_*` на пусковую, `NikeAjax_Missile_*` на ракету с ускорителем |
+
+**Что двигается.** Точки вращения уже стоят на осях:
+
+| Узел | Что двигает |
+|---|---|
+| `NikeAjax_Root` | вся установка, точка на земле |
+| `NikeAjax_Beam` | балка, подъём на 87,5°. На ней висят `NikeAjax_Rail`, `NikeAjax_Missile`, `NikeAjax_Booster` |
+| `NikeAjax_Cylinder`, `NikeAjax_Rod` | цилиндр подъёма и шток, идут за балкой |
+| `NikeAjax_Missile`, `NikeAjax_Booster` | ракета и ускоритель, сходят вдоль направляющей, потом разделяются |
+
+Остальные части неподвижны: `Base` рама, `Arm_L` и `Arm_R` боковые опоры, `Gear` узлы у земли, `Lines` трубки и кабели.
+
+Что известно не до конца:
+
+- Чертежей не использовали. Форма снята с фотографий: силуэт модели наложен на два снимка и совпал почти точно.
+- Не видно на фото, поэтому допущение: концы боковых опор дальше 2,1 м от оси, сопло ускорителя, тяги подъёма внизу под балкой.
+- Все три стабилизатора ускорителя сделаны одинаковыми, как верхний на фото.
+- Сколько грязи и потёртостей, решено на глаз.
+- Переворачивать установку кверху дном нельзя: детали, которых камера сверху не видит, убраны.
+- В самой Roblox Studio файлы **не проверялись**.
+
+### Анимации и звуки Nike Ajax / Nike Ajax animations and sounds
+
+![Nike Ajax, пуск](anim/nike_ajax/stills/nike_ajax_fire.jpg)
+
+Папка `anim/nike_ajax/`, 6 клипов: подъём и опускание балки за 6 и за 30 секунд, пуск с отделением ускорителя, короткий пуск для камеры сверху. **До переноса в Roblox прочитайте [anim/nike_ajax/README.md](anim/nike_ajax/README.md).**
+
+| Файл | Что это |
+|---|---|
+| `anim/nike_ajax/video/presentation_Nike_Ajax.mp4` | все анимации подряд, 1920×1080, **со звуком** |
+| `anim/nike_ajax/Nike_Ajax_anim.glb` | пусковая с текстурами и 6 клипами. 9,7 МБ |
+| `anim/nike_ajax/sounds/` | 6 звуков OGG и описание, когда какой включать |
+| `anim/nike_ajax/TIMELINE.md`, `timeline.json` | время событий и значения по кадрам |
+| `anim/nike_ajax/REPORT.md` | что подтверждено источниками, что допущение |
+| `anim/nike_ajax/video/`, `storyboards/`, `stills/` | отдельные ролики, раскадровки, кадры |
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/nike_ajax/video/presentation_Nike_Ajax.mp4
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/nike_ajax/Nike_Ajax_anim.glb
+
+## Радар Nike Ajax / Nike Ajax tracking radar
+
+![Радар Nike Ajax](renders/nike_ajax_radar_01_hero.jpg)
+
+Радар слежения комплекса Nike Ajax на своей площадке: стойка, вилка, круглая антенна с решёткой спереди и куполом сзади, перила, лестница, ящики с аппаратурой. Такие радары вели цель и саму ракету. Форма снята с восстановленных радаров батареи NY-56. Антенна упрощена, внутри пусто.
+
+| Файл | Что это | Размер |
+|---|---|---|
+| `lite/Nike_Ajax_Radar_lite.glb` | радар с площадкой, подвижные узлы отдельными частями. **Начинайте с него** | 7,1 МБ |
+| `lite/Nike_Ajax_Radar_lite.blend` | Blender 5.3, текстуры внутри файла | 4,6 МБ |
+| `lite/Nike_Ajax_Radar_lite_iPad.usdz` | просмотр на iPad / iPhone | 6,5 МБ |
+| `lite/textures/NikeAjaxRadar_*` | карты Color, Normal, Roughness, Metalness, 2048 | |
+| `lite/textures_1K/NikeAjaxRadar_*` | те же карты вдвое меньше, имена и UV одинаковые | |
+| `renders/nike_ajax_radar_01_hero.jpg` … `nike_ajax_radar_06_stairs.jpg` | шесть рендеров | |
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/Nike_Ajax_Radar_lite.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/Nike_Ajax_Radar_lite.blend
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/Nike_Ajax_Radar_lite_iPad.usdz
+
+| | Радар Nike Ajax |
+|---|---|
+| Треугольники | 60,6 тыс. |
+| Частей | 7 |
+| Самый большой меш | 15 694 |
+| Наборы текстур | 2 по 2K: `NikeAjaxRadar_Platform_*` на площадку, `NikeAjaxRadar_Antenna_*` на вилку и антенну |
+
+Двигаются `NikeAjaxRadar_Yoke` (вилка, круговой поворот) и `NikeAjaxRadar_Antenna` (наклон от −5° до 85°, решётка `NikeAjaxRadar_Lens` прикреплена к ней).
+
+Что известно не до конца:
+
+- Спереди антенну на доступных фото не видно. Решётка сделана по описаниям: линза из металлических пластин. Рисунок пластин допущение.
+- Допущение и дальние стороны ящиков, верх настила, низ лестницы.
+- Радар целеуказания (большая вращающаяся антенна LOPAR) не сделан: фотографий, которые можно было открыть, не нашлось.
+- В самой Roblox Studio файлы **не проверялись**.
+
+### Анимации и звуки радара / Radar animations and sounds
+
+Папка `anim/nike_ajax_radar/`, 7 клипов: подъём и опускание антенны, повороты на 90° и 180°, поиск в секторе, слежение за целью. Правила: [anim/nike_ajax_radar/README.md](anim/nike_ajax_radar/README.md).
+
+| Файл | Что это |
+|---|---|
+| `anim/nike_ajax_radar/video/presentation_Nike_Ajax_Radar.mp4` | все анимации подряд, 1920×1080, **со звуком** |
+| `anim/nike_ajax_radar/Nike_Ajax_Radar_anim.glb` | радар с текстурами и 7 клипами. 7,1 МБ |
+| `anim/nike_ajax_radar/sounds/` | 5 звуков OGG и описание, когда какой включать |
+| `anim/nike_ajax_radar/REPORT.md` | что подтверждено источниками, что допущение |
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/nike_ajax_radar/video/presentation_Nike_Ajax_Radar.mp4
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/nike_ajax_radar/Nike_Ajax_Radar_anim.glb
 
 ## Перезарядка PAC-2 и PAC-3 / Reload animations
 

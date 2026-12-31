@@ -22,20 +22,20 @@ async function init() {
     const o = new T.Mesh(m.geometry, m.material); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.matrixAutoUpdate = false; obj[m.name] = o; S.add(o);
   }
   // звенья гусениц: одно звено, взятое из скелетной гусеницы, повторяется на каждом месте
-  const [G, mat, inv] = link0, nv = G.attributes.position.count / J.links, L = new T.BufferGeometry(); for (const a of ['position', 'normal', 'uv']) { const s = G.attributes[a]; L.setAttribute(a, new T.BufferAttribute(s.array.slice(0, nv * s.itemSize), s.itemSize)); } L.setIndex(Array.from(G.index.array.slice(0, G.index.count / J.links))); L.applyMatrix4(inv); L.applyMatrix4(up.clone().invert());
-  chain = new T.InstancedMesh(L, mat, J.links * 2); chain.castShadow = chain.receiveShadow = true; chain.frustumCulled = false; S.add(chain);
+  if (link0) { const [G, mat, inv] = link0, nv = G.attributes.position.count / J.links, L = new T.BufferGeometry(); for (const a of ['position', 'normal', 'uv']) { const s = G.attributes[a]; L.setAttribute(a, new T.BufferAttribute(s.array.slice(0, nv * s.itemSize), s.itemSize)); } L.setIndex(Array.from(G.index.array.slice(0, G.index.count / J.links))); L.applyMatrix4(inv); L.applyMatrix4(up.clone().invert());
+  chain = new T.InstancedMesh(L, mat, J.links * 2); chain.castShadow = chain.receiveShadow = true; chain.frustumCulled = false; S.add(chain); }
   const disc = (p, r, c) => { const q = new T.Mesh(new T.CircleGeometry(r, 24), new T.MeshBasicMaterial({ color: new T.Color(...c), side: T.DoubleSide, transparent: true })); q.geometry.rotateX(Math.PI / 2); q.geometry.translate(...p); return q; }; lampR = J.lamps.red.map(p => disc(p, J.lamps.red_r, [1, .03, .015])); lampH = J.lamps.head.map(p => disc(p, J.lamps.head_r, [1, .93, .78])); for (const q of [...lampR, ...lampH]) { q.matrixAutoUpdate = false; S.add(q); }
   const pl = new T.Mesh(new T.CircleGeometry(J.shadowR ?? 11, 40), new T.ShadowMaterial({ opacity: .74, color: new T.Color(.016, .018, .022) })); pl.receiveShadow = true; pl.renderOrder = -1; S.add(pl); ground = pl;
   // мягкое затемнение под днищем: небо туда не достаёт
-  const m = 2.6, X = 3.1 + 2 * m, Y = 7.4 + 2 * m, k = 24, cv = new OffscreenCanvas(X * k, Y * k), x = cv.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, X * k, Y * k); x.globalCompositeOperation = 'lighter'; for (const [b, a] of [[1., .5], [.22, .5]]) { x.filter = `blur(${b * k}px)`; x.fillStyle = `rgba(255,255,255,${a})`; x.fillRect(m * k, m * k, 3.1 * k, 7.4 * k); }
+  const [bw, bl] = J.blob ?? [3.1, 7.4], m = 2.6, X = bw + 2 * m, Y = bl + 2 * m, k = 24, cv = new OffscreenCanvas(X * k, Y * k), x = cv.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, X * k, Y * k); x.globalCompositeOperation = 'lighter'; for (const [b, a] of [[1., .5], [.22, .5]]) { x.filter = `blur(${b * k}px)`; x.fillStyle = `rgba(255,255,255,${a})`; x.fillRect(m * k, m * k, bw * k, bl * k); }
   blob = new T.Mesh(new T.PlaneGeometry(X, Y), new T.MeshBasicMaterial({ color: 0, alphaMap: new T.CanvasTexture(cv), transparent: true, opacity: .52, depthWrite: false })); blob.renderOrder = -2; blob.matrixAutoUpdate = false; S.add(blob);
   if (J.launch?.length) fx = await (await import('/fx.js')).makeFx(T, S, J);
-  const miss = J.names.filter(a => !obj[a]); return [Object.keys(obj).length, miss];
+  for (const n of J.hide ?? []) if (obj[n]) obj[n].visible = false; const miss = J.names.filter(a => !obj[a]); return [Object.keys(obj).length, miss];
 }
 let JIT = false; const a = new T.Matrix4(), rootM = new T.Matrix4();
 function pose(f, s) {
   const K = J.names.length + 2 * J.links, b = (f * J.sub + s) * K * 16; J.names.forEach((n, q) => { const o = obj[n]; if (!o) return; o.matrix.fromArray(M, b + q * 16); o.matrixWorldNeedsUpdate = true; });
-  for (let q = 0; q < 2 * J.links; q++) { a.fromArray(M, b + (J.names.length + q) * 16); chain.setMatrixAt(q, a); } chain.instanceMatrix.needsUpdate = true;
+  for (let q = 0; q < 2 * J.links; q++) { a.fromArray(M, b + (J.names.length + q) * 16); chain.setMatrixAt(q, a); } if (chain) chain.instanceMatrix.needsUpdate = true;
   const yw = J.yaw[f] * Math.PI / 180; rootM.makeRotationZ(yw).setPosition(J.x[f], J.y[f], 0); blob.matrix.copy(rootM); blob.matrix.elements[14] = .006; blob.matrixWorldNeedsUpdate = true;
   for (const [L, v] of [[lampR, J.red[f]], [lampH, J.head[f]]]) for (const q of L) { q.matrix.copy(rootM); q.matrixWorldNeedsUpdate = true; q.visible = v > .01; q.material.opacity = Math.min(1, v * 1.4); q.material.color.setScalar(1).multiply(new T.Color(...(L === lampR ? [1, .03, .015] : [1, .93, .78]))).multiplyScalar(.6 + 5 * v * v); }
   const c = new T.Vector3(J.x[f], J.y[f], 2.); ground.position.set(c.x - J.sun[0] * 4.2, c.y - J.sun[1] * 4.2, 0); sun.target.position.copy(c); sun.position.copy(c).addScaledVector(new T.Vector3(...J.sun), 45); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();

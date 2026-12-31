@@ -1,0 +1,56 @@
+{
+ "raise": {
+  "clip": "raise_game",
+  "cam": "nraise",
+  "from": 0.0,
+  "to": 6.0,
+  "sub": 3,
+  "file": "raise_game",
+  "text": "Подъём ракеты",
+  "note": "ускоренный для игры, есть и полный за 30 секунд"
+ },
+ "fire": {
+  "clip": "fire",
+  "cam": "nfire",
+  "from": 0.0,
+  "to": 4.6,
+  "sub": 6,
+  "file": "fire_wide",
+  "text": "Пуск",
+  "note": "разгон как у настоящей ракеты"
+ },
+ "close": {
+  "clip": "fire",
+  "cam": "nclose",
+  "from": 0.0,
+  "to": 3.2,
+  "sub": 6,
+  "file": "fire_close",
+  "text": "Пуск вблизи",
+  "note": "ускоритель горит 3 секунды"
+ },
+ "rts": {
+  "clip": "fire_game",
+  "cam": "nrts",
+  "from": 0.0,
+  "to": 3.6,
+  "sub": 6,
+  "file": "fire_rts",
+  "text": "Пуск, вид сверху",
+  "note": "как в игре"
+ },
+ "lower": {
+  "clip": "lower_game",
+  "cam": "nrts",
+  "from": 0.0,
+  "to": 6.0,
+  "sub": 3,
+  "file": "lower_rts",
+  "text": "Опускание балки",
+  "note": "после пуска балка пустая",
+  "hide": [
+   "Missile",
+   "Booster"
+  ]
+ }
+}

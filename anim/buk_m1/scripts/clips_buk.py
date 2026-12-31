@@ -6,7 +6,7 @@ mast, post  мачта на башне 0..1 (1 поднята) и походна
 m           сход каждой ракеты с балки вдоль неё, м
 red, head   задние огни и фары 0..1"""
 from common_buk import *
-B2 = CFG['gauge'] / 2; TURN = CFG['teeth'] * PITCH      # путь за оборот ведущего колеса
+B2 = CFG.get('gauge', 2.) / 2; TURN = CFG.get('teeth', 15) * PITCH      # путь за оборот ведущего колеса
 LOOP = 27; V0 = LOOP * TURN / 10.                     # цикл езды: 27 оборотов ведущего колеса за 10 с, 5,06 м/с
 EL = 45.; TRAVEL = CFG['turret']['travel']
 

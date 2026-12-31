@@ -1,0 +1,42 @@
+{
+ "name": "Nike Ajax tracking radar",
+ "glb": "lite/Nike_Ajax_Radar_lite.glb",
+ "prefix": "NikeAjaxRadar_",
+ "turret": {
+  "part": "Yoke",
+  "travel": 0.0
+ },
+ "channels": {
+  "elev": {
+   "rest": 0.0,
+   "name": "антенна, подъём, °",
+   "what": "0 смотрит на горизонт, вверх плюс"
+  }
+ },
+ "spins": {
+  "Antenna": {
+   "chan": "elev",
+   "axis": "X",
+   "sign": -1.0
+  }
+ },
+ "lamps": {
+  "red": [],
+  "red_r": 0.03,
+  "head": [],
+  "head_r": 0.06
+ },
+ "title": "Nike Ajax: радар слежения",
+ "title_shot": "track",
+ "view": {
+  "shadow": 13,
+  "shadowR": 17,
+  "blob": [
+   5.8,
+   4.6
+  ]
+ },
+ "rules": [
+  "азимут без ограничений, подъём от -5 до 85"
+ ]
+}
