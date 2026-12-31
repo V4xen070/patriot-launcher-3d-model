@@ -28,11 +28,11 @@ window.init = async o => {
     const t = new T.CanvasTexture(cv), q = new T.Mesh(new T.PlaneGeometry(X, Y), new T.MeshBasicMaterial({ color: 0, alphaMap: t, transparent: true, opacity: .20, depthWrite: false })); q.renderOrder = -2; q.matrixAutoUpdate = false; q.userData = { n, c: new T.Vector3(cx, 0, .006) }; blobs.push(q); S.add(q); }
   return Object.keys(obj).length;
 };
-window.clip = async n => { meta = await (await fetch('/clip/' + n + '.json')).json(); M = new Float32Array(await (await fetch('/clip/' + n + '.bin')).arrayBuffer()); names = meta.names; const miss = names.filter(a => !obj[a.replace(/[\s.:\[\]\/]/g, '')] && !obj[a]); return [meta.frames, miss]; };
+window.clip = async n => { meta = await (await fetch('/clip/' + n + '.json')).json(); M = new Float32Array(await (await fetch('/clip/' + n + '.bin')).arrayBuffer()); names = meta.names; const miss = names.filter(a => !obj[a.replace(/[\s.:\[\]\/]/g, '')] && !obj[a]); return [(meta.frames - 1) / (meta.k || 1) + 1, miss]; };      // k: сколько положений записано на один кадр 30 к/с, для быстрых гусениц
 window.camera = c => { cam.projectionMatrix.fromArray(c.P); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.matrixWorld.fromArray(c.M); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); cam.matrixWorldAutoUpdate = false; };
 const a = new T.Matrix4(), b = new T.Matrix4();
 function pose(f) {      // дробный кадр: смешение соседних матриц, для размытия движения
-  const i = Math.min(Math.floor(f), meta.frames - 1), j = Math.min(i + 1, meta.frames - 1), t = f - i, k = names.length;
+  f *= meta.k || 1; const i = Math.min(Math.floor(f + 1e-6), meta.frames - 1), j = Math.min(i + 1, meta.frames - 1), t = Math.max(0, f - i), k = names.length;
   for (let q = 0; q < k; q++) { const o = obj[names[q]] || obj[names[q].replace(/[\s.:\[\]\/]/g, '')]; if (!o) continue; const x = (i * k + q) * 16, y = (j * k + q) * 16; a.fromArray(M, x); if (t > 0) { b.fromArray(M, y); const p = new T.Vector3(), r = new T.Quaternion(), s = new T.Vector3(), p2 = p.clone(), r2 = r.clone(), s2 = s.clone(); a.decompose(p, r, s); b.decompose(p2, r2, s2); a.compose(p.lerp(p2, t), r.slerp(r2, t), s); } o.matrix.copy(a); o.matrixWorldNeedsUpdate = true; }
   for (const q of blobs) { const o = obj[q.userData.n]; q.matrix.copy(o.matrix); const p = q.userData.c.clone().applyMatrix4(o.matrix); q.matrix.setPosition(p.x, p.y, .006); q.matrixWorldNeedsUpdate = true; }
   const c = new T.Vector3(meta.x[i], meta.y[i], 3.), d = new T.Vector3(...window.SUN); sun.target.position.copy(c); sun.position.copy(c).addScaledVector(d, 45); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
