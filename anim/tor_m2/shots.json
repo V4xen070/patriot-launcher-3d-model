@@ -7,5 +7,7 @@
  "search": {"clip": "search_start", "cam": "tdeploy", "from": 0.0, "to": 7.3, "sub": 6, "file": "search_start", "text": "Верхняя антенна", "note": "оборот меньше чем за секунду, как на видео"},
  "track": {"clip": "track_target", "cam": "m3rts", "from": 0.0, "to": 9.6667, "sub": 6, "file": "track_target_rts", "text": "Слежение за целью", "note": "башня доворачивается за ней"},
  "lids": {"clip": "lids_open", "cam": "troof", "from": 0.0, "to": 1.5, "sub": 4, "file": "lids_open", "text": "Крышки на крыше", "note": "открываются за 1,4 секунды"},
+ "fire": {"clip": "fire", "cam": "tfire", "from": 0.0, "to": 5.8, "sub": 4, "file": "fire", "text": "Пуск", "note": "выброс вверх, зажигание в воздухе"},
+ "salvo": {"clip": "salvo", "cam": "tsalvo", "from": 0.0, "to": 13.5333, "sub": 4, "file": "salvo_rts", "text": "Серия из четырёх пусков", "note": "вид сверху, как в игре"},
  "stow": {"clip": "stow_game", "cam": "m3rear", "from": 0.0, "to": 5.6, "sub": 4, "file": "stow_game_rear", "text": "Сворачивание", "note": "ускорено в 2 раза"}
 }

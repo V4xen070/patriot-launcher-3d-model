@@ -50,6 +50,15 @@ def c_track(sub=1, am=28., br=53.):
     k['az'] = np.array(o); k['rad'] = 10 * (ramp(k['t'], .6, 3.4) - ramp(k['t'], 6.0, 9.4)); k['ant'] = -OM * k['t']; return k
 
 
+def shoot(k, T):
+    """Створки открываются, идут пуски, створки закрываются. T: когда какой пуск. Верхняя антенна всё время крутится, как на видео"""
+    t = k['t']; k['lids'] = LID * (move(t, .05, .05 + LID_T, .22) - move(t, T[-1] + HOLD, T[-1] + HOLD + LID_T, .22)); k['ant'] = -OM * t; return k
+GAP, HOLD, UP = 2.6, 2.3, 1.6       # допущения: сколько секунд между пусками, через сколько после последнего закрываются створки; UP: первый пуск, когда створки уже стоят
+_P = [dict(part='Turret', at=(x, y, 3.46), to=(0, -1, 0)) for x, y in ((0.35, -0.28), (-0.35, 0.26), (-0.35, -0.28), (0.35, 0.26))]      # откуда по очереди: точки под открытыми створками на глаз, ракет в модели нет, это только место эффекта
+LAUNCH = dict(fire=[(_P[0], UP)], salvo=[(q, round(UP + GAP * i, 3)) for i, q in enumerate(_P)])      # выброс вверх, дальше эффект из web/fx.js: зажигание через 0,75 с, темп с видео
+def c_fire(sub=1): return shoot(ready(clip(3 * SPIN, sub)), [q[1] for q in LAUNCH['fire']])
+def c_salvo(sub=1): return shoot(ready(clip(7 * SPIN, sub)), [q[1] for q in LAUNCH['salvo']])
+
+
 _D = {n: v for n, v in CLIPS.items() if n in ('drive_loop', 'start_move', 'brake_stop', 'drive_turn_left', 'drive_turn_right', 'turn_in_place_left', 'turn_in_place_right')}
-CLIPS = dict(_D, deploy_game=(c_up_game, False), deploy_real=(c_up_real, False), stow_game=(c_down_game, False), stow_real=(c_down_real, False), turret_left=(c_left, False), turret_right=(c_right, False), turret_180=(c_half, False), track_target=(c_track, False), search_start=(c_spin_start, False), search_spin=(c_spin, True), search_stop=(c_spin_stop, False), lids_open=(c_lids_open, False), lids_close=(c_lids_close, False))
-LAUNCH = {}
+CLIPS = dict(_D, deploy_game=(c_up_game, False), deploy_real=(c_up_real, False), stow_game=(c_down_game, False), stow_real=(c_down_real, False), turret_left=(c_left, False), turret_right=(c_right, False), turret_180=(c_half, False), track_target=(c_track, False), search_start=(c_spin_start, False), search_spin=(c_spin, True), search_stop=(c_spin_stop, False), lids_open=(c_lids_open, False), lids_close=(c_lids_close, False), fire=(c_fire, False), salvo=(c_salvo, False))

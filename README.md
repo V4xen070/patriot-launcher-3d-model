@@ -25,6 +25,10 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 Новые **Искандер-М** и **Искандер-К** с анимациями и звуками, см. [ниже](#искандер-м-и-искандер-к--iskander-m-and-iskander-k-launchers).
 
+Новый **M-SHORAD** на «Страйкере» с анимациями и звуками, см. [ниже](#m-shorad-на-страйкере--m-shorad-stryker).
+
+Новый **ADATS** на «Брэдли» с анимациями и звуками, см. [ниже](#adats-на-брэдли--adats-bradley).
+
 ## Файлы PAC-2 / Files
 
 | Файл | Что это | Размер |
@@ -505,7 +509,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ![Бук-М3, развёртывание](anim/buk_m3/stills/buk_m3_deploy.jpg)
 
-Папка `anim/buk_m3/`, 14 клипов: езда, повороты на ходу и на месте, торможение, развёртывание, сворачивание, поворот башни, слежение за целью. Клипов пуска нет: контейнеры закрыты и остаются на раме, снаружи двигаться нечему.
+Папка `anim/buk_m3/`, 14 клипов: езда, повороты на ходу и на месте, торможение, развёртывание, сворачивание, поворот башни, слежение за целью. Пуск сделан отдельным эффектом: вспышка, пламя, дым и след, одиночный и серия из шести. Сама машина при этом стоит, контейнеры закрыты и остаются на раме.
 
 | Файл | Что это |
 |---|---|
@@ -513,9 +517,14 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `anim/buk_m3/Buk_M3_anim.glb` | машина с текстурами и 14 клипами, гусеницы на костях. 19,9 МБ |
 | `anim/buk_m3/Buk_M3_track_phases.glb` | гусеницы без костей, четыре положения на борт. Для игры, где машин много |
 | `anim/buk_m1/roblox/BukTracks.lua` | скрипт, который переключает эти положения. Для М3 третьим аргументом передать `"BukM3_"` |
+| `anim/roblox/LaunchFx.lua` | скрипт эффекта пуска для Roblox, общий с «Торами» |
 | `anim/buk_m3/TIMELINE.md`, `timeline.json` | время событий и значения по кадрам |
 | `anim/buk_m3/REPORT.md` | что подтверждено источниками, что допущение |
 | `anim/buk_m3/video/`, `storyboards/`, `stills/` | отдельные ролики, раскадровки, кадры |
+
+![Бук-М3, пуск](anim/buk_m3/stills/buk_m3_fire.jpg)
+
+Пуск отдельно: [`fire.mp4`](anim/buk_m3/video/fire.mp4), серия из шести: [`salvo_rts.mp4`](anim/buk_m3/video/salvo_rts.mp4).
 
 Раму с контейнерами не поднимайте выше 55°: поддон заденет корму.
 
@@ -743,18 +752,23 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ![Тор-М1, слежение за целью](anim/tor_m1/stills/tor_m1_track.jpg)
 
-Папка `anim/tor_m1/`, 20 клипов: езда, повороты на ходу и на месте, торможение, развёртывание, сворачивание, поворот башни, слежение за целью, вращение верхней антенны, створки. **До переноса в Roblox прочитайте [anim/tor_m1/README.md](anim/tor_m1/README.md).**
+Папка `anim/tor_m1/`, 22 клипа: езда, повороты на ходу и на месте, торможение, развёртывание, сворачивание, поворот башни, слежение за целью, вращение верхней антенны, створки, одиночный пуск и серия из четырёх. **До переноса в Roblox прочитайте [anim/tor_m1/README.md](anim/tor_m1/README.md).**
 
 | Файл | Что это |
 |---|---|
 | `anim/tor_m1/video/presentation_Tor_M1.mp4` | все анимации подряд, 1920×1080, **со звуком** |
-| `anim/tor_m1/Tor_M1_anim.glb` | машина с текстурами и 20 клипами, гусеницы на костях. 19,5 МБ |
+| `anim/tor_m1/Tor_M1_anim.glb` | машина с текстурами и 22 клипами, гусеницы на костях. 19,5 МБ |
 | `anim/tor_m1/Tor_M1_track_phases.glb` | гусеницы без костей, четыре положения на борт. Для игры, где машин много |
-| `anim/tor_m1/sounds/` | 13 звуков OGG и описание, когда какой включать |
+| `anim/tor_m1/sounds/` | 15 звуков OGG и описание, когда какой включать |
+| `anim/roblox/LaunchFx.lua` | скрипт эффекта пуска: вспышка, дым, след, звук. Общий для «Торов» и Бук-М3 |
 | `anim/buk_m1/roblox/BukTracks.lua` | скрипт, который переключает положения гусениц. Третьим аргументом передать `"TorM1_"`, четвёртым `0.125219` |
 | `anim/tor_m1/TIMELINE.md`, `timeline.json` | время событий и значения по кадрам |
 | `anim/tor_m1/REPORT.md` | что подтверждено источниками, что допущение |
 | `anim/tor_m1/video/`, `storyboards/`, `stills/` | отдельные ролики, раскадровки, кадры |
+
+![Тор-М1, пуск](anim/tor_m1/stills/tor_m1_fire.jpg)
+
+Пуск отдельно: [`fire.mp4`](anim/tor_m1/video/fire.mp4), серия из четырёх: [`salvo_rts.mp4`](anim/tor_m1/video/salvo_rts.mp4).
 
 Прямые ссылки / Direct downloads:
 
@@ -822,18 +836,23 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 ![Тор-М2, слежение за целью](anim/tor_m2/stills/tor_m2_track.jpg)
 
-Папка `anim/tor_m2/`, 20 клипов: езда, повороты на ходу и на месте, торможение, развёртывание, сворачивание, поворот башни, слежение за целью, вращение верхней антенны, крышки. **До переноса в Roblox прочитайте [anim/tor_m2/README.md](anim/tor_m2/README.md).**
+Папка `anim/tor_m2/`, 22 клипа: езда, повороты на ходу и на месте, торможение, развёртывание, сворачивание, поворот башни, слежение за целью, вращение верхней антенны, крышки, одиночный пуск и серия из четырёх. **До переноса в Roblox прочитайте [anim/tor_m2/README.md](anim/tor_m2/README.md).**
 
 | Файл | Что это |
 |---|---|
 | `anim/tor_m2/video/presentation_Tor_M2.mp4` | все анимации подряд, 1920×1080, **со звуком** |
-| `anim/tor_m2/Tor_M2_anim.glb` | машина с текстурами и 20 клипами, гусеницы на костях. 19,5 МБ |
+| `anim/tor_m2/Tor_M2_anim.glb` | машина с текстурами и 22 клипами, гусеницы на костях. 19,5 МБ |
 | `anim/tor_m2/Tor_M2_track_phases.glb` | гусеницы без костей, четыре положения на борт. Для игры, где машин много |
-| `anim/tor_m2/sounds/` | 13 звуков OGG и описание, когда какой включать |
+| `anim/tor_m2/sounds/` | 15 звуков OGG и описание, когда какой включать |
+| `anim/roblox/LaunchFx.lua` | скрипт эффекта пуска: вспышка, дым, след, звук. Общий для «Торов» и Бук-М3 |
 | `anim/buk_m1/roblox/BukTracks.lua` | скрипт, который переключает положения гусениц. Третьим аргументом передать `"TorM2_"`, четвёртым `0.125219` |
 | `anim/tor_m2/TIMELINE.md`, `timeline.json` | время событий и значения по кадрам |
 | `anim/tor_m2/REPORT.md` | что подтверждено источниками, что допущение |
 | `anim/tor_m2/video/`, `storyboards/`, `stills/` | отдельные ролики, раскадровки, кадры |
+
+![Тор-М2, пуск](anim/tor_m2/stills/tor_m2_fire.jpg)
+
+Пуск отдельно: [`fire.mp4`](anim/tor_m2/video/fire.mp4), серия из четырёх: [`salvo_rts.mp4`](anim/tor_m2/video/salvo_rts.mp4).
 
 Прямые ссылки / Direct downloads:
 
@@ -1269,6 +1288,83 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `iskander/anim/TIMELINE.md` | время событий и числа для игры |
 | `iskander/anim/REPORT.md` | что подтверждено видео, а что принято на глаз |
 
+## M-SHORAD на «Страйкере» / M-SHORAD Stryker
+
+![M-SHORAD](renders/mshorad_01_combat.jpg)
+
+Лёгкая машина сразу под Roblox: корпус Stryker A1 8×8, башня с пушкой 30 мм, контейнер на четыре «Стингера» справа, две ракеты «Хеллфайр» слева, четыре радара. Без номеров частей и эмблем. Мелкий рельеф запечён в карты с подробной модели.
+
+88 815 треугольников, 33 детали, самая тяжёлая 15 377. Пять материалов.
+
+| Поход | Корма | Камера сверху |
+|---|---|---|
+| ![M-SHORAD](renders/mshorad_02_travel.jpg) | ![M-SHORAD](renders/mshorad_03_rear.jpg) | ![M-SHORAD](renders/mshorad_04_top.jpg) |
+
+| Файл | Что это |
+|---|---|
+| `models/MSHORAD_Roblox_deployed_2K.glb` | башня поднята к стрельбе, текстуры 2K. **Начинайте с него** |
+| `models/MSHORAD_Roblox_deployed_1K.glb` | то же, текстуры 1K |
+| `models/MSHORAD_Roblox_travel_2K.glb` | походное положение, текстуры 2K |
+| `models/MSHORAD_Roblox.blend` | Blender 5.3, сцены `Deployed` и `Travel`, текстуры внутри файла |
+| `textures/mshorad_roblox/2K`, `/1K` | отдельные карты: Color, Normal (OpenGL), Roughness, Metalness |
+| `renders/mshorad_*` | рендеры |
+| `mshorad/scripts/` | как модель построена |
+| `docs/MSHORAD_REFERENCES.md` | фото и видео, по которым сделано |
+
+- Метры, 1 единица = 1 м, вперёд по X. Один материал на сетку, UV у всех.
+- Башня, пушка, ствол, контейнер, левая пусковая, прицел, люки, аппарель и колёса стоят отдельными деталями с осями на своих шарнирах.
+- `StingerFins` в покое скрыта внутри трубы, показывать её не нужно.
+
+### Анимации M-SHORAD / Animations
+
+Пуска ракет в этом наборе нет. Начинайте с ролика [`presentation_MSHORAD.mp4`](mshorad/anim/video/presentation_MSHORAD.mp4).
+
+| Папка | Что внутри |
+|---|---|
+| `mshorad/anim/glb/MSHORAD/` | езда, повороты, торможение, холостой ход, башня, обзор, подъём пушки и пусковых, очередь, люки и аппарель |
+| `mshorad/anim/sounds/` | звуки из настоящих записей, OGG |
+| `mshorad/anim/TIMELINE.md` | время событий и числа для игры |
+| `mshorad/anim/REPORT.md` | что подтверждено видео, а что принято на глаз |
+
+## ADATS на «Брэдли» / ADATS Bradley
+
+![ADATS](renders/adats_01_combat.jpg)
+
+Опытная американская машина конца 1980-х: шасси M3 Bradley, два пакета по четыре трубы, прицельная головка, 25-мм пушка и вращающаяся антенна. Лёгкая, сразу под Roblox. Без номеров частей и эмблем. Мелкий рельеф запечён в карты с подробной модели.
+
+108 297 треугольников, 29 деталей, 4 материала, самая большая сетка 19 270.
+
+| Поход | Корма | Камера сверху |
+|---|---|---|
+| ![ADATS](renders/adats_02_travel.jpg) | ![ADATS](renders/adats_03_rear.jpg) | ![ADATS](renders/adats_04_top.jpg) |
+
+| Файл | Что это |
+|---|---|
+| `models/ADATS_Roblox_deployed_2K.glb` | башня повёрнута, пакеты подняты, текстуры 2K. **Начинайте с него** |
+| `models/ADATS_Roblox_deployed_1K.glb` | то же, текстуры 1K |
+| `models/ADATS_Roblox_travel_2K.glb` | походное положение, текстуры 2K |
+| `models/ADATS_track_phases.glb` | гусеницы в четырёх положениях, чтобы звенья бежали в игре |
+| `models/ADATS_Roblox.blend` | Blender 5.3, сцены `Deployed` и `Travel`, текстуры внутри файла |
+| `textures/adats_roblox/2K`, `/1K` | отдельные карты: Color, Normal (OpenGL), Roughness, Metalness |
+| `renders/adats_*` | рендеры |
+| `adats/scripts/` | как модель построена |
+| `docs/ADATS_REFERENCES.md` | фото и видео, по которым сделано |
+
+- Метры, 1 единица = 1 м, вперёд по X. Один материал на сетку, UV у всех.
+- Башня, пакеты, пушка, ствол, прицельная головка, антенна, люк водителя, аппарель, катки, звёздочки и ленивцы стоят отдельными деталями с осями на своих шарнирах.
+- Снимка этой машины сзади не нашлось: корма сделана по обычным «Брэдли».
+
+### Анимации ADATS / Animations
+
+Пуска ракет в этом наборе нет.
+
+| Папка | Что внутри |
+|---|---|
+| `adats/anim/glb/ADATS/` | езда, повороты, разворот на месте, торможение, холостой ход, антенна, башня, обзор, подъём пакетов, очередь пушки, люк и аппарель |
+| `adats/anim/sounds/` | звуки из настоящих записей «Брэдли», OGG |
+| `adats/anim/TIMELINE.md` | время событий, числа для игры и как крутить гусеницы |
+| `adats/anim/REPORT.md` | что подтверждено видео, а что принято на глаз |
+
 ## Тягач отдельно
 
 ![Tractor](renders/09_tractor.jpg)
@@ -1336,4 +1432,5 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 - С-300ПС, подробная и лёгкая, в Roblox Studio не проверялась. На бортах машины нет мелких белых трафаретов: на фото они неразборчивы.
 - С-400, все три машины, в Roblox Studio не проверялись. Что сделано по родственным машинам, а не по фото, перечислено в `s400/anim/REPORT.md`.
 - «Искандер», обе машины, в Roblox Studio не проверялся. Что принято на глаз, перечислено в `iskander/anim/REPORT.md`.
+- M-SHORAD и ADATS в Roblox Studio не проверялись. Что принято на глаз, перечислено в `mshorad/anim/REPORT.md` и `adats/anim/REPORT.md`.
 - 5Н63С в Roblox Studio не проверялась. Подробной версии с текстурами 4K пока нет.

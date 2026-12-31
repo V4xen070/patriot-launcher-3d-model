@@ -11,9 +11,10 @@
 
 ## Порядок клипов
 
-`deploy_game` → `search_start` → `search_spin` по кругу → `search_stop` → `stow_game` → езда
+`deploy_game` → `search_start` → `search_spin` по кругу → `fire` или `salvo` → `search_stop` → `stow_game` → езда
 
 - `turret_left`, `turret_right`, `turret_180`, `track_target` играть только в развёрнутом положении.
+- `fire` и `salvo` играть только с поднятой антенной и вместо `search_spin`: антенна крутится в самих клипах. Башня в них стоит прямо. При повёрнутой башне брать из клипа только дорожки `TorM2_Lid_1`, `TorM2_Lid_2` и `TorM2_Search`, эффект сам берёт положение башни.
 - `lids_open` и `lids_close` двигают крышки, башня в них стоит прямо. Чтобы открыть крышки при повёрнутой башне, играть из клипа только дорожки `TorM2_Lid_1` и `TorM2_Lid_2` или поворачивать их скриптом на 100°.
 - `drive_*`, `turn_*`, `start_move`, `brake_stop` сделаны для сложенной машины. По [описанию](https://missilery.info/missile/tor-m2) цели машина ищет и в движении. Чтобы машина ехала с поднятой антенной, оставьте `TorM2_Turret`, `TorM2_Column` и `TorM2_Search` скрипту, а из клипа брать гусеницы и катки.
 
@@ -28,5 +29,16 @@
 | `TorM2_Lid_1`, `TorM2_Lid_2` | крышки на крыше, стоят бок о бок, 100° |
 
 Проверено, что ничего не задевает: полный оборот башни с поднятой и со сложенной антенной, полный оборот антенны с закрытыми и с открытыми крышками, подъём колонны, наклон передней антенны.
+
+## Пуск
+
+Клип двигает крышки и антенну. Вспышку, дым, след и звук делает [anim/roblox/LaunchFx.lua](../roblox/LaunchFx.lua), включать вместе с клипом:
+
+```lua
+track:Play()
+LaunchFx.clip(car, "TorM2", "fire")   -- или "salvo"
+```
+
+Перед этим загрузить в Roblox `smoke_8x8_1024.png` и `fire_8x8_1024.png` из `anim/roblox/`, `launch_eject.ogg` и `launch_motor.ogg` из `sounds/`, их номера вписать в `LaunchFx.Assets`. Масштаб задаёт `LaunchFx.StudsPerMeter`. Как это должно выглядеть, видно в `video/fire.mp4` и `video/salvo_rts.mp4`. Попадание и урон считает код игры.
 
 Остальное: [REPORT.md](REPORT.md) (что в папке, что подтверждено), [TIMELINE.md](TIMELINE.md) (время событий), [sounds/SOUNDS.md](sounds/SOUNDS.md) (звуки и как их включать).

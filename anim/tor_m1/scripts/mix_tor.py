@@ -33,6 +33,9 @@ def track(name):
     if c == 'track_target': y += S.whine(np.abs(r(k['az'])), seed=23) + 1.6 * S.noise(N / SR, S.HULL, 24) * np.clip(np.abs(r(k['az'])) / 48, 0, 1)
     if c in ('search_start', 'track_target'): v = np.clip(np.abs(r(k['ant'])) / C.OM, 0, 1); y += 2. * loop('antenna_loop', N) * v
     if c == 'lids_open': y += 1.6 * once('lids_open', N, .03)
+    if c in ('fire', 'salvo'):      # створки, потом каждый пуск: выброс и через ign секунд зажигание
+        y += loop('turbine_loop', N) * .8 + 1.6 * loop('antenna_loop', N) + 1.6 * once('lids_open', N, .05) + 1.6 * once('lids_close', N, C.LAUNCH[c][-1][1] + C.HOLD); z = 1.25 / np.clip(16 / np.linalg.norm(np.array(D.CAMS[s['cam']]['loc'])), .35, 1.9) ** .8
+        for _, t0 in C.LAUNCH[c]: y += z * (once('launch_eject', N, t0) + 1.3 * once('launch_motor', N, t0 + D.CFG['plume']['ign']))
     P = np.c_[q('x') + s.get('x', 0.), q('y') + s.get('y', 0.)]; cam = (D.PAN if s['cam'] in D.PAN else D.CAMS)[s['cam']]; o = np.array(cam['loc']); d = np.c_[P, np.full(N, 2.)] - o; L = np.linalg.norm(d, axis=1); G = np.clip(16 / np.maximum(L, 5), .35, 1.9) ** .8; tg = np.array(cam['tgt'])[:2] - o[:2] if 'tgt' in cam else P[N // 2] - o[:2]; rt = np.array((tg[1], -tg[0])) / np.linalg.norm(tg); pan = np.clip((d[:, :2] @ rt) / L, -1, 1) * .6; a = (pan + 1) * np.pi / 4; F = np.minimum(1, np.minimum(t / .06, (N / SR - t) / .10)); return (y * G * F)[:, None] * np.c_[np.cos(a), np.sin(a)] * np.sqrt(2) * .75
 
 

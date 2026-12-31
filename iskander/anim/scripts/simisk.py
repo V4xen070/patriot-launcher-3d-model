@@ -12,10 +12,10 @@ def solids(s):
     s.solid[:] = m
 
 
-def ground(g, q, a, w, k=1., hot=.13):
+def ground(g, q, a, w, k=1., hot=.13, up=0.):
     """Струя упёрлась в землю: низкое быстрое кольцо во все стороны."""
     J = [dict(P=g + (0, 0, .7), R=1.2 + 1.8 * w, flat=.38, Q=1500. * k * a, dens=1.15, temp=1.3 * max(.0, 1 - q / hot / 2.2), kick=26. * k * a)]
-    for i in range(8): an = i * .785 + .30; rr = 1.4 + 4.6 * w * (.8 + .4 * math.sin(i * 2.4)); J.append(dict(P=g + (math.cos(an) * rr, math.sin(an) * rr, .9 + .4 * math.sin(i * 1.7)), R=.7 + .9 * w, flat=.8, Q=125. * k * a, dens=1.05, temp=.8 * max(0., 1 - q / hot / 1.5), kick=17. * k * a, dust=1 if i % 2 else 0))
+    for i in range(8): an = i * .785 + .30; rr = 1.4 + 4.6 * w * (.8 + .4 * math.sin(i * 2.4)); J.append(dict(P=g + (math.cos(an) * rr, math.sin(an) * rr, .9 + .4 * math.sin(i * 1.7) + up * w), R=.7 + (.9 + .5 * up) * w, flat=.8 + .3 * up, Q=125. * k * a, dens=1.05, temp=.8 * max(0., 1 - q / hot / 1.5), kick=17. * k * a, dust=1 if i % 2 else 0))
     return J
 
 
@@ -28,7 +28,7 @@ def jets(c, t):
         if a > 0: J += ground(g, t, a, min(1., t / .20), .85)
         return J
     if t < T_TAIL + .03:                            # ракета ещё в контейнере: струя выходит снизу
-        a = min(1., t / .03) * (1 - .45 * min(1., max(0., t - .5) / .6)); J.append(dict(P=np.array((g[0], g[1], 1.35)), D=np.array((0., 0, -1.)), L=1.1, r0=.30, r1=.62, V=150. * a, turb=40., dens=1., temp=1.6 * (1 - .55 * min(1., t / .9)), expand=5. * a)); J += ground(g, t, a, min(1., t / .30), .42, .16)
+        a = min(1., t / .03) * (1 - .45 * min(1., max(0., t - .5) / .6)); J.append(dict(P=np.array((g[0], g[1], 1.35)), D=np.array((0., 0, -1.)), L=1.1, r0=.30, r1=.62, V=150. * a, turb=40., dens=1., temp=1.6 * (1 - .55 * min(1., t / .9)), expand=5. * a)); J += ground(g, t, a * math.exp(-max(0., t - .08) / .26), .72 * min(1., t / .30), .22, .42, .9)      # к 0,6 с облако уже тормозит: 7 м, 10 м, 14 м
         if t > .10: J.append(dict(P=mouth(c, .15), D=np.array((0., 0, 1.)), L=.6, r0=.24, r1=.30, V=6., turb=2., dens=.10, temp=0., expand=0.))
     else:
         q = t - T_TAIL; r = min(1., q / .05); J.append(dict(P=n - d * .1, D=-d, L=2. + 6. * min(1., q / .25), r0=.24, r1=.34 + .9 * r, V=(170. - v) * r, turb=46., dens=.95, temp=1.6, expand=30.)); a = r * .55 * max(0., 1 - max(0., float(n[2]) - 14.) / 16.)

@@ -5,5 +5,7 @@
  "stop": {"clip": "brake_stop", "cam": "m3stop", "from": 0.0, "to": 4.2, "y": 0.0, "sub": 6, "file": "brake_stop_rear", "text": "Торможение", "note": "загораются стоп-сигналы"},
  "deploy": {"clip": "deploy_game", "cam": "m3deploy", "from": 0.0, "to": 6.667, "sub": 4, "file": "deploy_game", "text": "Развёртывание", "note": "20 секунд, ускорено в 3 раза"},
  "track": {"clip": "track_target", "cam": "m3rts", "from": 0.0, "to": 9.0, "sub": 4, "file": "track_target_rts", "text": "Слежение за целью", "note": "башня и контейнеры доворачиваются за ней"},
+ "fire": {"clip": "fire", "cam": "m3fire", "from": 0.0, "to": 6.0, "sub": 4, "file": "fire", "text": "Пуск", "note": "вспышка у контейнера, белый след"},
+ "salvo": {"clip": "salvo", "cam": "m3salvo", "from": 0.0, "to": 13.6, "sub": 4, "file": "salvo_rts", "text": "Серия из шести пусков", "note": "вид сверху, как в игре"},
  "stow": {"clip": "stow_game", "cam": "m3rear", "from": 0.0, "to": 6.667, "sub": 4, "file": "stow_game_rear", "text": "Сворачивание", "note": "обратно в походное положение"}
 }
