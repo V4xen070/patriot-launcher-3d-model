@@ -1,4 +1,4 @@
-# Patriot and Buk 3D models: PAC-2 and PAC-3 CRI launchers, AN/MPQ-53 radar, M985 GMT supply truck (MIM-104 / HEMTT), Buk-M1 (9A310M1, SA-11), Buk-M2 (9A317, SA-17), Buk-M3 (9A317M, SA-27), Kupol-M1 radar (9S18M1), Kupol radar for Buk-M3 (9S18M3), Tor-M1 (9A331, SA-15), Tor-M2 (9A331M, SA-15), Nike Ajax launcher and radar (MIM-3), XM975 Roland (M109 chassis), S-300PS launcher (5P85S, SA-10), Flap Lid B radar (5N63S)
+# Patriot and Buk 3D models: PAC-2 and PAC-3 CRI launchers, AN/MPQ-53 radar, M985 GMT supply truck (MIM-104 / HEMTT), Buk-M1 (9A310M1, SA-11), Buk-M2 (9A317, SA-17), Buk-M3 (9A317M, SA-27), Kupol-M1 radar (9S18M1), Kupol radar for Buk-M3 (9S18M3), Tor-M1 (9A331, SA-15), Tor-M2 (9A331M, SA-15), Nike Ajax launcher and radar (MIM-3), XM975 Roland (M109 chassis), T-72A tank (Russian Army and rebels), S-300PS launcher (5P85S, SA-10), Flap Lid B radar (5N63S)
 
 Статичные декоративные 3D-модели: тягач с прицепом-пусковой установкой, тот же тягач с радаром, грузовик снабжения на том же шасси, гусеничные Бук-М1, Бук-М2 и Бук-М3, радары «Купол-М1» и 9С18М3 «Купол», боевые машины «Тор-М1» и «Тор-М2», пусковая Nike Ajax с радаром, американский XM975 Roland, пусковая С-300ПС и станция 5Н63С на МАЗ-543М. PBR-текстуры до 4K.
 Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell only: no weapon internals, no functional simulation, not prepared for 3D printing.
@@ -18,8 +18,8 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | ![С-300ПС](renders/s300ps_01_hero.jpg) | ![5Н63С](renders/5n63s_01_hero.jpg) | ![Тор-М1](renders/tor_m1_01_hero.jpg) |
 | **Тор-М2** | **Nike Ajax** | **Радар Nike Ajax** |
 | ![Тор-М2](renders/tor_m2_01_hero.jpg) | ![Nike Ajax](renders/nike_ajax_01_hero.jpg) | ![Радар Nike Ajax](renders/nike_ajax_radar_01_hero.jpg) |
-| **XM975 Roland** | | |
-| ![XM975 Roland](renders/xm975_roland_01_hero.jpg) | | |
+| **XM975 Roland** | **Т-72А (РФ)** | **Т-72А (повстанцы)** |
+| ![XM975 Roland](renders/xm975_roland_01_hero.jpg) | ![Т-72А РФ](renders/t72a_01_hero.jpg) | ![Т-72А повстанцев](renders/t72a_01_hero_reb.jpg) |
 
 Новая **С-400**: две пусковые и станция 92Н6 с анимациями и звуками, см. [ниже](#с-400-пусковые-5п85т2-и-51п6-станция-92н6--s-400-launchers-and-grave-stone-radar).
 
@@ -861,6 +861,121 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/tor_m2/video/presentation_Tor_M2.mp4
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/tor_m2/Tor_M2_anim.glb
 - https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/tor_m2/Tor_M2_track_phases.glb
+
+## Т-72А, две окраски / T-72A tank, two factions
+
+| РФ | Повстанцы |
+|---|---|
+| ![Т-72А РФ, вид сверху](renders/t72a_06_top.jpg) | ![Т-72А повстанцев, вид сверху](renders/t72a_06_top_reb.jpg) |
+
+Основной танк Т-72А, 1979 год. Форма у обеих сторон одна, отличаются текстуры:
+
+- **РФ:** ровный армейский зелёный, цвет снят с фотографии танка в парке «Патриот».
+- **Повстанцы** (фракция под управлением ИИ): песочная краска, нанесённая от руки поверх зелёной, местами протёртая до неё, пыль на всём корпусе. За образец взяты фотографии танков в Сирии. Знаков настоящих группировок нет.
+
+Это внешняя оболочка танка для игры. Пушка и пулемёт сплошные, внутри пусто, снарядов в модели нет.
+
+| Файл | Что это | Размер |
+|---|---|---|
+| `lite/T_72A_RF_lite.glb` | танк РФ, подвижные узлы отдельными частями | 11,6 МБ |
+| `lite/T_72A_Rebel_lite.glb` | танк повстанцев | 12,2 МБ |
+| `lite/T_72A_lite.blend` | Blender 5.3, текстуры внутри. Сцены `Travel` и `Work` в зелёной окраске, `Travel_reb` и `Work_reb` в песочной | 15,9 МБ |
+| `lite/T_72A_RF_lite_iPad.usdz`, `lite/T_72A_Rebel_lite_iPad.usdz` | просмотр на iPad / iPhone | 12 и 12,6 МБ |
+| `lite/textures/T72A_*` | карты 2048: `T72A_RF_*` и `T72A_Rebel_*`, рельеф `T72A_hull_Normal`, `T72A_turret_Normal` общий | 13 МБ |
+| `lite/textures_1K/T72A_*` | те же карты вдвое меньше, имена и UV одинаковые | 4,2 МБ |
+| `renders/t72a_*.jpg` | рендеры, у повстанцев имя кончается на `_reb` | |
+
+Прямые ссылки / Direct downloads:
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/T_72A_RF_lite.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/T_72A_Rebel_lite.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/T_72A_lite.blend
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/T_72A_RF_lite_iPad.usdz
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/lite/T_72A_Rebel_lite_iPad.usdz
+
+В игре достаточно загрузить геометрию один раз и менять `SurfaceAppearance`: сетка и развёртка у обеих сторон одинаковые.
+
+| | Т-72А |
+|---|---|
+| Треугольники | 73 тыс. |
+| Частей в машине | 24 |
+| Разных мешей | 11 |
+| Самый большой меш | 12 569 |
+| Наборы текстур | 2 по 2K на сторону: `hull` на корпус и ходовую, `turret` на башню, пушку и пулемёт |
+
+**Что двигается.** Точки вращения уже стоят на осях:
+
+| Узел | Что двигает |
+|---|---|
+| `T72A_Root` | вся машина, точка на земле посередине между гусеницами |
+| `T72A_Wheel_L1` … `L6`, `R1` … `R6` | опорные катки |
+| `T72A_Idler_L`, `_R` и `T72A_Sprocket_L`, `_R` | передние направляющие колёса и задние ведущие |
+| `T72A_Track_L`, `T72A_Track_R` | гусеницы, каждая одним куском |
+| `T72A_Turret` | башня, поворот вокруг вертикали |
+| `T72A_Gun` | пушка, наклон от −6° до +14° |
+| `T72A_Barrel` | ствол, откат назад на 0,30 м |
+| `T72A_Cupola` | командирская башенка, крутится отдельно от башни |
+| `T72A_MG` | пулемёт на ней, наклон |
+
+### Характеристики настоящего танка для игры / Real-world figures
+
+У обеих сторон они одинаковые: танк один и тот же. Где источники расходятся, указаны оба числа.
+
+| | Значение | Источник |
+|---|---|---|
+| Экипаж | 3 | [Карпенко](https://tech.wikireading.ru/7576), [Army Recognition](https://www.armyrecognition.com/military-products/army/main-battle-tanks/main-battle-tanks/t-72a-russia-uk) |
+| Боевая масса | 41–41,5 т. У Army Recognition 46,5 т, это расходится с остальными | [Карпенко](https://tech.wikireading.ru/7576) |
+| Длина с пушкой / корпуса | 9,53 / 6,86 м | [Карпенко](https://tech.wikireading.ru/7576) |
+| Ширина, высота по крышу башни | 3,59 м, 2,19 м | [Карпенко](https://tech.wikireading.ru/7576) |
+| Двигатель | дизель В-46-6, 780 л.с., 19 л.с. на тонну | [Карпенко](https://tech.wikireading.ru/7576) |
+| Скорость по шоссе | 60 км/ч | [Карпенко](https://tech.wikireading.ru/7576), [Army Recognition](https://www.armyrecognition.com/military-products/army/main-battle-tanks/main-battle-tanks/t-72a-russia-uk) |
+| Средняя скорость по грунту | 35–40 км/ч | [Tankograd](https://thesovietarmourblog.blogspot.com/2017/12/t-72-part-2.html) |
+| Запас хода | 460–650 км, у Army Recognition 480 | [Карпенко](https://tech.wikireading.ru/7576), [Army Recognition](https://www.armyrecognition.com/military-products/army/main-battle-tanks/main-battle-tanks/t-72a-russia-uk) |
+| Поворот башни | до 18° в секунду, в полуавтоматическом режиме до 20°, полный оборот примерно за 20 с | [Tankograd](https://thesovietarmourblog.blogspot.com/2015/05/t-72-soviet-progeny.html) |
+| Наклон пушки | от −6° до +14°, скорость 3,5° в секунду | [Википедия](https://ru.wikipedia.org/wiki/Т-72), [Tankograd](https://thesovietarmourblog.blogspot.com/2015/05/t-72-soviet-progeny.html) |
+| Пушка | 125 мм, гладкоствольная | [Карпенко](https://tech.wikireading.ru/7576) |
+| Темп стрельбы | 7–8 выстрелов в минуту, это выстрел каждые 7–8 с. С ручным заряжанием около 2 | [Tankograd](https://thesovietarmourblog.blogspot.com/2015/05/t-72-soviet-progeny.html), [Army Recognition](https://www.armyrecognition.com/military-products/army/main-battle-tanks/main-battle-tanks/t-72a-russia-uk) |
+| Боекомплект | 44, из них 22 в автомате заряжания. У Army Recognition 39, это число для более раннего Т-72 | [Карпенко](https://tech.wikireading.ru/7576), [Tankograd](https://thesovietarmourblog.blogspot.com/2015/05/t-72-soviet-progeny.html) |
+| Дальность прямого выстрела и предельная | до 4 км кумулятивным, 9,4 км осколочным с закрытой позиции | [Army Recognition](https://www.armyrecognition.com/military-products/army/main-battle-tanks/main-battle-tanks/t-72a-russia-uk) |
+| Пулемёты | 7,62 мм в башне, 2000 патронов; 12,7 мм на крыше, 300 патронов. Из верхнего стреляют только с открытым люком | [Карпенко](https://tech.wikireading.ru/7576), [Википедия](https://ru.wikipedia.org/wiki/Т-72) |
+| Дымовые гранаты | 12 | [Карпенко](https://tech.wikireading.ru/7576), [Army Recognition](https://www.armyrecognition.com/military-products/army/main-battle-tanks/main-battle-tanks/t-72a-russia-uk) |
+| Подъём, крен | 30°, 25° | [Карпенко](https://tech.wikireading.ru/7576) |
+| Стенка, ров, брод | 0,85 м, 2,6–2,8 м, 1,2 м (с трубой 5 м) | [Карпенко](https://tech.wikireading.ru/7576) |
+
+В масштабе 1 stud = 0,28 м: 60 км/ч это 60 studs в секунду, 35–40 км/ч это 35–40 studs в секунду.
+
+Числа из [War Thunder](https://wiki.warthunder.com/unit/ussr_t_72a) (башня 14–27° в секунду) это игровой баланс, в таблицу они не вошли.
+
+Что известно не до конца:
+
+- Чертежей под рукой не было, форма снята с фотографий. Длина, ширина и высота по крышу башни сходятся со справочником в пределах 3 см, если не считать отогнутых резиновых углов спереди и сзади: по ним ширина до 3,68 м.
+- В гусенице 99 звеньев на борт, у [настоящей](https://thesovietarmourblog.blogspot.com/2017/12/t-72-part-2.html) 97.
+- Танков с точно такой окраской, как у повстанцев, может не быть: рисунок пятен свой, по образцу нескольких фотографий.
+- Сколько пыли, сколов и потёртостей, решено на глаз.
+- Переворачивать танк кверху дном нельзя: детали, которых камера сверху не видит, убраны.
+- В самой Roblox Studio файлы **не проверялись**.
+
+### Анимации и звуки Т-72А / T-72A animations and sounds
+
+![Т-72А, выстрел](anim/t72a/storyboards/fire.jpg)
+
+Двадцать клипов: езда, повороты, башня на 90° и 180°, слежение за целью, пушка вверх и вниз, выстрел с откатом, заряжание, три выстрела подряд, командирская башенка. Клипы, звуки и скрипты общие для обеих сторон. Башня поворачивается на 18° в секунду, выстрел раз в 7,6 секунды, как у настоящего.
+
+| Файл | Что это |
+|---|---|
+| `anim/t72a/README.md` | **прочитать первым**: правила переноса в Roblox |
+| `anim/t72a/T_72A_RF_anim.glb`, `anim/t72a/T_72A_Rebel_anim.glb` | танк с текстурами и клипами, гусеницы на костях |
+| `anim/t72a/T_72A_track_phases.glb` | гусеницы без костей, четыре положения на борт. Подходит для обеих сторон |
+| `anim/buk_m1/roblox/BukTracks.lua` | скрипт, который переключает положения гусениц. Третьим аргументом передать `"T72A_"`, четвёртым `0.137` |
+| `anim/roblox/TankFx.lua` | вспышка, дым, пыль и звук выстрела |
+| `anim/t72a/sounds/` | 11 звуков, описание в `SOUNDS.md` |
+| `anim/t72a/video/` | ролики 1080p со звуком, начинать с `presentation_T_72A.mp4` |
+
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/t72a/T_72A_RF_anim.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/t72a/T_72A_Rebel_anim.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/t72a/T_72A_track_phases.glb
+- https://raw.githubusercontent.com/V4xen070/patriot-launcher-3d-model/main/anim/roblox/TankFx.lua
+
 
 ## Nike Ajax / Nike Ajax launcher (MIM-3)
 

@@ -17,6 +17,8 @@ def launches(clip, t0):
     """Время схода, точка сопла, направление и разгон каждой ракеты: от них считаются дым и пламя"""
     o = []
     for i, t, *q in getattr(C, 'LAUNCH', {}).get(clip, []):
+        if isinstance(i, dict) and i.get('gun'):      # выстрел из пушки: точка на срезе ствола и куда он смотрит, снаряда нет
+            k = {**C.CLIPS, **getattr(C, 'STILL', {})}[clip][0](1); n = PRE + i['part']; w = world(C.at(k, int(round(t * FPS)))); lo, hi = BOX[n]; w = w[n]; d = -w[:3, 1] / np.linalg.norm(w[:3, 1]); o.append([t - t0, (w[:3, :3] @ np.array(((lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2)) + w[:3, 3]).tolist(), d.tolist(), 0., dict(gun=1, **CFG.get('plume', {}))]); continue
         if isinstance(i, dict):      # выброс вверх из закрытой установки: точка на детали и куда потом летит; ракеты в модели нет, это только эффект
             k = C.CLIPS[clip][0](1); w = world(C.at(k, int(round(t * FPS))))[PRE + i['part']]; d = w[:3, :3] @ np.array(i['to'], float); d[2] = 0; d /= np.linalg.norm(d); o.append([t - t0, (w[:3, :3] @ np.array(i['at'], float) + w[:3, 3]).tolist(), d.tolist(), C.A0, dict(cold=1, **CFG.get('plume', {}))]); continue
         if isinstance(i, str):      # вертикальный старт с ускорителем: имя детали, время, сколько горит; путь берётся из самого клипа

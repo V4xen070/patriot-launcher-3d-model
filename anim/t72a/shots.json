@@ -1,0 +1,12 @@
+{
+ "pass": {"clip": "pass", "cam": "pass", "from": -1.8, "to": 5.4, "y": 0.0, "sub": 4, "file": "drive_side", "text": "Езда", "note": "18,6 км/ч, цикл без шва"},
+ "turn": {"clip": "drive_turn_left", "cam": "m3turn", "from": 0.0, "to": 7.1, "y": 3.0, "sub": 4, "file": "drive_turn_left_rts", "text": "Поворот налево", "note": "вид сверху, как в игре"},
+ "place": {"clip": "turn_in_place_right", "cam": "t7rts", "from": 0.0, "to": 4.4, "sub": 4, "file": "turn_in_place_rts", "text": "Поворот на месте", "note": "гусеницы идут в разные стороны"},
+ "stop": {"clip": "brake_stop", "cam": "m3stop", "from": 0.0, "to": 4.2, "y": 0.0, "sub": 6, "file": "brake_stop_rear", "text": "Торможение", "note": "загораются стоп-сигналы"},
+ "turret": {"clip": "turret_left", "cam": "t7rts", "from": 0.0, "to": 6.2, "sub": 4, "file": "turret_left_rts", "text": "Поворот башни", "note": "18 градусов в секунду, как у настоящей"},
+ "track": {"clip": "track_target", "cam": "t7rts", "from": 0.0, "to": 9.0, "sub": 4, "file": "track_target_rts", "text": "Слежение за целью", "note": "башня доворачивается за ней"},
+ "gun": {"clip": "gun_up", "cam": "t7close", "from": 0.0, "to": 5.9, "sub": 4, "file": "gun_up", "text": "Подъём пушки", "note": "до 14 градусов"},
+ "cupola": {"clip": "cupola_look", "cam": "t7close", "from": 0.0, "to": 6.0, "sub": 4, "file": "cupola_look", "text": "Командирская башенка", "note": "поворачивается отдельно от башни"},
+ "fire": {"clip": "fire_view", "cam": "t7fire", "from": 0.0, "to": 7.0, "sub": 4, "file": "fire", "text": "Выстрел", "note": "откат ствола 30 см, потом пушка встаёт на заряжание"},
+ "series": {"clip": "fire_series", "cam": "t7frts", "from": 0.0, "to": 17.6, "sub": 4, "file": "fire_series_rts", "text": "Стрельба", "note": "выстрел каждые 7,6 секунды, вид сверху"}
+}
