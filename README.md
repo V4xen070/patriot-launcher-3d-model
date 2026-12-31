@@ -484,6 +484,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | Стоянка | Открытые отсеки | Камера сверху |
 |---|---|---|
 | ![B-1B](renders/b1b_02_ground.jpg) | ![B-1B](renders/b1b_03_bays.jpg) | ![B-1B](renders/b1b_04_top.jpg) |
+| ![B-1B](renders/b1b_05_launch.jpg) | ![B-1B](renders/b1b_09_tail.jpg) | ![B-1B](renders/b1b_10_skin.jpg) |
 
 | Файл | Что это |
 |---|---|
