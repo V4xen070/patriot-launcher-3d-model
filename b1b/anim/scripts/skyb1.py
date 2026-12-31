@@ -92,7 +92,7 @@ def sky(dx, dy, dz, sx, sy, sz):
 
 
 @njit(fastmath=True, inline='always')
-def ridge(C, az, k): return (tap(C[1], az * .35 + k * .37, k * .21) * .55 + tap(C[2], az * .55 + k * .13, k * .43) * .22 + 1.15) * (.016 - .0045 * k)
+def ridge(C, az, k): return (tap(C[1], az * .31831 + k * .37, k * .21) * .55 + tap(C[2], az * .477465 + k * .13, k * .43) * .22 + 1.15) * (.016 - .0045 * k)
 
 
 @njit(fastmath=True, inline='always')
@@ -120,24 +120,27 @@ def ground(G, C, x, y, w, wx, wy, mode, cover, sx, sy, sz):
 
 
 @njit(parallel=True, fastmath=True, cache=True)
-def draw(out, O, R, f, W, H, C, G, sun, mode, zb, zt, cover, occ, body, hz, cl):
+def draw(out, O, RR, f, W, H, C, G, sun, mode, zb, zt, cover, occ, body, hz, cl):
     """O: точки камеры за время открытого затвора. occ: карта заслонения под самолётом (вид сверху), body: x, y, курс, полуразмер, сила."""
-    ns = len(O); sx, sy, sz = sun
+    ns = len(O); sx, sy, sz = sun; mvx, mvy = abs(O[ns - 1, 0] - O[0, 0]) / max(1, ns - 1) * 1.3, abs(O[ns - 1, 1] - O[0, 1]) / max(1, ns - 1) * 1.3
     for j in prange(H):
         for i in range(W):
-            u, v = (i + .5 - W / 2) / W / f, (H / 2 - j - .5) / W / f; dx, dy, dz = [R[k, 0] * u + R[k, 1] * v + R[k, 2] for k in range(3)] if False else (R[0, 0] * u + R[0, 1] * v + R[0, 2], R[1, 0] * u + R[1, 1] * v + R[1, 2], R[2, 0] * u + R[2, 1] * v + R[2, 2]); n = 1 / math.sqrt(dx * dx + dy * dy + dz * dz); dx *= n; dy *= n; dz *= n; sr = sg = sb = 0.
+            u, v = (i + .5 - W / 2) / W / f, (H / 2 - j - .5) / W / f; R = RR[0]; dx, dy, dz = R[0, 0] * u + R[0, 1] * v + R[0, 2], R[1, 0] * u + R[1, 1] * v + R[1, 2], R[2, 0] * u + R[2, 1] * v + R[2, 2]; n = 1 / math.sqrt(dx * dx + dy * dy + dz * dz); dx *= n; dy *= n; dz *= n; sr = sg = sb = 0.
+            vx = 0.
+            if ns > 1 and RR.shape[0] > 1: vx = (abs(RR[ns - 1][0, 2] - RR[0][0, 2]) + abs(RR[ns - 1][1, 2] - RR[0][1, 2])) / (ns - 1) * 1.3
             for q in range(ns):
+                if q > 0 and RR.shape[0] > 1: R = RR[q]; dx, dy, dz = R[0, 0] * u + R[0, 1] * v + R[0, 2], R[1, 0] * u + R[1, 1] * v + R[1, 2], R[2, 0] * u + R[2, 1] * v + R[2, 2]; n = 1 / math.sqrt(dx * dx + dy * dy + dz * dz); dx *= n; dy *= n; dz *= n
                 ox, oy, oz = O[q, 0], O[q, 1], O[q, 2]; tr = 1.; r = g = b = 0.; far = 1e9
                 if dz < -1e-5: far = -oz / dz
                 if cl.shape[0] == H: r, g, b, tr = cl[j, i, 0], cl[j, i, 1], cl[j, i, 2], cl[j, i, 3]
                 if dz < -1e-5 and far < 3e5:
-                    x, y = ox + dx * far, oy + dy * far; px = far / W / f; w = px / math.sqrt(-dz); lon = px / max(-dz, 1e-4); hd = math.sqrt(dx * dx + dy * dy) + 1e-6; wx = px + lon * abs(dx) / hd; wy = px + lon * abs(dy) / hd; p, qg, s = ground(G, C, x, y, w, wx, wy, mode, cover, sx, sy, sz); lt = 1.0
+                    x, y = ox + dx * far, oy + dy * far; px = far / W / f; w = px / math.sqrt(-dz); lon = px / max(-dz, 1e-4); hd = math.sqrt(dx * dx + dy * dy) + 1e-6; wx = px + lon * abs(dx) / hd + (mvx + vx * far); wy = px + lon * abs(dy) / hd + mvy; p, qg, s = ground(G, C, x, y, w, wx, wy, mode, cover, sx, sy, sz); lt = 1.0
                     if cover > -5: d = dens(C, x + sx / sz * zb, y + sy / sz * zb); lt = 1 - .55 * ss(cover + .1, cover + .60, d)
                     amb = 1.
                     if body[4] > 0:
                         bx, by = x - body[0], y - body[1]; c, e = math.cos(body[2]), math.sin(body[2]); a1, a2 = (bx * c + by * e) / body[3], (-bx * e + by * c) / body[3]
                         if abs(a1) < 1 and abs(a2) < 1: M_ = occ.shape[0]; amb = 1 - body[4] * occ[min(M_ - 1, int((a2 + 1) / 2 * M_)), min(M_ - 1, int((a1 + 1) / 2 * M_))]
-                    k = (.27 * amb + .73 * lt * (.6 + .4 * amb)) * 1.55; p, qg, s = p * k, qg * k, s * k; fg = 1 - math.exp(-(far / hz) ** 1.25); r += tr * (p * (1 - fg) + .47 * fg); g += tr * (qg * (1 - fg) + .60 * fg); b += tr * (s * (1 - fg) + .76 * fg)
+                    k = (.27 * amb + .73 * lt * (.6 + .4 * amb)) * 1.55; p, qg, s = p * k, qg * k, s * k; fg = 1 - math.exp(-(far / hz) ** 1.25); fr, fgr, fb = (.47, .60, .76) if mode == 0 else (.255, .335, .375); r += tr * (p * (1 - fg) + fr * fg); g += tr * (qg * (1 - fg) + fgr * fg); b += tr * (s * (1 - fg) + fb * fg)
                 else:
                     p, qg, s = sky(dx, dy, dz, sx, sy, sz)
                     if mode > 0 and dz < .06:      # два ряда далёких холмов
@@ -154,9 +157,9 @@ def draw(out, O, R, f, W, H, C, G, sun, mode, zb, zt, cover, occ, body, hz, cl):
 
 OCC0 = np.zeros((4, 4), np.float32)
 def frame(O, R, f, W, H, sun, mode=0, zb=1450., zt=2150., cover=.35, occ=None, body=None, hz=9000.):
-    o = np.empty((H, W, 3), np.float32); cl = np.empty((1, 1, 4), np.float32); O = np.atleast_2d(np.asarray(O, float))
-    if cover > -5: import cv2; w, h = W // 2, H // 2; q = np.empty((h, w, 4), np.float32); clouds(q, O[len(O) // 2], np.asarray(R, float), float(f), w, h, CL, V3, np.asarray(sun, float), zb, zt, cover, 0); cl = cv2.resize(cv2.GaussianBlur(q, (0, 0), .85), (W, H), interpolation=cv2.INTER_CUBIC)      # облака мягкие: половинного размера хватает
-    draw(o, O, np.asarray(R, float), float(f), W, H, CL, GR, np.asarray(sun, float), mode, zb, zt, cover, OCC0 if occ is None else occ, np.asarray(body if body is not None else (0, 0, 0, 1, 0), float), hz, cl); return o
+    o = np.empty((H, W, 3), np.float32); cl = np.empty((1, 1, 4), np.float32); O = np.atleast_2d(np.asarray(O, float)); R = np.asarray(R, float).reshape(-1, 3, 3)
+    if cover > -5: import cv2; w, h = W // 2, H // 2; q = np.empty((h, w, 4), np.float32); clouds(q, O[len(O) // 2], R[len(R) // 2], float(f), w, h, CL, V3, np.asarray(sun, float), zb, zt, cover, 0); cl = cv2.resize(cv2.GaussianBlur(q, (0, 0), 1.25), (W, H), interpolation=cv2.INTER_CUBIC)      # облака мягкие: половинного размера хватает
+    draw(o, O, R, float(f), W, H, CL, GR, np.asarray(sun, float), mode, zb, zt, cover, OCC0 if occ is None else occ, np.asarray(body if body is not None else (0, 0, 0, 1, 0), float), hz, cl); return o
 
 
 def look(o, a, roll=0.):
