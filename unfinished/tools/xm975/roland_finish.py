@@ -23,6 +23,7 @@ def assemble():
         for q in L: O[PRE+q].data=me
         for q in R: O[PRE+q].data=mr
         me.name=PRE+nm+'_L'; mr.name=PRE+nm+'_R'
+    for i,q in enumerate(['Wheel_%s%d'%(s,k) for s in'LR' for k in range(1,8)]+['Idler_R','Sprocket_R']): O[PRE+q].rotation_euler[0]=math.radians((i*137.5)%360) if 'Spr' not in q else 2*pi*4/B.NT      # every wheel stands at its own angle, so the dirt does not line up
     clean(link,mt['XM975_Run']); link.transform(M.Translation(V((3.2,0,.5)))); n,sag=K.solve(); pa=K.path(sag); pins,_=K.walk(pa,K.PITCH,n); root=O[PRE+'Root']
     for sd,s in(('L',1),('R',-1)):
         bpy.ops.object.select_all(action='DESELECT'); L=[]

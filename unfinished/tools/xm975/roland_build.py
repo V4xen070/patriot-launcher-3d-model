@@ -177,7 +177,7 @@ def casemate():
     for y in(-.48,1.62,2.36): p.box((0,y,ROOF+.003),(1.84,.022,.010),G,bevel=.002)
     for s in(-1,1):
         c=V((s*.62,2.06,ROOF)); ring(p,c,SZ,.20,.265,.030,G,28); p.lathe([(.024,0),(.040,.05),(.042,.17),(.034,.205),(.01,.21)],G,M.Translation(c),n=28,caps=False); p.box(c+V((0,.235,.030)),(.16,.05,.045),G,bevel=.006); p.tube([c+V((-.05,-.05,.036)),c+V((-.05,-.05,.07)),c+V((.05,-.05,.07)),c+V((.05,-.05,.036))],.008,G,n=6,sub=1)
-        for y in(-.52,2.95): ring(p,V((s*(.84 if y<0 else 1.02),y,ROOF-.004 if y<0 else 2.215)),SZ,.018,.040,.020,'steel',12)
+        for y in(-.52,2.95): ring(p,V((s*(.84 if y<0 else 1.02),y,ROOF-.004 if y<0 else 2.227)),SZ,.018,.040,.020,'steel',12)
     ring(p,(0,.42,ROOF-.002),SZ,.86,.925,.032,G,56); bolts(p,[(.893*math.cos(a),.42+.893*math.sin(a),ROOF+.030) for a in [2*pi*(k+.5)/30 for k in range(30)]],SZ,.012,.010)
     q=V((-1.26,2.62,2.232)); p.box(q+V((0,0,.02)),(.10,.13,.05),'black',bevel=.006); p.cyl(q+V((0,0,.04)),q+V((0,0,.11)),.030,'black',n=14,bevel=.004); p.cyl(q+V((0,0,.11)),q+V((0,.0,1.75)),.0085,'black',r1=.004,n=6)
     return p
@@ -209,7 +209,7 @@ def sprocket(pitch):
     for s in(1,-1):
         p.plate(o,.024,G,YZ(s*.150),holes=[circle(.150,28)],bevel=.003)
         for k in range(NT): a=2*pi*(k+.5)/NT; p.bolt((s*.162,.188*math.cos(a),.188*math.sin(a)),(s,0,0),.012,.012,G,washer=False)
-    T=frame(SX).to_4x4(); p.lathe([(-.162,.150),(-.162,.165),(-.13,.170),(.13,.170),(.162,.165),(.162,.150),(.130,.135),(.105,.120),(.105,.085),(.120,.075),(.122,.040),(.122,0)],G,T,n=36,caps=False)
+    T=frame(SX).to_4x4(); p.lathe([(-.156,.150),(-.156,.165),(-.13,.170),(.13,.170),(.156,.165),(.156,.150),(.130,.135),(.105,.120),(.105,.085),(.120,.075),(.122,.040),(.122,0)],G,T,n=36,caps=False)
     for k in range(10): a=2*pi*k/10; p.bolt((.105,.103*math.cos(a),.103*math.sin(a)),SX,.009,.012,G,washer=False)
     return p
 def link(pitch):
