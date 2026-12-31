@@ -12,19 +12,19 @@ def paint(v,part):
     brown=band(h0,4,44,5)*step(s0,.22,.36)*(1-red); pm=np.clip(np.maximum.reduce([olive,mis,box,dome,white,red]),0,1); pk=pm>.5; rubber=(1-pm)*(1-step(V,.34,.42)); metal=M0>.35
     # colour: the bright green of a toy goes back to a field green
     C=C0.copy()
-    for m,q,tn in((olive,.66,(1.0,.985,1.06)),(mis,.50,(1.04,.92,.98)),(box,.62,(1.02,1.0,.98)),(red,.72,(.88,.92,.92)),(dome,.45,(.97,.97,.94)),(white,.6,(.90,.89,.85)),(cover,.80,(.95,.98,1.05))): C=mix(C,sat(C0,q,tn),m)
+    for m,q,tn in((olive,.76,(.97,.985,1.03)),(mis,.42,(.86,.77,.80)),(box,.62,(1.02,1.0,.98)),(red,.72,(.88,.92,.92)),(dome,.45,(.97,.97,.94)),(white,.6,(.90,.89,.85)),(cover,.80,(.95,.98,1.05))): C=mix(C,sat(C0,q,tn),m)
     C=mix(C,sat(C0,.42,(.86,.84,.82)),brown*.85)
     base=mix(C,sat(Cs,.62),brown); ao=np.clip(ao,0,1); aos=np.clip(gaussian_filter(np.where(cov,aos,1),.6),0,1); dn=np.clip(Nn[...,2],-1,1); vert=step(1-np.abs(dn),.25,.8); up=step(dn,.35,.95); z=P[...,2]
     st_=lambda q,a=1.9:np.clip((q-.5)*a+.5,0,1); n1,n2,n3=st_(noise(P,.85,1+s,5)),st_(noise(P,5.5,2+s,5)),st_(noise(P,38,3+s,3)); st=st_(noise(P,11,4+s,4,st=(1,1,.07))); far=P[...,0]>3.2      # parts baked apart: wheels, shoes, missiles
     glas=metal*0+((R0<.30)&~pk)
-    f=np.where(pk,1.,.45)*(1-glas); C=C*(1+((n1-.5)*.34+(n2-.5)*.20+(n3-.5)*.08)*f)[...,None]; C=mix(C,C*1.10+lin((150,148,132))*.17,pm*up*(.16+.44*n1)*(1-white))
-    dk=vert*step(st,.55,.84)*step(n2,.28,.60)*np.where(pk,.48,.20)*(1-glas)*(1-.4*mis); C=mix(C,lin((44,41,32)),dk); C=mix(C,lin((146,140,116)),vert*pm*step(st,.40,.16)*step(n1,.40,.65)*.28*(1-white))
+    mv=np.maximum.reduce([mis,box,white,dome]); f=np.where(pk,1-.70*mv,.45)*(1-glas); C=C*(1+((n1-.5)*.34+(n2-.5)*.20+(n3-.5)*.08)*f)[...,None]; C=mix(C,C*1.10+lin((142,146,122))*.15,pm*up*(.14+.36*n1)*(1-white)*(1-.6*mis))
+    dk=vert*step(st,.55,.84)*step(n2,.28,.60)*np.where(pk,.42,.20)*(1-glas)*(1-.55*mv)*(1-.45*dome); C=mix(C,lin((44,42,31)),dk); C=mix(C,lin((146,140,116)),vert*pm*step(st,.40,.16)*step(n1,.40,.65)*.24*(1-mv))
     rs=vert*pm*step(st_(noise(P,16,5+s,2,st=(1,1,.05))),.86,.97)*step(noise(P,1.7,6+s,2),.60,.72); C=mix(C,lin((98,72,50)),rs*.38)
     e=step(ed,.012,.10)*step(aos,.60,.92); ch=n3*.60+n2*.45; scuff=pm*e*step(ch,.42,.66)*(1-white); C=mix(C,np.clip(base*1.16,0,1)*.70+lin((162,160,150))*.30,scuff*.55)
-    cp=pm*np.maximum(step(e*ch,.50,.60),step(n3,.86,.93)*step(n2,.60,.78)*.75)*(1-white*.6); C=mix(C,lin((78,66,54))*(.80+.5*n2[...,None]),cp*.85)
+    cp=pm*np.maximum(step(e*ch,.50,.60),step(n3,.86,.93)*step(n2,.60,.78)*.75)*(1-white*.6)*(1-.85*dome); C=mix(C,lin((78,66,54))*(.80+.5*n2[...,None]),cp*.85)
     cav=(1-step(aos,.40,.96))*(.46+.42*step(n2,.25,.60)); C=mix(C,lin((38,34,26)),cav*np.where(pk,.66,.35)*(1-.6*glas))
     # dust: road mud on the lower hull, a grey-brown film on everything that lies flat, dried clods on the skirts
-    lo=(1-step(z,.70,1.95))*step(n2*.55+n3*.2+n1*.35,.40,.80)*.62; lo=np.where(far,step(n2,.40,.75)*.30*(1-mis)*(1-box),lo); top=up*step(n1,.36,.72)*.34; cor=up*(1-step(ao,.35,.85))*.50; du=np.maximum(lo,np.maximum(top,cor))*np.where(glas>0,.35,1.)*np.where(metal,.5,1.); C=mix(C,lin((128,114,90))*(.80+.36*n2[...,None]),du)
+    f2=noise(P,17,81+s,3); low=1-step(z+.22*(n1-.5),.55,1.45); sp=step(n3*.45+f2*.40+n2*.20,.44,.66); lo=np.where(far,(.10+.20*sp)*(1-mv),low*(.16+.28*sp)); top=up*step(n1,.42,.78)*.17*(1-.5*mv); cor=up*(1-step(ao,.35,.85))*.34; du=np.maximum(lo,np.maximum(top,cor))*np.where(glas>0,.35,1.)*np.where(metal,.5,1.); C=mix(C,lin((116,108,82))*(.82+.34*n2[...,None]),du)
     tread=pm*up*(z>1.2)*(~far)*step(noise(P,2.1,63+s,4),.52,.66)*step(n3,.25,.70)*(part=='hull'); C=mix(C,lin((48,48,38)),tread*.38)
     hgt=(soft(P,2.6,s)-.5)*.0060*pm*(1-far)+(n3-.5)*.00030-cp*.00045; Rg=R0+(.07*olive+.05*mis+.05*box+.20*dome+.16*cover)+(n2-.5)*.20+(n3-.5)*.10*pm+dk*.20-scuff*.13-cp*.10-tread*.12; Rg=np.where(glas>0,R0,Rg); Rg=Rg*(1-du)+du*.93; Mt=np.maximum(M0*(1-.4*cav),cp*.35)*(1-du)
     if part=='hull': turning(D,P,C,Rg,pm,s,rubber)
@@ -37,7 +37,7 @@ def turning(D,P,C,Rg,pm,s,rubber):
         n_,cx,cy,cz=q[0],*[float(x) for x in q[1:]]
         if n_ not in('Wheel','Idler','Sprocket'): continue
         ro=dict(Wheel=.31,Idler=.30,Sprocket=.27)[n_]; m=np.abs(P[...,0]-cx)<.8; y,z=P[...,1]-cy,P[...,2]-cz; r=np.hypot(y,z)/ro; a=np.degrees(np.arctan2(z,y)); dd=lambda b:np.abs((a-b+180)%360-180); w=noise(P,9,75+i+s,3); n=noise(P,26,71+i+s,3); f=noise(P,60,79+i+s,3)
-        mud=(1-step(dd(150)+46*(w-.5),42,78))*step(r+.25*(w-.5),.22,.55)*(.62+.38*step(.6*n+.4*f,.34,.58))*m*pm; C[:]=mix(C,lin((104,88,64)),mud*.80); Rg+=mud*.12
+        mud=(1-step(dd(150)+46*(w-.5),42,78))*step(r+.25*(w-.5),.22,.55)*(.62+.38*step(.6*n+.4*f,.34,.58))*m*pm; C[:]=mix(C,lin((96,82,60)),mud*.78); Rg+=mud*.12
         for b,h,r1,k in((28,20,.92,.82),(283,10,.72,.62)): oil=(1-step(dd(b)+34*(n-.5)*r+16*(w-.5),h*.2,h*1.7))*step(r,.16,.28)*(1-step(r+.45*(f-.5),r1*.45,r1))*(.5+.5*step(f,.3,.6))*m*pm; C[:]=mix(C,lin((34,31,26)),oil*k); Rg-=oil*.14
         rub=(1-step(dd(205)+20*(w-.5),18,34))*m*rubber; C[:]=mix(C,lin((128,114,90)),rub*.50)
 if __name__=='__main__':
