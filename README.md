@@ -518,6 +518,10 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | `anim/buk_m3/REPORT.md` | что подтверждено источниками, что допущение |
 | `anim/buk_m3/video/`, `storyboards/`, `stills/` | отдельные ролики, раскадровки, кадры |
 
+![Бук-М3, пуск](anim/buk_m3/stills/buk_m3_fire.jpg)
+
+Пуск отдельно: [`fire.mp4`](anim/buk_m3/video/fire.mp4), серия из шести: [`salvo_rts.mp4`](anim/buk_m3/video/salvo_rts.mp4).
+
 Раму с контейнерами не поднимайте выше 55°: поддон заденет корму.
 
 Прямые ссылки / Direct downloads:
