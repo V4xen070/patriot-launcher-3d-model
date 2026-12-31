@@ -7,6 +7,7 @@
 --   TankFx.Assets.fire   = "rbxassetid://..."   -- fire_8x8_1024.png
 --   TankFx.Assets.dust   = "rbxassetid://..."   -- dust_8x8_1024.png
 --   TankFx.Assets.shot   = "rbxassetid://..."   -- anim/t72a/sounds/fire.ogg
+--   TankFx.Assets.shotFar = "rbxassetid://..."  -- anim/t72a/sounds/fire_far.ogg, можно не ставить
 --   TankFx.Assets.reload = "rbxassetid://..."   -- anim/t72a/sounds/reload.ogg
 --
 --   track:Play()                                -- клип fire или fire_series
@@ -18,13 +19,14 @@ local TweenService = game:GetService("TweenService")
 local TankFx = {}
 
 TankFx.StudsPerMeter = 1 / 0.28
-TankFx.Assets = { smoke = "", fire = "", dust = "", shot = "", reload = "" }
-TankFx.Barrel = "T72A_Barrel"
+TankFx.Assets = { smoke = "", fire = "", dust = "", shot = "", shotFar = "", reload = "" }
+TankFx.Barrel = "_Barrel$" -- окончание имени детали ствола: T72A_RF_Barrel, T72B_Barrel, T72A_Rebel_Barrel
+TankFx.FarFrom = 170 -- с какого расстояния до камеры играть дальний выстрел, м
 -- моменты выстрелов в клипах, секунды
 TankFx.Clips = { fire = { 0.1 }, fire_series = { 0.3, 7.9, 15.5 } }
 TankFx.ReloadDelay = 0.7 -- через сколько после выстрела слышно автомат заряжания
 
-local LIFE = 6.5 -- через сколько всё убрать, с
+local LIFE = 7 -- через сколько всё убрать, с
 local FLASH = 0.12 -- сколько видно язык пламени, с
 
 local function curve(...)
@@ -145,8 +147,12 @@ function TankFx.play(position, direction, ignore)
 		end
 	end
 
-	if TankFx.Assets.shot ~= "" then
-		make("Sound", muzzle, { SoundId = TankFx.Assets.shot, Volume = 1.5, RollOffMode = Enum.RollOffMode.InverseTapered, RollOffMinDistance = 40 * M, RollOffMaxDistance = 1000 * M }):Play()
+	local camera = workspace.CurrentCamera
+	local far = TankFx.Assets.shotFar ~= "" and camera and (camera.CFrame.Position - position).Magnitude > TankFx.FarFrom * M
+	local shot = far and TankFx.Assets.shotFar or TankFx.Assets.shot
+	if shot ~= "" then
+		-- высота чуть разная, чтобы выстрелы не звучали под копирку
+		make("Sound", muzzle, { SoundId = shot, Volume = far and 2 or 1.5, PlaybackSpeed = 0.96 + math.random() * 0.08, RollOffMode = Enum.RollOffMode.InverseTapered, RollOffMinDistance = 40 * M, RollOffMaxDistance = 1000 * M }):Play()
 	end
 
 	local function stop()
@@ -161,7 +167,13 @@ end
 
 -- Выстрел танка прямо сейчас. Место и направление берутся у детали ствола: перёд машины в файле смотрит на +Z.
 function TankFx.shot(car)
-	local barrel = car:FindFirstChild(TankFx.Barrel, true)
+	local barrel
+	for _, part in ipairs(car:GetDescendants()) do
+		if part:IsA("BasePart") and string.find(part.Name, TankFx.Barrel) then
+			barrel = part
+			break
+		end
+	end
 	if not barrel then
 		return function() end
 	end
