@@ -10,7 +10,7 @@ export async function makeFx(T, S, J) {
       vec4 cell(sampler2D t,float f){f=clamp(f,0.,63.);vec2 c=vec2(mod(f,8.),floor(f/8.)),q=clamp(vec2(uv0.x,-uv0.y)*.5+.5,.01,.99);return texture2D(t,(c+q)/8.);}
       vec4 two(sampler2D t){float f=floor(fr);return mix(cell(t,f),cell(t,f+1.),fr-f);}
       void main(){vec4 o;if(kind<.5){o=two(A);o.rgb=pow(o.rgb,vec3(2.2))*col.rgb;}else if(kind<1.5){o=two(B);o.rgb=pow(o.rgb,vec3(2.2))*col.rgb;}else if(kind<2.5){o=two(C);o.rgb=pow(o.rgb,vec3(2.2))*col.rgb;}
-        else if(kind<3.5){float y=uv0.y*.5+.5,w=mix(.42,1.,smoothstep(0.,.16,y))*pow(1.-y,.55),x=abs(uv0.x)/max(w,.001),b=smoothstep(1.,.15,x)*smoothstep(0.,.03,y);float core=smoothstep(.75,.0,x)*pow(1.-y,1.6);gl_FragColor=vec4(mix(vec3(1.,.42,.10),vec3(1.,.86,.55),core)*col.rgb*(b*(.8+5.*core))*col.a,b*col.a*.55);return;}
+        else if(kind<3.5){float y=uv0.y*.5+.5,w=mix(.42,1.,smoothstep(0.,.16,y))*pow(1.-y,.55),x=abs(uv0.x)/max(w,.001),b=smoothstep(1.,.15,x)*smoothstep(0.,.03,y)*smoothstep(0.,.30,wz);float core=smoothstep(.75,.0,x)*pow(1.-y,1.6);gl_FragColor=vec4(mix(vec3(1.,.42,.10),vec3(1.,.86,.55),core)*col.rgb*(b*(.8+5.*core))*col.a,b*col.a*.55);return;}
         else {float d=length(uv0);float b=pow(max(0.,1.-d),2.6);gl_FragColor=vec4(col.rgb*b*col.a,0.);return;}
         float a=o.a*col.a*smoothstep(-.05,.55,wz);if(a<.003)discard;gl_FragColor=vec4(o.rgb*a,a);}` });
   const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 5; S.add(mesh);
@@ -19,10 +19,10 @@ export async function makeFx(T, S, J) {
   const add = (c, size, rot, kind, fr, col, a, ax, len) => list.push({ c, size, rot, kind, fr, col, a, ax, len });
   function build(t) {
     list.length = 0; let L = 0, lp = null;
-    J.launch.forEach(([t0, p, d, acc, { burn = 3, up = 0, big = 1, wide = 1 } = {}], n) => {      // up: старт вверх, дым расходится по земле кругом; big, wide: крупнее пламя и шире след
+    J.launch.forEach(([t0, p, d, acc, { burn = 3, up = 0, big = 1, wide = 1, glow = 1 } = {}], n) => {      // up: старт вверх, дым расходится по земле кругом; big, wide: крупнее пламя и шире след, glow: насколько ярко пламя освещает машину
       const e = t - t0; if (e < 0) return; const s = x => acc / 2 * x * x, at = (x, k = 0) => [0, 1, 2].map(i => p[i] + d[i] * (s(x) + k)), D = d.map(x => -x), H = n * 1000;
       // струя у сопла
-      if (e < burn) { const w = .86 + .14 * Math.sin(t * 190 + n) + .1 * rnd(Math.floor(t * 120) + H), c = at(e, .05), gr = Math.min(1, e / .05); add(c, .34 * big * gr * w, 0, 3, 0, [9, 9, 9], 1, D, (2.6 + Math.min(1.6, e * 4)) * big * w * gr); add(c.map((x, i) => x + D[i] * .7), 2.6 * big * w * gr, 0, 4, 0, [3.2, 1.25, .35], .55 + .25 * w); if (e < .9 && (!lp || e < .5)) { L = 420 * gr * Math.max(0, 1 - e / .9) * w; lp = c.map((x, i) => x + D[i] * 1.3); } }
+      if (e < burn) { const w = .86 + .14 * Math.sin(t * 190 + n) + .1 * rnd(Math.floor(t * 120) + H), c = at(e, .05), gr = Math.min(1, e / .05); add(c, .34 * big * gr * w, 0, 3, 0, [9, 9, 9], 1, D, (2.6 + Math.min(1.6, e * 4)) * big * w * gr); add(c.map((x, i) => x + D[i] * .7), 2.6 * big * w * gr, 0, 4, 0, [3.2, 1.25, .35], .55 + .25 * w); if (e < .9 && (!lp || e < .5)) { L = 420 * glow * gr * Math.max(0, 1 - e / .9) * w; lp = c.map((x, i) => x + D[i] * 1.3); } }
       // дымный след
       for (let i = 0; i < 190; i++) { const l = i < 110 ? (i + rnd(i + H)) * .42 : 46 + (i - 110 + rnd(i + H)) * 1.25, b = Math.sqrt(2 * l / acc), a = e - b; if (a < .012 || a > 5.2 || b > burn) continue; const v = Math.min(1, b / .35), r = .34 * wide + (1.25 + .8 * rnd(i + H + .3)) * wide * (1 - Math.exp(-a / 1.15)), q = at(b, -.5), drag = 1 - Math.exp(-a / .22), k = 3.4 * drag * (1 - .55 * v), o = [rnd(i + H + .1) - .5, rnd(i + H + .7) - .5, rnd(i + H + .9) - .5]; add([0, 1, 2].map(j => q[j] + D[j] * k + o[j] * (.25 + 1.25 * a / (1 + a)) + wind[j] * a), r, 6.28 * rnd(i + H + .5) + a * .25 * (rnd(i + H + .6) - .5), 0, 6 + 34 * Math.min(1, a / 3.6), hot(a, [1.75, 1.72, 1.68], .16), .80 * Math.min(1, a / .05) * Math.pow(Math.max(0, 1 - a / 5.2), 1.3)); }
       // выхлоп за машиной: бьёт назад и вниз, стелется по земле

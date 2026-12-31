@@ -20,7 +20,7 @@ def launches(clip, t0):
         if isinstance(i, str):      # вертикальный старт с ускорителем: имя детали, время, сколько горит; путь берётся из самого клипа
             k = C.CLIPS[clip][0](1); a = int(round(t * FPS)); w, u = (world(C.at(k, a + j))[PRE + i] for j in (0, 3)); d = u[:3, 3] - w[:3, 3]; d /= np.linalg.norm(d); lo, hi = BOX[PRE + i]; m = int(np.argmax(hi - lo)); e = (lo + hi) / 2; E = []
             for v in (lo[m], hi[m]): e = e.copy(); e[m] = v; E.append(w[:3, :3] @ e + w[:3, 3])
-            o.append([t - t0, min(E, key=lambda q: q @ d).tolist(), d.tolist(), C.A0, dict(burn=q[0], up=1, **CFG.get('plume', {}))]); continue
+            o.append([t - t0, min(E, key=lambda q: q @ d).tolist(), d.tolist(), C.A0, {**dict(burn=q[0], up=1), **CFG.get('plume', {})}]); continue
         c = C.at(C.CLIPS[clip][0](1), 0); w = world(c); n = f'{PRE}Missile_{i}'; lo, hi = BOX[n]; k = int(np.argmax(hi - lo)); a = (lo + hi) / 2; b = a.copy(); a[k], b[k] = lo[k], hi[k]; m = np.array(c['m'], float); m = m.copy(); m[i - 1] = 1.; d = world({**c, 'm': m})[n][:3, 3] - w[n][:3, 3]; d /= np.linalg.norm(d); e = [w[n][:3, :3] @ q + w[n][:3, 3] for q in (a, b)]; o.append([t - t0, min(e, key=lambda q: q @ d).tolist(), d.tolist(), C.A0])
     return o
 

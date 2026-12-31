@@ -1,0 +1,11 @@
+"""renders the model through the solved camera of the reference picture, for side by side checking only (the picture itself stays outside the project)"""
+import sys; sys.path.insert(0,'/root/work/src'); from look import *; import numpy as np,json; from scipy.spatial.transform import Rotation as Ro
+v=np.array(json.load(open('/root/work/ref/roland/camwt.json'))); R=Ro.from_rotvec(v[3:6]).as_matrix(); F=float(np.exp(v[6])); W,H=1200,630
+bpy.ops.wm.open_mainfile(filepath='/root/work/out/roland_raw.blend'); S=setup((W,H),10,4); COL.update(green=(.085,.105,.055),tube=(.45,.46,.43),band=(.45,.10,.04),pad=.035,track=(.11,.095,.08),lamp=.75,red=(.45,.02,.02),canvas=(.16,.15,.09),radome=(.12,.14,.09)); flat(COL)
+if 'solid' not in sys.argv: bpy.data.objects['ground'].hide_render=True
+c=bpy.data.cameras.new('c'); o=bpy.data.objects.new('c',c); S.collection.objects.link(o); m=M(R.tolist()).to_4x4(); m.translation=V((v[0],v[1],v[2]+.03)); o.matrix_world=m; c.sensor_width=36; c.sensor_fit='HORIZONTAL'; c.lens=F*36/W; c.shift_x=-v[7]*100/W; c.shift_y=v[8]*100/W; c.clip_start=.05; S.camera=o; shot('/root/work/out/cmp_wt.png')
+from PIL import Image
+a=Image.open('/root/work/out/cmp_wt.png').convert('RGB'); b=Image.open('/root/work/out/wts.png').convert('RGB').resize((W,H)); q=Image.new('RGB',(W,H*2)); q.paste(b,(0,0)); q.paste(a,(0,H)); q.save('/root/work/out/cmp_side.jpg',quality=90); Image.blend(a,b,.5).save('/root/work/out/cmp_mix.jpg',quality=90)
+if 'zoom' in sys.argv:
+    o_=bpy.data.objects['XM975_Search']; o_.rotation_euler=(0,0,math.radians(float(sys.argv[sys.argv.index('zoom')+1]))); S.render.resolution_percentage=300; S.render.use_border=True; S.render.use_crop_to_border=True; x0,y0,x1,y1=245,75,565,275; S.render.border_min_x,S.render.border_max_x,S.render.border_min_y,S.render.border_max_y=x0/W,x1/W,1-y1/H,1-y0/H; shot('/root/work/out/cmp_z.png')
+    b=Image.open('/root/work/out/wts.png').convert('RGB'); k=b.width/W; b=b.crop([int(t*k) for t in(x0,y0,x1,y1)]).resize((960,600),Image.LANCZOS); a=Image.open('/root/work/out/cmp_z.png').convert('RGB').resize((960,600)); q=Image.new('RGB',(1920,600)); q.paste(b,(0,0)); q.paste(a,(960,0)); q.save('/root/work/out/cmp_zoom.jpg',quality=92)

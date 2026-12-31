@@ -69,6 +69,9 @@ def write(g, B, p):
     open(p, 'wb').write(struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(j) + 8 + len(b)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(b), b'BIN\0') + b); print(os.path.basename(p), round(os.path.getsize(p) / 1e6, 2), 'МБ')
 
 
+def track_mat(): return next((i for i, m in enumerate(G['materials']) if m['name'] == CFG.get('track_material')), 0)      # у машины с несколькими наборами текстур гусеница берёт свой
+
+
 def build():
     B = Bin(); g = base(B); N = g['nodes']; root = NODES[PRE + 'Root']; g['skins'] = []; nm = {n['name']: i for i, n in enumerate(N)}; J = {}
     def add(name, M=np.eye(4), parent=root, **k):
@@ -78,7 +81,7 @@ def build():
         N.append(n); i = len(N) - 1; N[parent].setdefault('children', []).append(i); nm[name] = i; return i
     nt = 0
     for s in 'LR' if NL else '':
-        pr, nt = add_track(B, s, 0., True); g['meshes'][next(i for i, m in enumerate(g['meshes']) if m['name'] == f'{PRE}Track_{s}')]['primitives'] = [dict(pr, material=0)]; h = add(f'{PRE}Links_{s}'); M = link_m(s, 0.); J[s] = [add(f'{PRE}Link_{s}_{i:03d}', M[i], h) for i in range(NL)]
+        pr, nt = add_track(B, s, 0., True); g['meshes'][next(i for i, m in enumerate(g['meshes']) if m['name'] == f'{PRE}Track_{s}')]['primitives'] = [dict(pr, material=track_mat())]; h = add(f'{PRE}Links_{s}'); M = link_m(s, 0.); J[s] = [add(f'{PRE}Link_{s}_{i:03d}', M[i], h) for i in range(NL)]
         ib = np.stack([(np.linalg.inv(YUP @ m @ ZUP)).T.ravel() for m in M]).astype(np.float32); g['skins'].append(dict(name=f'{PRE}Track_{s}', inverseBindMatrices=B.acc(ib, 'MAT4', 5126), joints=J[s], skeleton=h)); N[nm[f'{PRE}Track_{s}']]['skin'] = len(g['skins']) - 1
     if not g['skins']: del g['skins']
     L = CFG['lamps']; Z = (1e-4,) * 3
@@ -94,7 +97,9 @@ def build():
             still = d < eps; v = v[:1] if still else v; a = B.acc(np.round(v * 32767).astype(np.int16), 'VEC4', 5122, norm=True) if path == 'rotation' else B.acc(v.astype(np.float32), 'VEC3', 5126)
             A['samplers'].append(dict(input=one if still else ta, output=a, interpolation='LINEAR')); A['channels'].append(dict(sampler=len(A['samplers']) - 1, target=dict(node=node, path=path)))
         def put(node, M):
-            M = np.einsum('ij,njk,kl->nil', YUP, M, ZUP); r = N[node]; q0 = np.array(r.get('rotation', (0, 0, 0, 1.))); q = quat(M[:, :3, :3]); q = q if q[0] @ q0 > 0 else -q; ch(node, 'translation', M[:, :3, 3], np.array(r.get('translation', (0, 0, 0)))); ch(node, 'rotation', q, q0)
+            M = np.einsum('ij,njk,kl->nil', YUP, M, ZUP); r = N[node]; z = np.linalg.norm(M[:, :3, :3], axis=1)
+            if np.abs(z - 1).max() > 1e-4: M = M.copy(); M[:, :3, :3] /= z[:, None]; ch(node, 'scale', z, np.ones(3))      # деталь растёт: крылья ракеты после вылета
+            q0 = np.array(r.get('rotation', (0, 0, 0, 1.))); q = quat(M[:, :3, :3]); q = q if q[0] @ q0 > 0 else -q; ch(node, 'translation', M[:, :3, 3], np.array(r.get('translation', (0, 0, 0)))); ch(node, 'rotation', q, q0)
         for x in W[0]: put(nm[x], np.stack([w[x] for w in W]))
         for s, d in (('L', k['dl']), ('R', k['dr'])):
             if np.abs(d).max() < 1e-9: continue
@@ -109,7 +114,7 @@ def build():
 
 def phases():
     """Гусеницы россыпью: PH положений внутри одного шага. В игре видно одно из них, остальные скрыты"""
-    B = Bin(); g = dict(asset=dict(version='2.0', generator='export_glb.py'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[dict(name=G['materials'][0]['name'], pbrMetallicRoughness=dict(baseColorFactor=[.16, .14, .12, 1], metallicFactor=.5, roughnessFactor=.6))])
+    B = Bin(); g = dict(asset=dict(version='2.0', generator='export_glb.py'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[dict(name=G['materials'][track_mat()]['name'], pbrMetallicRoughness=dict(baseColorFactor=[.16, .14, .12, 1], metallicFactor=.5, roughnessFactor=.6))])
     for s in 'LR':
         for i in range(PH): pr, nt = add_track(B, s, PITCH * i / PH, False); n = f'{PRE}Track_{s}_{i}'; g['meshes'].append(dict(name=n, primitives=[dict(pr, material=0)])); g['nodes'].append(dict(name=n, mesh=len(g['meshes']) - 1)); g['scenes'][0]['nodes'].append(len(g['nodes']) - 1)
     write(g, B, os.path.join(OUT, NAME + '_track_phases.glb'))

@@ -1,0 +1,11 @@
+{
+ "pass": {"clip": "pass", "cam": "pass", "from": -1.8, "to": 5.4, "y": 0.0, "sub": 4, "file": "drive_side", "text": "Езда", "note": "16 км/ч, цикл без шва"},
+ "turn": {"clip": "drive_turn_left", "cam": "xturn", "from": 0.0, "to": 7.1, "y": 3.0, "sub": 4, "file": "drive_turn_left_rts", "text": "Поворот налево", "note": "вид сверху, как в игре"},
+ "place": {"clip": "turn_in_place_right", "cam": "xrts", "from": 0.0, "to": 4.4, "sub": 4, "file": "turn_in_place_rts", "text": "Поворот на месте", "note": "гусеницы идут в разные стороны"},
+ "stop": {"clip": "brake_stop", "cam": "xstop", "from": 0.0, "to": 4.2, "y": 0.0, "sub": 6, "file": "brake_stop_rear", "text": "Торможение", "note": "загораются стоп-сигналы"},
+ "search": {"clip": "search_start", "cam": "xhero", "from": 0.0, "to": 5.5, "sub": 6, "file": "search_start", "text": "Антенна обзора", "note": "разгон до одного оборота в секунду"},
+ "track": {"clip": "track_target", "cam": "xrts", "from": 0.0, "to": 9.0, "sub": 6, "file": "track_target_rts", "text": "Слежение за целью", "note": "башня и балки доворачиваются за ней"},
+ "fire": {"clip": "fire_left", "cam": "xfire", "from": 0.0, "to": 2.6, "sub": 6, "file": "fire_wide", "text": "Пуск", "note": "крышки контейнера разлетаются"},
+ "salvo": {"clip": "salvo", "cam": "xhero", "from": 0.0, "to": 5.0, "sub": 6, "file": "salvo_close", "text": "Две ракеты подряд", "note": "антенна обзора крутится"},
+ "firerts": {"clip": "fire_right", "cam": "xrts", "from": 0.0, "to": 2.6, "sub": 6, "file": "fire_rts", "text": "Пуск, вид сверху", "note": "как в игре"}
+}
