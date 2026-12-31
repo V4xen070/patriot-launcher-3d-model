@@ -22,7 +22,8 @@ def launch(c, frames, text, sub='', kind='near', pre=30, b=None):
 
 
 def move(c, name, wav, text, sub='', a=0, b=None, t0=0):
-    s = dict(frames=D_(c, 'frames', f'{c}_{name}_1920'), fps=60, still='', pre=0, wav=os.path.join(SFX, f'{c}_{wav}.wav'), skip=(t0 + a) / 60, text=text, sub=sub); s['from'] = a; s['to'] = b; return s
+    s = dict(frames=D_(c, 'frames', f'{c}_{name}_1920'), fps=60 if name in ('brake', 'turn') or c + name == 'mdeploy' else 30,      # медленные планы посчитаны в 30 к/с
+             still='', pre=0, wav=os.path.join(SFX, f'{c}_{wav}.wav'), skip=(t0 + a) / 60, text=text, sub=sub); s['from'] = a; s['to'] = b; return s
 
 
 M_, K_ = 'Искандер-М', 'Искандер-К'
