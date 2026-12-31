@@ -1067,9 +1067,9 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 | Файл | Что это | Размер |
 |---|---|---|
-| `lite/M109A6_lite.glb` | машина, подвижные узлы отдельными частями. **Начинайте с него** | 9,7 МБ |
-| `lite/M109A6_lite.blend` | Blender 5.3, текстуры внутри файла | 5,7 МБ |
-| `lite/M109A6_lite_iPad.usdz` | просмотр на iPad / iPhone | 8,3 МБ |
+| `lite/M109A6_lite.glb` | машина, подвижные узлы отдельными частями. **Начинайте с него** | 14,3 МБ |
+| `lite/M109A6_lite.blend` | Blender 5.3, текстуры внутри файла | 10,4 МБ |
+| `lite/M109A6_lite_iPad.usdz` | просмотр на iPad / iPhone | 12,9 МБ |
 | `lite/textures/M109A6_*` | карты Color, Normal, Roughness, Metalness, 2048 | |
 | `lite/textures_1K/M109A6_*` | те же карты вдвое меньше, имена и UV одинаковые | |
 | `renders/m109a6_01_hero.jpg` … `m109a6_08_aim.jpg` | восемь рендеров | |
@@ -1082,7 +1082,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 
 | | M109A6 |
 |---|---|
-| Треугольники | 121,7 тыс. |
+| Треугольники | 121,4 тыс. |
 | Частей | 26 |
 | Самый большой меш | 18 306 |
 | Наборы текстур | 3 по 2K: `M109A6_Hull_*` на корпус, `M109A6_Turret_*` на башню с орудием, `M109A6_Run_*` на катки и гусеницы |
@@ -1111,7 +1111,7 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 | Файл | Что это |
 |---|---|
 | `anim/m109a6/video/presentation_M109A6.mp4` | все анимации подряд, 1920×1080, **со звуком** |
-| `anim/m109a6/M109A6_anim.glb` | машина с текстурами и 19 клипами. 14,3 МБ |
+| `anim/m109a6/M109A6_anim.glb` | машина с текстурами и 19 клипами. 18,2 МБ |
 | `anim/m109a6/M109A6_track_phases.glb` | гусеницы отдельно, четыре положения для Roblox |
 | `anim/m109a6/sounds/` | 13 звуков OGG и описание, когда какой включать. Выстрел и двигатель записаны с настоящих машин |
 | `anim/m109a6/TIMELINE.md`, `timeline.json` | время событий и значения по кадрам |

@@ -7,4 +7,8 @@ az,cp,ct,ln,sd=VW[w][n]""")
 s=s.replace("else: O['NikeAjaxRadar_Yoke']","""elif w=='m109':
     r=math.radians; O['M109A6_Turret'].rotation_euler[2]=r(az[0]); O['M109A6_Gun'].rotation_euler[0]=r(4.6-az[1]); O['M109A6_Lock'].rotation_euler[0]=r(az[2])
 else: O['NikeAjaxRadar_Yoke']""")
+# same daylight and ground as on the S-400 pictures (s300/scripts/look.py), so the paint can be compared
+a="S.render.image_settings.file_format='JPEG'"; assert s.count(a)==1
+s=s.replace(a,"""bpy.data.objects.remove(fl); bpy.data.objects.remove(l); import importlib.util as iu; _q=iu.spec_from_file_location('look400','/home/user/patriot-launcher-3d-model/s300/scripts/look.py'); _k=iu.module_from_spec(_q); _q.loader.exec_module(_k); bpy.context.view_layer.update(); _k.day(S,o,SUN.get(n,-42.)); c.clip_end=2e4; S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.view_settings.exposure=.25
+"""+a); s="SUN={'02_rear':42.,'03_side':-50.,'07_running_gear':-50.}\n"+s
 sys.argv=['beauty.py','m109']+sys.argv[1:]; exec(compile(s,'beauty','exec'))
