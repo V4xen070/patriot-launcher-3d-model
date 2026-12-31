@@ -4,7 +4,7 @@ check: открывает файлы заново и сверяет с расч�
 import sys, json, struct
 MODE = sys.argv.pop(1) if len(sys.argv) > 1 else 'export'
 import clips400 as C; from k400 import *
-WHO = dict(t2='5P85T2', p51='51P6', r92='92N6', m='9P78', k='9P701', ms='MSHORAD', ad='ADATS')[CAR]; OUT = os.path.join(ANIM, 'glb', WHO); P0 = C.rest(); W0 = min((n for n in P0 if n.startswith('Wheel')), default='Hull')
+WHO = dict(t2='5P85T2', p51='51P6', r92='92N6', m='9P78', k='9P701', ms='MSHORAD', ad='ADATS', b1='B1B')[CAR]; OUT = os.path.join(ANIM, 'glb', WHO); P0 = C.rest(); W0 = min((n for n in P0 if n.startswith('Wheel')), default='Hull' if 'Hull' in P0 else min(P0))
 
 
 def load():
@@ -50,6 +50,8 @@ elif MODE == 'collide':
     N = lambda *p: [n for n in P0 if n.startswith(p)]; W = N('Wheel'); JK = N('Jack', 'Pad', 'Leg'); MOVE = N('Turret', 'Feed', 'Antenna', 'Strut', 'Rail', 'Post') if CAR == 'r92' else [n for n in N('Boom', 'Tube') if 'Cap' not in n]; MS = N('Mast'); ST = [n for n in P0 if n not in W + JK + MOVE + MS + N('Lift', 'Tube')]; F = 2 * 2 * C.STEER
     if CAR == 'ms':      # M-SHORAD: башня со всем, что на ней, против корпуса и радаров; рули; рампа
         TR = N('Turret', 'Gun', 'Pod', 'Hell', 'Sight', 'Commander'); FX = N('Hull', 'Radar', 'Driver', 'Kit', 'Wire'); JOBS = [('turret_left', TR, FX, 15), ('turret_right', TR, FX, 15), ('track', TR, FX, 24), ('track', N('Pod', 'Gun', 'Hell', 'Sight'), N('Turret', 'Pod', 'Gun', 'Hell', 'Sight', 'Commander'), 24), ('hatches', N('Ramp', 'Driver', 'Commander'), FX + N('Turret', 'Wheel'), 14), ('drive_turn_left', W[:4], FX, 40), ('drive_turn_right', W[:4], FX, 40)]
+    elif CAR == 'b1':      # B-1B: стойки в нишах, крыло над гондолами, ракеты и барабаны в отсеках
+        GR = N('MainGear', 'Bogie', 'MainWheel', 'Brace', 'NoseGear', 'NoseWheel'); FX = N('Body', 'Nacelle', 'Canard'); WG = N('Wing', 'Flaps', 'Slats', 'Spoilers'); BD = N('Bay'); JOBS = [('takeoff', GR, FX + N('MainDoor', 'LegDoor', 'NoseDoor'), 24), ('approach', GR, FX + N('MainDoor', 'LegDoor', 'NoseDoor'), 12), ('sweep_back', WG, FX + N('Stab', 'Nozzle'), 20), ('landing', WG, FX, 40), ('takeoff', WG, FX, 60), ('launch_three', N('Msl', 'Drum'), FX + BD, 5), ('launch_salvo', N('Msl', 'Drum'), FX + BD, 20), ('taxi_left', N('NoseGear', 'NoseWheel', 'Bogie', 'MainWheel'), FX + N('NoseDoor', 'MainDoor', 'LegDoor'), 40)]
     elif CAR in 'mk':      # Искандер: створки, двери, стрелы и груз против корпуса и друг друга; колёса на полном вывороте
         RF_ = N('Roof_L', 'Roof_R', 'Grate', 'Link'); DR = N('Door', 'Flap'); AR = N('Arm', 'Cyl', 'Rod', 'Missile', 'Band', 'Can', 'Cap'); FX = N('Hull', 'Frame', 'Cab', 'Roof_Kit', 'Net'); JOBS = [(n, RF_ + DR, FX + AR, 12) for n in ('deploy_both', 'stow_after')] + [('deploy_both', DR, RF_, 12), ('deploy_both', AR, FX, 12), ('stow_after', AR, FX + RF_, 20), ('deploy_both', N('Leg'), FX + W, 12), ('drive_turn_left', W[:4], FX, 40), ('drive_turn_right', W[:4], FX, 40)]
     elif CAR == 'r92': JOBS = [('deploy_game', N('Antenna', 'Strut', 'Feed'), ST + MS, 24), ('deploy_game', JK, ST + W, 20), ('full', MOVE, ST + MS, 24)]
@@ -58,7 +60,7 @@ elif MODE == 'collide':
         if n == 'full':      # полный круг станции в боевом положении
             k = C.blank(12., 1); k['az'] = np.linspace(0, 360, len(k['t'])); A = C.matrices(k, C_RIG) if (C_RIG := C.Rig()) else None
         else: A = C.load(n)
-        L = len(A[W0]); base = {}; [base.update({q: max(c, base.get(q, 0)) for q, c in touching(A, i, G, H).items()}) for i in ((0, L - 1) if 'deploy' in n else (0,))]; new = {}
+        L = len(A[W0]); base = {}; [base.update({q: max(c, base.get(q, 0)) for q, c in touching(A, i, G, H).items()}) for i in ((0, L - 1) if 'deploy' in n or CAR == 'b1' else (0,))]; new = {}
         for i in range(step, L - 1, step):
             for q, c in touching(A, i, G, H).items():
                 if c > base.get(q, 0) * 1.3 + 4: new.setdefault(q, []).append((round(i / 30, 1), c))

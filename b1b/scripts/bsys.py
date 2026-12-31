@@ -17,7 +17,7 @@ def skins():
     for sg, s in ((1, 'L'), (-1, 'R')):
         q = Part('NoseDoor_' + s, D, 'Body_F', W3(tuple(F.X((a + m) / 2, F.t_y((a + m) / 2, w)) * (1, sg, 1)))); patch(q, lambda l, c: l == 'noseF', lambda l, c: 'skin', side=(sg,), thick=.035, fine=f)
         q = Part('MainDoor_' + s, D, 'Body_C', W3(tuple(F.X(25, F.t_y(25, MAINBAY[2])) * (1, sg, 1)))); patch(q, lambda l, c: l == 'main', lambda l, c: 'skin', side=(sg,), thick=.04, fine=f)
-        q = Part('LegDoor_' + s, D, 'Body_C', W3(tuple(F.X(25.6, F.t_y(25.6, LEGBAY[2])) * (1, sg, 1)))); patch(q, lambda l, c: l == 'leg', lambda l, c: 'skin', side=(sg,), thick=.035, fine=f)
+        q = Part('LegDoor_' + s, D, 'Body_C', W3(tuple(F.X(25.6, F.t_y(25.6, LEGBAY[3])) * (1, sg, 1)))); patch(q, lambda l, c: l == 'leg', lambda l, c: 'skin', side=(sg,), thick=.035, fine=f)
     q = Part('NoseDoor_Aft', D, 'Body_F', W3(tuple(F.X(e, 1.)))); patch(q, lambda l, c: l == 'noseR', lambda l, c: 'skin', thick=.035, fine=f)
     # отсеки: белые внутри, рёбра шпангоутов
     B, C, N = PARTS['Body_M'], PARTS['Body_C'], PARTS['Body_F']
@@ -199,17 +199,17 @@ def missile_bm(p, xf, fold=True):
     t = .22 if fold else .44; H_([(-L / 2 + .46, .012, .14), (-L / 2 + .46, -.012, .14), (-L / 2 + .05, .012, .11), (-L / 2 + .05, -.012, .11), (-L / 2 + .12, .007, t), (-L / 2 - .02, .007, t), (-L / 2 + .12, -.007, t), (-L / 2 - .02, -.007, t)]) if not fold else H_([(-L / 2 + .46, .0, .165), (-L / 2 + .05, .0, .135), (-L / 2 + .44, .20, .160), (-L / 2 + .02, .16, .140), (-L / 2 + .44, .20, .172), (-L / 2 + .05, .0, .160)])
     for s in ALL:
         if fold: H_([(.62, .02 * s, -.197), (.62, .10 * s, -.197), (-.62, .03 * s, -.197), (-.62, .15 * s, -.197), (.60, .03 * s, -.224), (.60, .09 * s, -.224), (-.62, .04 * s, -.224), (-.62, .14 * s, -.224)])
-        else: H_([(.34, .10 * s, -.180), (-.10, .10 * s, -.180), (.32, .10 * s, -.222), (-.08, .10 * s, -.222), (-.30, 1.18 * s, -.190), (-.52, 1.20 * s, -.190), (-.32, 1.18 * s, -.206), (-.50, 1.20 * s, -.206)])
+        elif fold is False: H_([(.34, .10 * s, -.180), (-.10, .10 * s, -.180), (.32, .10 * s, -.222), (-.08, .10 * s, -.222), (-.30, 1.18 * s, -.190), (-.52, 1.20 * s, -.190), (-.32, 1.18 * s, -.206), (-.50, 1.20 * s, -.206)])
     for x in (.38, -.38): H_([(x - .05, a, b) for a in (-.02, .02) for b in (.18, .232)] + [(x + .05, a, b) for a in (-.02, .02) for b in (.18, .232)], 'steel')
 
 
-DRUM = {'Bay2': (2, .555), 'Bay3': (3, .47)}; RD = .76
+DRUM = {'Bay1': (1, .565), 'Bay2': (2, .555), 'Bay3': (3, .47)}; RD = .745
 
 
 def missiles():
     """Поворотные барабаны на восемь ракет во втором и третьем отсеках."""
     for b, (k, zc) in DRUM.items():
-        a, c, w = BAYS[b]; o = V(W3((-(a + c) / 2, 0, zc))); d = Part(f'Drum_{k}', 'M_msl', 'Body_M' if b != 'Bay3' else 'Body_C', o); d.cyl(o - V((2.16, 0, 0)), o + V((2.16, 0, 0)), .17, n=16, zone='steel'); at = M.Translation((0, o.y, o.z))
+        a, c, w = BAYS[b]; o = V(W3((-(a + c) / 2, 0, zc))); d = Part(f'Drum_{k}', 'M_msl', {'Bay1': 'Body_F', 'Bay2': 'Body_M', 'Bay3': 'Body_C'}[b], o); d.cyl(o - V((2.16, 0, 0)), o + V((2.16, 0, 0)), .17, n=16, zone='steel'); at = M.Translation((0, o.y, o.z))
         for x in (-1.75, -.38, .38, 1.75): d.prism(circle(0, 0, .30, 16), 'x', x - .05 + o.x, x + .05 + o.x, bev=0, zone='white2', xf=at)
         for i in range(8):
             t = 2 * math.pi * i / 8; r = M.Translation(o) @ M.Rotation(t, 4, 'X')
@@ -218,5 +218,7 @@ def missiles():
 
 
 def flying():
-    """Отдельная ракета с раскрытыми крыльями, начало координат в середине корпуса."""
-    p = Part('Missile_Fly', 'M_msl', None, (0, 0, 0)); missile_bm(p, M.Identity(4), False); return p
+    """Отдельная ракета: корпус и два крыла на своих осях, крылья в раскрытом положении. Начало координат в середине корпуса."""
+    p = Part('Missile_Body', 'M_msl', None, (0, 0, 0)); missile_bm(p, M.Identity(4), None)
+    for s, n in ((1, 'L'), (-1, 'R')): Part('Missile_Wing_' + n, 'M_msl', 'Missile_Body', (.12, .10 * s, -.20)).hull([(.34, .10 * s, -.180), (-.10, .10 * s, -.180), (.32, .10 * s, -.222), (-.08, .10 * s, -.222), (-.30, 1.18 * s, -.190), (-.52, 1.20 * s, -.190), (-.32, 1.18 * s, -.206), (-.50, 1.20 * s, -.206)], bev=0, zone='missile')
+    return p
