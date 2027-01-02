@@ -9,6 +9,8 @@ Static decorative game assets with PBR textures: GLB, USDZ, Blender. Outer shell
 |---|---|---|
 | ![PAC-2](renders/01_hero_deployed.jpg) | ![PAC-3 CRI](renders/pac3_01_hero.jpg) | ![AN/MPQ-53](renders/radar_01_hero.jpg) |
 
+Как делать новые машины: [инструкция](docs/MODEL_GUIDE.md), инструменты и образец в [`kit/`](kit).
+
 Новая **С-400**: две пусковые и станция 92Н6 с анимациями и звуками, см. [ниже](#с-400-пусковые-5п85т2-и-51п6-станция-92н6--s-400-launchers-and-grave-stone-radar).
 
 Новые **Искандер-М** и **Искандер-К** с анимациями и звуками, см. [ниже](#искандер-м-и-искандер-к--iskander-m-and-iskander-k-launchers).
